@@ -1,0 +1,176 @@
+<?php
+
+namespace Tests\Feature\Database;
+
+use Database\Seeders\UniPathSimulationSeeder;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Tests\TestCase;
+
+class UniPathSimulationSeederTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $privateRoot;
+
+    private mixed $previousPassword;
+
+    private string $simulationPassword;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->previousPassword = getenv('UNIPATH_SIMULATION_PASSWORD');
+        $this->simulationPassword = bin2hex(random_bytes(16));
+        putenv('UNIPATH_SIMULATION_PASSWORD='.$this->simulationPassword);
+        $_ENV['UNIPATH_SIMULATION_PASSWORD'] = $this->simulationPassword;
+        $_SERVER['UNIPATH_SIMULATION_PASSWORD'] = $this->simulationPassword;
+
+        $this->privateRoot = sys_get_temp_dir().DIRECTORY_SEPARATOR.'unipath-seeder-test-'.bin2hex(random_bytes(12));
+        mkdir($this->privateRoot, 0700, true);
+        config(['filesystems.disks.local.root' => $this->privateRoot]);
+        Storage::forgetDisk('local');
+    }
+
+    protected function tearDown(): void
+    {
+        Storage::forgetDisk('local');
+        $this->removeTemporaryDirectory($this->privateRoot);
+
+        if ($this->previousPassword === false) {
+            putenv('UNIPATH_SIMULATION_PASSWORD');
+            unset($_ENV['UNIPATH_SIMULATION_PASSWORD'], $_SERVER['UNIPATH_SIMULATION_PASSWORD']);
+        } else {
+            putenv('UNIPATH_SIMULATION_PASSWORD='.$this->previousPassword);
+            $_ENV['UNIPATH_SIMULATION_PASSWORD'] = $this->previousPassword;
+            $_SERVER['UNIPATH_SIMULATION_PASSWORD'] = $this->previousPassword;
+        }
+
+        parent::tearDown();
+    }
+
+    public function test_seed_creates_unique_random_qr_tokens_and_expected_simulation_fixtures(): void
+    {
+        // Reproduce a stale PHP superglobal masking a valid process environment value.
+        $_ENV['UNIPATH_SIMULATION_PASSWORD'] = '';
+        $_SERVER['UNIPATH_SIMULATION_PASSWORD'] = '';
+        $this->assertSame('', env('UNIPATH_SIMULATION_PASSWORD'));
+        $this->assertIsString(getenv('UNIPATH_SIMULATION_PASSWORD'));
+
+        ob_start();
+        try {
+            app(UniPathSimulationSeeder::class)->run();
+            $output = ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+
+        $this->assertSame('', $output, 'Seeder must not print credentials or QR token material.');
+        $this->assertSame(36, DB::table('users')->count());
+        $adminPasswordHash = DB::table('users')->where('role', 'admin')->value('password');
+        $this->assertTrue(Hash::check($this->simulationPassword, $adminPasswordHash));
+        $this->assertSame(1, DB::table('study_programs')->count());
+        $this->assertSame(1, DB::table('classes')->count());
+        $this->assertSame(1, DB::table('users')->where('role', 'admin')->count());
+        $this->assertSame(30, DB::table('users')->where('role', 'student')->count());
+        $this->assertSame(5, DB::table('users')->where('role', 'lecturer')->count());
+        $this->assertSame(30, DB::table('student_profiles')->count());
+        $this->assertSame(5, DB::table('lecturer_profiles')->count());
+        $this->assertSame(1, DB::table('buildings')->where('status', 'draft')->count());
+        $this->assertSame(1, DB::table('buildings')->where('description', 'like', '%simulasi%')->count());
+        $this->assertSame(2, DB::table('floors')->count());
+        $this->assertSame(12, DB::table('rooms')->count());
+        $this->assertSame(12, DB::table('navigation_nodes')->count());
+        $this->assertSame(11, DB::table('navigation_edges')->count());
+        $this->assertSame(12, DB::table('qr_checkpoints')->count());
+        $this->assertSame(12, DB::table('qr_checkpoints')->distinct('code_hash')->count('code_hash'));
+        $this->assertSame(12, DB::table('room_policies')->where('reservable', false)->count());
+        $this->assertSame(2, DB::table('facilities')->count());
+        $this->assertSame(3, DB::table('class_schedules')->count());
+        $this->assertSame(2, DB::table('schedule_exceptions')->count());
+        $this->assertSame(3, DB::table('reservations')->where('status', 'cancelled')->count());
+        $this->assertSame(8, DB::table('report_categories')->count());
+        $this->assertSame(8, DB::table('facility_reports')->count());
+        $this->assertSame(8, DB::table('facility_reports')->where('description', 'like', '%fiktif%')->count());
+        $this->assertSame(8, DB::table('report_attachments')->count());
+        $this->assertSame(14, DB::table('report_status_histories')->count());
+
+        $manifest = json_decode(file_get_contents($this->privateRoot.'/simulation/qr/checkpoints.json'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertTrue($manifest['simulation_only']);
+        $this->assertCount(12, $manifest['tokens_by_node_code']);
+        $tokens = array_values($manifest['tokens_by_node_code']);
+        $this->assertCount(12, array_unique($tokens));
+        foreach ($manifest['tokens_by_node_code'] as $nodeCode => $token) {
+            $nodeId = DB::table('navigation_nodes')->where('code', $nodeCode)->value('id');
+            $storedHash = DB::table('qr_checkpoints')->where('node_id', $nodeId)->value('code_hash');
+            $this->assertSame(hash('sha256', $token), $storedHash);
+        }
+
+        foreach (DB::table('report_attachments')->pluck('storage_path') as $path) {
+            $this->assertFileExists($this->privateRoot.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $path));
+        }
+    }
+
+    public function test_failure_rolls_back_database_rows_and_removes_new_private_files(): void
+    {
+        DB::unprepared("CREATE TRIGGER fail_simulation_history BEFORE INSERT ON report_status_histories BEGIN SELECT RAISE(ABORT, 'simulated test failure'); END;");
+
+        try {
+            app(UniPathSimulationSeeder::class)->run();
+            $this->fail('Expected the SQLite test trigger to abort seeding.');
+        } catch (QueryException) {
+            // Expected: the seeder must roll back and remove files made in this invocation.
+        }
+
+        foreach ([
+            'users', 'study_programs', 'classes', 'student_profiles', 'lecturer_profiles', 'subjects',
+            'academic_periods', 'buildings', 'floors', 'rooms', 'navigation_nodes', 'navigation_edges',
+            'qr_checkpoints', 'room_policies', 'class_schedules', 'schedule_exceptions', 'room_closures',
+            'reservations', 'report_categories', 'facilities', 'facility_reports', 'report_attachments',
+            'report_status_histories',
+        ] as $table) {
+            $this->assertSame(0, DB::table($table)->count(), "Seeder left rows in {$table} after rollback.");
+        }
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_existing_business_data_aborts_without_overwriting_or_creating_files(): void
+    {
+        DB::table('study_programs')->insert([
+            'code' => 'PREEXISTING', 'name' => 'Existing test row',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        try {
+            app(UniPathSimulationSeeder::class)->run();
+            $this->fail('Expected existing business data to stop the seeder.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('empty business tables', $exception->getMessage());
+        }
+
+        $this->assertSame(1, DB::table('study_programs')->count());
+        $this->assertSame('Existing test row', DB::table('study_programs')->value('name'));
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    private function removeTemporaryDirectory(string $root): void
+    {
+        if (! is_dir($root)) {
+            return;
+        }
+
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST,
+        );
+        foreach ($iterator as $entry) {
+            $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
+        }
+        rmdir($root);
+    }
+}

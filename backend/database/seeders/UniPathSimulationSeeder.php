@@ -110,9 +110,18 @@ class UniPathSimulationSeeder extends Seeder
 
                 $floorIds = [];
                 foreach ([1, 2] as $number) {
+                    $floorplanPath = sprintf('simulation/floorplans/floor-%d.svg', $number);
+                    $floorplanSource = base_path(sprintf('../design/floor-plans/simulation/floor-%d.svg', $number));
+                    $floorplanContents = @file_get_contents($floorplanSource);
+                    if (! is_string($floorplanContents)) {
+                        throw new RuntimeException('Unable to read a required simulation floorplan asset.');
+                    }
+
+                    $this->writePrivateFile($floorplanPath, $floorplanContents, $createdFiles);
                     $floorIds[] = DB::table('floors')->insertGetId([
                         'building_id' => $buildingId, 'floor_number' => $number,
-                        'label' => "Lantai Simulasi $number", 'is_active' => true,
+                        'label' => "Lantai Simulasi $number", 'floorplan_path' => $floorplanPath,
+                        'width_m' => '70.000', 'height_m' => '46.667', 'is_active' => true,
                         'created_at' => $now, 'updated_at' => $now,
                     ]);
                 }
@@ -358,6 +367,7 @@ class UniPathSimulationSeeder extends Seeder
 
             if (isset($issuedHashes[$hash]) || DB::table('qr_checkpoints')->where('code_hash', $hash)->exists()) {
                 unset($token);
+
                 continue;
             }
 
@@ -373,7 +383,7 @@ class UniPathSimulationSeeder extends Seeder
      * Write without overwriting. Exclusive file creation ensures cleanup only
      * ever targets files created by this seeder invocation.
      *
-     * @param list<string> $createdFiles
+     * @param  list<string>  $createdFiles
      */
     private function writePrivateFile(string $relativePath, string $contents, array &$createdFiles): void
     {

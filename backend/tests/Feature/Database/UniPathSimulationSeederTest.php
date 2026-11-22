@@ -84,6 +84,17 @@ class UniPathSimulationSeederTest extends TestCase
         $this->assertSame(1, DB::table('buildings')->where('status', 'draft')->count());
         $this->assertSame(1, DB::table('buildings')->where('description', 'like', '%simulasi%')->count());
         $this->assertSame(2, DB::table('floors')->count());
+        foreach (DB::table('floors')->orderBy('floor_number')->get() as $index => $floor) {
+            $assetPath = sprintf('simulation/floorplans/floor-%d.svg', $index + 1);
+            $this->assertSame($assetPath, $floor->floorplan_path);
+            $this->assertEqualsWithDelta(70.0, (float) $floor->width_m, 0.0005);
+            $this->assertEqualsWithDelta(46.667, (float) $floor->height_m, 0.0005);
+            $this->assertFileExists($this->privateRoot.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $assetPath));
+            $this->assertSame(
+                file_get_contents(base_path(sprintf('../design/floor-plans/simulation/floor-%d.svg', $index + 1))),
+                file_get_contents($this->privateRoot.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $assetPath)),
+            );
+        }
         $this->assertSame(12, DB::table('rooms')->count());
         $this->assertSame(12, DB::table('navigation_nodes')->count());
         $this->assertSame(11, DB::table('navigation_edges')->count());

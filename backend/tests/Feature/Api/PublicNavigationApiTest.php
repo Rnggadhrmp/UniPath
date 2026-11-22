@@ -189,6 +189,25 @@ class PublicNavigationApiTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_simulation_svg_asset_is_supported_by_published_floorplan_endpoint(): void
+    {
+        $building = $this->building(status: 'published');
+        [$floor] = $this->floors($building);
+        $path = 'simulation/floorplans/floor-1.svg';
+        $source = file_get_contents(base_path('../design/floor-plans/simulation/floor-1.svg'));
+        $this->assertIsString($source);
+        $floor->update(['floorplan_path' => $path]);
+        Storage::disk('local')->put($path, $source);
+
+        $response = $this->get('/api/v1/buildings/'.$building->getKey().'/floors/'.$floor->getKey().'/floorplan')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/svg+xml')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->assertStringContainsString('LANTAI 1', $response->getContent());
+        $this->assertStringNotContainsString('code_hash', $response->getContent());
+    }
+
     private function publishedGraphFixture(): array
     {
         $building = $this->building(status: 'published');

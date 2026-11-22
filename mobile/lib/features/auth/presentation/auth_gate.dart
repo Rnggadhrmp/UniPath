@@ -19,6 +19,7 @@ class AuthGate extends ConsumerWidget {
       return _SessionRecoveryScreen(state: state);
     }
     if (state.user case final user?) return HomeScreen(user: user);
+    if (state.isGuest) return const HomeScreen();
     return const LoginScreen();
   }
 }

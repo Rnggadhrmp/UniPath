@@ -166,6 +166,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
+                      TextButton.icon(
+                        onPressed: authState.isSubmitting
+                            ? null
+                            : () => ref
+                                  .read(authControllerProvider.notifier)
+                                  .continueAsGuest(),
+                        icon: const Icon(Icons.explore_outlined),
+                        label: const Text('Jelajahi sebagai tamu'),
+                      ),
+                      const SizedBox(height: 8),
                       Text(
                         'Akun admin menggunakan dashboard web.',
                         textAlign: TextAlign.center,

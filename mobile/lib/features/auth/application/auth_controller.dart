@@ -2,22 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/config/api_config.dart';
-import '../../../core/network/api_client.dart';
-import '../../../core/network/json_api.dart';
+import '../../../core/network/api_providers.dart';
 import '../../../core/storage/token_storage.dart';
 import '../data/auth_repository.dart';
 import 'auth_state.dart';
-
-final apiConfigProvider = Provider<ApiConfig>(
-  (ref) => ApiConfig.fromEnvironment(),
-);
-
-final jsonApiProvider = Provider<JsonApi>((ref) {
-  final client = ApiClient(config: ref.watch(apiConfigProvider));
-  ref.onDispose(client.close);
-  return client;
-});
 
 final tokenStorageProvider = Provider<TokenStorage>(
   (ref) => SecureTokenStorage(),
@@ -61,6 +49,11 @@ class AuthController extends Notifier<AuthState> {
   Future<void> continueToLogin() async {
     await _repository.clearLocalSession();
     state = const AuthState();
+  }
+
+  Future<void> continueAsGuest() async {
+    await _repository.clearLocalSession();
+    state = const AuthState(isGuest: true);
   }
 
   Future<void> signIn({

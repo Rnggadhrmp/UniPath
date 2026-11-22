@@ -1,130 +1,173 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_tokens.dart';
+import '../../navigation/presentation/navigation_discovery_screen.dart';
 import '../application/auth_controller.dart';
 import '../domain/auth_user.dart';
 import 'auth_messages.dart';
 
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({required this.user, super.key});
+  const HomeScreen({this.user, super.key});
 
-  final AuthUser user;
+  final AuthUser? user;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(authControllerProvider);
-    final isStudent = user.isStudent;
+    final authState = ref.watch(authControllerProvider);
+    final isGuest = user == null;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('UniPath'),
         actions: [
-          IconButton(
-            tooltip: 'Keluar dari akun',
-            onPressed: state.isSigningOut
-                ? null
-                : () => ref.read(authControllerProvider.notifier).signOut(),
-            icon: state.isSigningOut
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.logout_rounded),
-          ),
-          const SizedBox(width: 8),
+          if (isGuest)
+            TextButton(
+              onPressed: () =>
+                  ref.read(authControllerProvider.notifier).continueToLogin(),
+              child: const Text('Masuk'),
+            )
+          else
+            IconButton(
+              tooltip: 'Keluar dari akun',
+              onPressed: authState.isSigningOut
+                  ? null
+                  : () => ref.read(authControllerProvider.notifier).signOut(),
+              icon: authState.isSigningOut
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.logout_outlined),
+            ),
+          const SizedBox(width: AppSpacing.x2),
         ],
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.x4,
+            AppSpacing.x4,
+            AppSpacing.x4,
+            AppSpacing.x8,
+          ),
           children: [
             Container(
-              padding: const EdgeInsets.all(22),
+              padding: const EdgeInsets.all(AppSpacing.x5),
               decoration: BoxDecoration(
-                color: const Color(0xFFEEF2FF),
-                borderRadius: BorderRadius.circular(18),
+                color: AppColors.brandTint,
+                borderRadius: BorderRadius.circular(AppRadius.card),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
+                      horizontal: AppSpacing.x3,
+                      vertical: AppSpacing.x2,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      isStudent ? 'MAHASISWA' : 'DOSEN',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
+                      isGuest
+                          ? 'TAMU'
+                          : user!.isStudent
+                          ? 'MAHASISWA'
+                          : 'DOSEN',
+                      style: const TextStyle(
+                        color: AppColors.brandDeep,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
+                        letterSpacing: 0.5,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: AppSpacing.x4),
                   Text(
-                    'Halo, ${user.name}',
+                    isGuest ? 'Jelajahi kampus' : 'Halo, ${user!.name}',
                     style: Theme.of(context).textTheme.headlineSmall
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.x2),
                   Text(
-                    isStudent
-                        ? 'Selamat datang di ruang kampus Anda.'
-                        : 'Selamat datang di layanan kampus untuk dosen.',
+                    isGuest
+                        ? 'Temukan gedung dan ruangan yang tersedia untuk navigasi.'
+                        : user!.isStudent
+                        ? 'Temukan lokasi layanan kampus Anda.'
+                        : 'Temukan lokasi kampus dan layanan dosen.',
                     style: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(color: const Color(0xFF374151)),
+                        ?.copyWith(color: AppColors.textSecondary),
                   ),
-                  if (user.program != null) ...[
-                    const SizedBox(height: 12),
+                  if (user?.program != null) ...[
+                    const SizedBox(height: AppSpacing.x3),
                     Text(
-                      user.program!,
-                      style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
+                      user!.program!,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ],
                 ],
               ),
             ),
-            if (state.error != null) ...[
-              const SizedBox(height: 16),
-              _HomeError(message: authErrorMessage(state.error)),
+            if (authState.error != null) ...[
+              const SizedBox(height: AppSpacing.x4),
+              _HomeError(message: authErrorMessage(authState.error)),
             ],
-            const SizedBox(height: 28),
+            const SizedBox(height: AppSpacing.x6),
             Text(
-              'Layanan kampus',
+              'Jelajah kampus',
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.x2),
             Text(
-              'Modul berikut disiapkan untuk tahap pengembangan selanjutnya.',
+              'Pilih gedung atau cari ruangan untuk mulai.',
               style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: const Color(0xFF6B7280)),
+                  ?.copyWith(color: AppColors.textSecondary),
             ),
-            const SizedBox(height: 16),
-            const _ComingSoonTile(
-              icon: Icons.map_outlined,
-              title: 'Navigasi kampus',
-              subtitle: 'Denah dan petunjuk arah',
+            const SizedBox(height: AppSpacing.x3),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                minVerticalPadding: AppSpacing.x4,
+                leading: const Icon(
+                  Icons.map_outlined,
+                  color: AppColors.brandPrimary,
+                  size: AppSizes.icon,
+                ),
+                title: const Text(
+                  'Navigasi kampus',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text('Cari gedung, ruangan, dan rute 2D'),
+                trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 18),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const NavigationDiscoveryScreen(),
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.x3),
+            Text(
+              'Layanan lainnya',
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: AppSpacing.x2),
             const _ComingSoonTile(
               icon: Icons.meeting_room_outlined,
               title: 'Cari ruangan',
-              subtitle: 'Jadwal dan ketersediaan ruang',
+              subtitle:
+                  'Jadwal dan reservasi akan tersedia pada tahap berikutnya.',
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.x2),
             const _ComingSoonTile(
               icon: Icons.build_outlined,
               title: 'Laporan fasilitas',
-              subtitle: 'Pantau dan laporkan fasilitas',
+              subtitle: 'Pelaporan fasilitas belum tersedia.',
             ),
           ],
         ),
@@ -146,22 +189,19 @@ class _ComingSoonTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    elevation: 0,
-    margin: EdgeInsets.zero,
-    color: Colors.white,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: const BorderSide(color: Color(0xFFE5E7EB)),
-    ),
     child: ListTile(
-      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      minVerticalPadding: AppSpacing.x3,
+      leading: Icon(icon, color: AppColors.textMuted),
+      title: Text(title),
       subtitle: Text(subtitle),
       trailing: const Text(
         'SEGERA',
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+        style: TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+        ),
       ),
-      minVerticalPadding: 14,
     ),
   );
 }
@@ -173,11 +213,11 @@ class _HomeError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
+    padding: const EdgeInsets.all(AppSpacing.x3),
     decoration: BoxDecoration(
       color: const Color(0xFFFEF2F2),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.control),
     ),
-    child: Text(message, style: const TextStyle(color: Color(0xFF991B1B))),
+    child: Text(message, style: const TextStyle(color: AppColors.error)),
   );
 }

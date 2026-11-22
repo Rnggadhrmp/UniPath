@@ -7,6 +7,7 @@ class AuthState {
     this.isSubmitting = false,
     this.isSigningOut = false,
     this.sessionCheckFailed = false,
+    this.isGuest = false,
     this.user,
     this.error,
   });
@@ -17,6 +18,7 @@ class AuthState {
   final bool isSubmitting;
   final bool isSigningOut;
   final bool sessionCheckFailed;
+  final bool isGuest;
   final AuthUser? user;
   final Object? error;
 

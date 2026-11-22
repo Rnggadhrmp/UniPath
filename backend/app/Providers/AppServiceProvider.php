@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +22,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        RateLimiter::for('auth-login', function (Request $request): Limit {
+            $identity = mb_strtolower(trim((string) $request->input('login_id', '')));
+            $ipAddress = (string) $request->ip();
+            $key = hash_hmac('sha256', $identity.'|'.$ipAddress, (string) config('app.key'));
+
+            return Limit::perMinute(max(1, (int) config('unipath.auth_login_attempts_per_minute', 5)))
+                ->by($key);
+        });
     }
 }

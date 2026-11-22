@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\LoginRequest;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+
+class AuthController extends Controller
+{
+    public function login(LoginRequest $request): JsonResponse
+    {
+        $credentials = $request->validated();
+        $user = User::query()->where('login_id', $credentials['login_id'])->first();
+
+        if (! $user || ! $user->is_active || ! Hash::check($credentials['password'], $user->password)) {
+            return response()->json([
+                'success' => false,
+                'code' => 'INVALID_CREDENTIALS',
+                'message' => 'Login gagal. Periksa kredensial dan coba kembali.',
+                'errors' => (object) [],
+            ], 401);
+        }
+
+        if ($user->role === 'admin') {
+            return response()->json([
+                'success' => false,
+                'code' => 'MOBILE_LOGIN_FORBIDDEN',
+                'message' => 'Akun ini tidak dapat digunakan untuk login aplikasi mobile.',
+                'errors' => (object) [],
+            ], 403);
+        }
+
+        if (! in_array($user->role, ['student', 'lecturer'], true)) {
+            return response()->json([
+                'success' => false,
+                'code' => 'INVALID_CREDENTIALS',
+                'message' => 'Login gagal. Periksa kredensial dan coba kembali.',
+                'errors' => (object) [],
+            ], 401);
+        }
+
+        $user->load(['studentProfile.studyProgram', 'studentProfile.campusClass', 'lecturerProfile.studyProgram']);
+        $token = $user->createToken('mobile')->plainTextToken;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Login berhasil.',
+            'data' => [
+                'token_type' => 'Bearer',
+                'access_token' => $token,
+                'user' => $this->userSummary($user),
+            ],
+        ]);
+    }
+
+    public function me(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $user->loadMissing(['studentProfile.studyProgram', 'studentProfile.campusClass', 'lecturerProfile.studyProgram']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profil aktif.',
+            'data' => $this->userSummary($user),
+        ]);
+    }
+
+    public function logout(): JsonResponse
+    {
+        request()->user()->currentAccessToken()->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Logout berhasil.',
+            'data' => null,
+        ]);
+    }
+
+    /** @return array{id: string, role: string, login_id: string, name: string, program: ?string, class: ?string} */
+    private function userSummary(User $user): array
+    {
+        return [
+            'id' => (string) $user->getKey(),
+            'role' => $user->role,
+            'login_id' => $user->login_id,
+            'name' => $user->name,
+            'program' => $user->studentProfile?->studyProgram?->name ?? $user->lecturerProfile?->studyProgram?->name,
+            'class' => $user->studentProfile?->campusClass?->name,
+        ];
+    }
+}

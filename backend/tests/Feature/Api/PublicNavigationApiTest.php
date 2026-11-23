@@ -186,6 +186,7 @@ class PublicNavigationApiTest extends TestCase
         $this->get('/api/v1/buildings/'.$building->getKey().'/floors/'.$floor->getKey().'/floorplan')
             ->assertOk()
             ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('Cache-Control', 'no-store, private')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
 
         $building->update(['status' => 'draft']);

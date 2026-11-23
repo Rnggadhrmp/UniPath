@@ -356,7 +356,7 @@ Koordinat di atas **ilustratif**, bukan titik resmi/terverifikasi. Untuk seed ja
 }
 ```
 
-**`GET /api/v1/buildings/{building_id}/floors/{floor_id}/floorplan`** — Must. Mengirim aset SVG/raster dari disk yang sesuai hanya jika bangunan dan lantai published (`200` binary dengan MIME benar, `404` bila draft/nonaktif). Endpoint ini sengaja eksplisit agar Flutter tidak menyusun URL dari `floorplan_path` internal. `floorplan_url` berupa path relatif pada host API yang sama.
+**`GET /api/v1/buildings/{building_id}/floors/{floor_id}/floorplan`** — Must. Mengirim aset SVG/raster dari disk yang sesuai hanya jika bangunan dan lantai published (`200` binary dengan MIME benar, `404` bila draft/nonaktif). Endpoint ini sengaja eksplisit agar Flutter tidak menyusun URL dari `floorplan_path` internal. `floorplan_url` berupa path relatif pada host API yang sama; response binary menggunakan `Cache-Control: no-store` agar denah aktif tidak tertahan di cache setelah pembaruan metadata.
 
 ### 7.3 GET `/api/v1/buildings/{building_id}/graph` — Must
 

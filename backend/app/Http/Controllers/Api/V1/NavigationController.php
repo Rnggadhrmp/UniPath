@@ -14,6 +14,7 @@ use App\Models\QrCheckpoint;
 use App\Models\Room;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
@@ -57,38 +58,45 @@ class NavigationController extends Controller
 
     public function building(string $buildingId): JsonResponse
     {
-        $building = $this->publishedBuildings()
-            ->with(['floors' => fn ($query) => $query->where('is_active', true)->orderBy('floor_number')])
-            ->find($buildingId);
+        $data = DB::transaction(function () use ($buildingId): ?array {
+            $building = $this->publishedBuildings()
+                ->with(['floors' => fn ($query) => $query->where('is_active', true)->orderBy('floor_number')])
+                ->find($buildingId);
 
-        if (! $building) {
+            if (! $building) {
+                return null;
+            }
+
+            return [
+                ...$this->buildingSummary($building),
+                'description' => $building->description,
+                'status' => $building->status,
+                'floors' => $building->floors->map(fn (Floor $floor): array => $this->floorDto($building, $floor))->values(),
+            ];
+        });
+
+        if ($data === null) {
             return $this->notFound('BUILDING_NOT_FOUND', 'Gedung tidak ditemukan.');
         }
 
         return response()->json([
             'success' => true,
             'message' => 'Detail gedung.',
-            'data' => [
-                ...$this->buildingSummary($building),
-                'description' => $building->description,
-                'status' => $building->status,
-                'floors' => $building->floors->map(fn (Floor $floor): array => $this->floorDto($building, $floor))->values(),
-            ],
+            'data' => $data,
         ]);
     }
 
     public function graph(string $buildingId): JsonResponse
     {
-        $building = $this->publishedBuildings()->find($buildingId);
-        if (! $building) {
-            return $this->notFound('GRAPH_NOT_PUBLISHED', 'Graf gedung tidak tersedia untuk publik.');
-        }
-
         try {
-            $graph = $this->publishedGraph($building);
+            $graph = DB::transaction(function () use ($buildingId): ?array {
+                $building = $this->publishedBuildings()->find($buildingId);
+
+                return $building ? $this->publishedGraph($building) : null;
+            });
         } catch (Throwable $exception) {
             Log::warning('Published navigation graph failed integrity checks.', [
-                'building_id' => (string) $building->getKey(),
+                'building_id' => (string) $buildingId,
                 'reason' => $exception instanceof NavigationGraphUnavailable ? $exception->getMessage() : 'graph_read_failed',
             ]);
 
@@ -98,6 +106,10 @@ class NavigationController extends Controller
                 'message' => 'Graf navigasi belum dapat digunakan.',
                 'errors' => (object) [],
             ], 503);
+        }
+
+        if ($graph === null) {
+            return $this->notFound('GRAPH_NOT_PUBLISHED', 'Graf gedung tidak tersedia untuk publik.');
         }
 
         return response()->json([
@@ -110,10 +122,12 @@ class NavigationController extends Controller
     public function floorplan(string $buildingId, string $floorId): Response|JsonResponse
     {
         $floor = Floor::query()
-            ->whereKey($floorId)
+            ->join('buildings as current_building', 'current_building.id', '=', 'floors.building_id')
+            ->where('floors.id', $floorId)
             ->where('is_active', true)
-            ->where('building_id', $buildingId)
-            ->whereHas('building', fn (Builder $query) => $query->where('status', 'published'))
+            ->where('floors.building_id', $buildingId)
+            ->where('current_building.status', 'published')
+            ->select('floors.*')
             ->first();
 
         if (! $floor || ! $this->hasSupportedFloorplan($floor->floorplan_path)) {
@@ -128,7 +142,7 @@ class NavigationController extends Controller
             'Content-Type' => $mimeType,
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; sandbox",
-            'Cache-Control' => 'public, max-age=300',
+            'Cache-Control' => 'no-store',
         ]);
     }
 

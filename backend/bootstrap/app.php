@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveAccount;
+use App\Http\Middleware\EnsureAdminWebAccess;
+use App\Http\Middleware\RequireRole;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Auth\AuthenticationException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -16,16 +19,20 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->redirectGuestsTo(fn (Request $request): string => route('admin.login'));
         $middleware->alias([
-            'role' => App\Http\Middleware\RequireRole::class,
-            'account.active' => App\Http\Middleware\EnsureActiveAccount::class,
+            'role' => RequireRole::class,
+            'account.active' => EnsureActiveAccount::class,
+            'admin.web' => EnsureAdminWebAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $isApi = static fn (Request $request): bool => $request->is('api/v1/*');
 
         $exceptions->render(function (ValidationException $exception, Request $request) use ($isApi) {
-            if (! $isApi($request)) return null;
+            if (! $isApi($request)) {
+                return null;
+            }
 
             return response()->json([
                 'success' => false,
@@ -36,7 +43,9 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (AuthenticationException $exception, Request $request) use ($isApi) {
-            if (! $isApi($request)) return null;
+            if (! $isApi($request)) {
+                return null;
+            }
 
             return response()->json([
                 'success' => false,
@@ -47,7 +56,9 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (TooManyRequestsHttpException $exception, Request $request) use ($isApi) {
-            if (! $isApi($request)) return null;
+            if (! $isApi($request)) {
+                return null;
+            }
 
             return response()->json([
                 'success' => false,

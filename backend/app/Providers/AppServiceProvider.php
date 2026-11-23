@@ -31,6 +31,17 @@ class AppServiceProvider extends ServiceProvider
                 ->by($key);
         });
 
+        RateLimiter::for('admin-login', function (Request $request): array {
+            $loginId = $request->input('login_id');
+            $identity = is_string($loginId) ? mb_strtolower(trim($loginId)) : '';
+            $key = static fn (string $value): string => hash_hmac('sha256', $value, (string) config('app.key'));
+
+            return [
+                Limit::perMinute(5)->by('admin-ip:'.$key((string) $request->ip())),
+                Limit::perMinute(5)->by('admin-identity:'.$key($identity)),
+            ];
+        });
+
         RateLimiter::for('qr-resolution', function (Request $request): Limit {
             return Limit::perMinute(max(1, (int) config('unipath.qr_lookup_attempts_per_minute', 30)))
                 ->by((string) $request->ip());

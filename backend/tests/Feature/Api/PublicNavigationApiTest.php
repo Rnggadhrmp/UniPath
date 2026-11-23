@@ -157,6 +157,30 @@ class PublicNavigationApiTest extends TestCase
             ->assertJsonPath('code', 'QR_NOT_FOUND');
     }
 
+    public function test_guest_qr_resolution_returns_safe_not_found_for_unknown_code(): void
+    {
+        $this->getJson('/api/v1/qr/unknown-demo-code')
+            ->assertNotFound()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('code', 'QR_NOT_FOUND');
+    }
+
+    public function test_guest_qr_resolution_is_rate_limited_before_lookup(): void
+    {
+        config(['unipath.qr_lookup_attempts_per_minute' => 1]);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.77'])
+            ->getJson('/api/v1/qr/first-invalid-code')
+            ->assertNotFound()
+            ->assertJsonPath('code', 'QR_NOT_FOUND');
+
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.77'])
+            ->getJson('/api/v1/qr/second-invalid-code')
+            ->assertStatus(429)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('code', 'RATE_LIMITED');
+    }
+
     public function test_public_graph_fails_closed_for_invalid_cross_floor_edge(): void
     {
         [$building, , $nodes] = $this->publishedGraphFixture();

@@ -48,9 +48,19 @@ void main() {
     expect(find.text('Kamu berada di titik tujuan.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('an initial QR node is reused as the Dijkstra start', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_mapApp(initialStartNodeId: '1'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kamu berada di titik tujuan.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
-Widget _mapApp() => ProviderScope(
+Widget _mapApp({String? initialStartNodeId}) => ProviderScope(
   overrides: [
     buildingDetailProvider('1').overrideWith((ref) async => _building),
     navigationGraphProvider('1').overrideWith((ref) async => _graph),
@@ -61,8 +71,12 @@ Widget _mapApp() => ProviderScope(
       ),
     ),
   ],
-  child: const MaterialApp(
-    home: NavigationMapScreen(buildingId: '1', destinationNodeId: '1'),
+  child: MaterialApp(
+    home: NavigationMapScreen(
+      buildingId: '1',
+      destinationNodeId: '1',
+      initialStartNodeId: initialStartNodeId,
+    ),
   ),
 );
 

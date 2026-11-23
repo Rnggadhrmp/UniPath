@@ -30,5 +30,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(max(1, (int) config('unipath.auth_login_attempts_per_minute', 5)))
                 ->by($key);
         });
+
+        RateLimiter::for('qr-resolution', function (Request $request): Limit {
+            return Limit::perMinute(max(1, (int) config('unipath.qr_lookup_attempts_per_minute', 30)))
+                ->by((string) $request->ip());
+        });
     }
 }

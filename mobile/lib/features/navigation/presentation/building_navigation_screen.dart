@@ -4,18 +4,46 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../application/navigation_providers.dart';
 import '../domain/navigation_models.dart' as nav;
+import '../domain/qr_checkpoint.dart';
 import 'navigation_components.dart';
 import 'navigation_map_screen.dart';
+import 'qr_scanner_screen.dart';
 
-class BuildingNavigationScreen extends ConsumerWidget {
+class BuildingNavigationScreen extends ConsumerStatefulWidget {
   const BuildingNavigationScreen({required this.buildingId, super.key});
 
   final String buildingId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final building = ref.watch(buildingDetailProvider(buildingId));
-    final graph = ref.watch(navigationGraphProvider(buildingId));
+  ConsumerState<BuildingNavigationScreen> createState() =>
+      _BuildingNavigationScreenState();
+}
+
+class _BuildingNavigationScreenState
+    extends ConsumerState<BuildingNavigationScreen> {
+  QrCheckpointResolution? _initialCheckpoint;
+
+  Future<void> _scanForStart(
+    nav.NavigationBuilding building,
+    nav.NavigationGraph graph,
+  ) async {
+    final checkpoint = await Navigator.of(context).push<QrCheckpointResolution>(
+      MaterialPageRoute(
+        builder: (_) => QrScannerScreen(
+          buildingId: building.id,
+          graph: graph,
+          repository: ref.read(navigationRepositoryProvider),
+        ),
+      ),
+    );
+    if (!mounted || checkpoint == null) return;
+    setState(() => _initialCheckpoint = checkpoint);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final building = ref.watch(buildingDetailProvider(widget.buildingId));
+    final graph = ref.watch(navigationGraphProvider(widget.buildingId));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Pilih tujuan')),
@@ -26,8 +54,8 @@ class BuildingNavigationScreen extends ConsumerWidget {
           error: (error, _) => NavigationErrorPanel(
             error: error,
             onRetry: () {
-              ref.invalidate(buildingDetailProvider(buildingId));
-              ref.invalidate(navigationGraphProvider(buildingId));
+              ref.invalidate(buildingDetailProvider(widget.buildingId));
+              ref.invalidate(navigationGraphProvider(widget.buildingId));
             },
           ),
           data: (buildingData) => graph.when(
@@ -36,10 +64,14 @@ class BuildingNavigationScreen extends ConsumerWidget {
             error: (error, _) => NavigationErrorPanel(
               error: error,
               onRetry: () =>
-                  ref.invalidate(navigationGraphProvider(buildingId)),
+                  ref.invalidate(navigationGraphProvider(widget.buildingId)),
             ),
-            data: (graphData) =>
-                _BuildingContent(building: buildingData, graph: graphData),
+            data: (graphData) => _BuildingContent(
+              building: buildingData,
+              graph: graphData,
+              initialCheckpoint: _initialCheckpoint,
+              onScanForStart: () => _scanForStart(buildingData, graphData),
+            ),
           ),
         ),
       ),
@@ -48,10 +80,17 @@ class BuildingNavigationScreen extends ConsumerWidget {
 }
 
 class _BuildingContent extends StatelessWidget {
-  const _BuildingContent({required this.building, required this.graph});
+  const _BuildingContent({
+    required this.building,
+    required this.graph,
+    required this.initialCheckpoint,
+    required this.onScanForStart,
+  });
 
   final nav.NavigationBuilding building;
   final nav.NavigationGraph graph;
+  final QrCheckpointResolution? initialCheckpoint;
+  final VoidCallback onScanForStart;
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +202,32 @@ class _BuildingContent extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.x8),
+              OutlinedButton.icon(
+                onPressed: onScanForStart,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, AppSizes.touchTarget),
+                ),
+                icon: const Icon(Icons.qr_code_scanner_rounded),
+                label: Text(
+                  initialCheckpoint == null
+                      ? 'Pindai QR untuk posisi awal'
+                      : 'Pindai ulang posisi awal',
+                ),
+              ),
+              if (initialCheckpoint != null) ...[
+                const SizedBox(height: AppSpacing.x2),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    'Posisi awal: ${initialCheckpoint!.label}. Sekarang pilih tujuan.',
+                    style: const TextStyle(
+                      color: AppColors.success,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.x6),
               _EditorialSectionTitle(
                 eyebrow: '${destinations.length} TUJUAN AKTIF',
                 title: 'Pilih ruangan tujuan',
@@ -187,6 +252,7 @@ class _BuildingContent extends StatelessWidget {
                         builder: (_) => NavigationMapScreen(
                           buildingId: building.id,
                           destinationNodeId: destinations[index].nodeId,
+                          initialStartNodeId: initialCheckpoint?.nodeId,
                         ),
                       ),
                     ),

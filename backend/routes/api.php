@@ -21,5 +21,7 @@ Route::prefix('v1')->group(function (): void {
         ->whereNumber('buildingId')
         ->whereNumber('floorId');
     Route::get('/locations/search', [NavigationController::class, 'searchLocations']);
-    Route::get('/qr/{code}', [NavigationController::class, 'qr'])->where('code', '[A-Za-z0-9_-]{1,128}');
+    Route::get('/qr/{code}', [NavigationController::class, 'qr'])
+        ->where('code', '[A-Za-z0-9_-]{1,128}')
+        ->middleware('throttle:qr-resolution');
 });

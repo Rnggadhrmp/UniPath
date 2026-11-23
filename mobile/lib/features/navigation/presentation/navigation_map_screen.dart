@@ -8,18 +8,22 @@ import '../../../core/theme/app_tokens.dart';
 import '../application/navigation_providers.dart';
 import '../domain/dijkstra_service.dart';
 import '../domain/navigation_models.dart';
+import '../domain/qr_checkpoint.dart';
 import 'map_viewport_geometry.dart';
 import 'navigation_components.dart';
+import 'qr_scanner_screen.dart';
 
 class NavigationMapScreen extends ConsumerStatefulWidget {
   const NavigationMapScreen({
     required this.buildingId,
     required this.destinationNodeId,
+    this.initialStartNodeId,
     super.key,
   });
 
   final String buildingId;
   final String destinationNodeId;
+  final String? initialStartNodeId;
 
   @override
   ConsumerState<NavigationMapScreen> createState() =>
@@ -48,6 +52,21 @@ class _NavigationMapScreenState extends ConsumerState<NavigationMapScreen> {
         _routeFailure = error.failure;
       }
     });
+  }
+
+  Future<void> _scanQr(NavigationGraph graph) async {
+    final checkpoint = await Navigator.of(context).push<QrCheckpointResolution>(
+      MaterialPageRoute(
+        builder: (_) => QrScannerScreen(
+          buildingId: widget.buildingId,
+          graph: graph,
+          repository: ref.read(navigationRepositoryProvider),
+        ),
+      ),
+    );
+    if (!mounted || checkpoint == null) return;
+    setState(() => _floorId = checkpoint.floorId);
+    _chooseStart(graph, checkpoint.nodeId);
   }
 
   void _confirmFloorChange(
@@ -130,10 +149,23 @@ class _NavigationMapScreenState extends ConsumerState<NavigationMapScreen> {
               if (destination == null || !destination.active) {
                 return const _InvalidDestination();
               }
+              final requestedStartId =
+                  _startNodeId ?? widget.initialStartNodeId;
+              final initialStartNode = requestedStartId == null
+                  ? null
+                  : _firstOrNull(
+                      graphData.nodes.where(
+                        (node) => node.id == requestedStartId,
+                      ),
+                    );
               final floor =
                   _firstOrNull(
                     graphData.floors.where(
-                      (item) => item.id == (_floorId ?? destination.floorId),
+                      (item) =>
+                          item.id ==
+                          (_floorId ??
+                              initialStartNode?.floorId ??
+                              destination.floorId),
                     ),
                   ) ??
                   _firstOrNull(graphData.floors);
@@ -141,6 +173,21 @@ class _NavigationMapScreenState extends ConsumerState<NavigationMapScreen> {
                 return const _InvalidDestination();
               }
               _floorId = floor.id;
+              var visibleRoute = _route;
+              var visibleRouteFailure = _routeFailure;
+              if (visibleRoute == null &&
+                  visibleRouteFailure == null &&
+                  requestedStartId != null) {
+                try {
+                  visibleRoute = const DijkstraService().findRoute(
+                    graphData,
+                    startNodeId: requestedStartId,
+                    destinationNodeId: destination.id,
+                  );
+                } on RouteException catch (error) {
+                  visibleRouteFailure = error.failure;
+                }
+              }
 
               return _NavigationMapContent(
                 building: buildingData,
@@ -148,12 +195,13 @@ class _NavigationMapScreenState extends ConsumerState<NavigationMapScreen> {
                 floor: floor,
                 floorPickerRevision: _floorPickerRevision,
                 destination: destination,
-                startNodeId: _startNodeId,
-                route: _route,
-                routeFailure: _routeFailure,
+                startNodeId: requestedStartId,
+                route: visibleRoute,
+                routeFailure: visibleRouteFailure,
                 onFloorChanged: (id) =>
                     _confirmFloorChange(context, graphData, id),
                 onStartSelected: (id) => _chooseStart(graphData, id),
+                onScanQr: () => _scanQr(graphData),
                 onRetry: () {
                   ref.invalidate(buildingDetailProvider(widget.buildingId));
                   ref.invalidate(navigationGraphProvider(widget.buildingId));
@@ -179,6 +227,7 @@ class _NavigationMapContent extends ConsumerWidget {
     required this.routeFailure,
     required this.onFloorChanged,
     required this.onStartSelected,
+    required this.onScanQr,
     required this.onRetry,
   });
 
@@ -192,6 +241,7 @@ class _NavigationMapContent extends ConsumerWidget {
   final RouteFailure? routeFailure;
   final ValueChanged<String> onFloorChanged;
   final ValueChanged<String> onStartSelected;
+  final VoidCallback onScanQr;
   final VoidCallback onRetry;
 
   @override
@@ -287,6 +337,7 @@ class _NavigationMapContent extends ConsumerWidget {
                         ? null
                         : floorLabels[nextTransition.toFloorId],
                     onFloorChanged: onFloorChanged,
+                    onScanQr: onScanQr,
                   ),
                 ),
               ),
@@ -764,6 +815,7 @@ class _RouteSheet extends StatelessWidget {
     required this.nextTransition,
     required this.nextFloorLabel,
     required this.onFloorChanged,
+    required this.onScanQr,
   });
 
   final String destinationLabel;
@@ -775,6 +827,7 @@ class _RouteSheet extends StatelessWidget {
   final FloorTransition? nextTransition;
   final String? nextFloorLabel;
   final ValueChanged<String> onFloorChanged;
+  final VoidCallback onScanQr;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -876,6 +929,15 @@ class _RouteSheet extends StatelessWidget {
               ),
             ],
           ],
+          const SizedBox(height: AppSpacing.x2),
+          OutlinedButton.icon(
+            onPressed: onScanQr,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(48, AppSizes.touchTarget),
+            ),
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+            label: const Text('Pindai QR posisi awal'),
+          ),
           const SizedBox(height: AppSpacing.x2),
           const Text(
             'SIMULASI · Bukan denah resmi; bobot rute bukan ukuran lapangan.',

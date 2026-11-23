@@ -53,6 +53,100 @@ void main() {
     ]);
   });
 
+  test('resolves QR only through the documented encoded public path', () async {
+    final api = _FakeJsonApi({
+      '/qr/demo_code-01': {
+        'success': true,
+        'data': {
+          'checkpoint_id': '51',
+          'node_id': '44',
+          'floor_id': '3',
+          'building_id': '12',
+          'label': 'Pintu simulasi',
+          'graph_version': 3,
+          'is_simulation': true,
+        },
+      },
+    });
+    final repository = NavigationRepository(
+      api: api,
+      binaryApi: _FakeBinaryApi(),
+    );
+
+    final checkpoint = await repository.resolveQr('demo_code-01');
+
+    expect(checkpoint.nodeId, '44');
+    expect(checkpoint.floorId, '3');
+    expect(checkpoint.graphVersion, 3);
+    expect(checkpoint.isSimulation, isTrue);
+    expect(api.paths, ['/qr/demo_code-01']);
+  });
+
+  test('rejects unsupported QR payload before making an API request', () async {
+    final api = _FakeJsonApi({});
+    final repository = NavigationRepository(
+      api: api,
+      binaryApi: _FakeBinaryApi(),
+    );
+
+    await expectLater(
+      repository.resolveQr('https://example.invalid/qr'),
+      throwsFormatException,
+    );
+    await expectLater(repository.resolveQr(''), throwsFormatException);
+    await expectLater(
+      repository.resolveQr(List.filled(129, 'a').join()),
+      throwsFormatException,
+    );
+    expect(api.paths, isEmpty);
+  });
+
+  test('preserves safe API error categories for QR resolution', () async {
+    for (final (status, code, failure) in [
+      (404, 'QR_NOT_FOUND', ApiFailure.unexpected),
+      (429, 'RATE_LIMITED', ApiFailure.rateLimited),
+      (503, 'QR_LOOKUP_UNAVAILABLE', ApiFailure.server),
+    ]) {
+      final repository = NavigationRepository(
+        api: _FakeJsonApi(
+          {},
+          failures: {'/qr/demo_code': ApiException.fromStatus(status, code)},
+        ),
+        binaryApi: _FakeBinaryApi(),
+      );
+      await expectLater(
+        repository.resolveQr('demo_code'),
+        throwsA(
+          isA<ApiException>().having(
+            (error) => error.failure,
+            'failure',
+            failure,
+          ),
+        ),
+      );
+    }
+
+    final timeoutRepository = NavigationRepository(
+      api: _FakeJsonApi(
+        {},
+        failures: {
+          '/qr/demo_code': const ApiException(failure: ApiFailure.connection),
+        },
+      ),
+      binaryApi: _FakeBinaryApi(),
+    );
+    await expectLater(
+      timeoutRepository.resolveQr('demo_code'),
+      throwsA(
+        isA<ApiException>().having(
+          (error) => error.failure,
+          'failure',
+          ApiFailure.connection,
+        ),
+      ),
+    );
+  });
+
   test(
     'does not call search API for queries shorter than two characters',
     () async {
@@ -235,9 +329,10 @@ Map<String, dynamic> _graphJson() => {
 };
 
 class _FakeJsonApi implements JsonApi {
-  _FakeJsonApi(this.responses);
+  _FakeJsonApi(this.responses, {this.failures = const {}});
 
   final Map<String, Map<String, dynamic>> responses;
+  final Map<String, ApiException> failures;
   final List<String> paths = [];
 
   @override
@@ -249,6 +344,8 @@ class _FakeJsonApi implements JsonApi {
   }) async {
     expect(method, 'GET');
     paths.add(path);
+    final failure = failures[path];
+    if (failure != null) throw failure;
     final response = responses[path];
     if (response == null) throw StateError('Unexpected API path.');
     return response;

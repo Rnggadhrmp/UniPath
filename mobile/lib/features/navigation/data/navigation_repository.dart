@@ -4,6 +4,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/network/binary_api.dart';
 import '../../../core/network/json_api.dart';
 import '../domain/navigation_models.dart';
+import '../domain/qr_checkpoint.dart';
 
 class NavigationRepository {
   const NavigationRepository({required this.api, required this.binaryApi});
@@ -17,6 +18,20 @@ class NavigationRepository {
     return data
         .map((item) => NavigationBuilding.fromJson(item))
         .toList(growable: false);
+  }
+
+  Future<QrCheckpointResolution> resolveQr(String code) async {
+    if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(code)) {
+      throw const FormatException('Format QR tidak didukung.');
+    }
+
+    final envelope = await api.request(
+      method: 'GET',
+      path: '/qr/${Uri.encodeComponent(code)}',
+    );
+    return QrCheckpointResolution.fromJson(
+      _dataObject(envelope, 'qr checkpoint'),
+    );
   }
 
   Future<NavigationBuilding> getBuilding(String buildingId) async {

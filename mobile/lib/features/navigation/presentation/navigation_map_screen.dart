@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -94,7 +96,7 @@ class _NavigationMapScreenState extends ConsumerState<NavigationMapScreen> {
     final graph = ref.watch(navigationGraphProvider(widget.buildingId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Peta dan petunjuk rute')),
+      appBar: AppBar(title: const Text('Navigasi kampus')),
       body: SafeArea(
         child: building.when(
           loading: () => const NavigationLoading(label: 'Memuat gedung...'),
@@ -203,6 +205,11 @@ class _NavigationMapContent extends ConsumerWidget {
         ) ??
         destination.name ??
         'Tujuan';
+    final destinationCode = _firstOrNull(
+      graph.destinations
+          .where((item) => item.nodeId == destination.id)
+          .map((item) => item.code),
+    );
     final floorLabels = {for (final item in graph.floors) item.id: item.label};
     final nextTransition = route == null
         ? null
@@ -212,55 +219,81 @@ class _NavigationMapContent extends ConsumerWidget {
             ),
           );
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        floorplan.when(
-          loading: () => const NavigationLoading(label: 'Memuat denah...'),
-          error: (error, _) => Padding(
-            padding: const EdgeInsets.all(AppSpacing.x4),
-            child: NavigationErrorPanel(error: error, onRetry: onRetry),
-          ),
-          data: (asset) => _InteractiveFloorplan(
-            asset: asset,
-            floor: floor,
-            graph: graph,
-            startNodeId: startNodeId,
-            destinationNodeId: destination.id,
-            route: route,
-            onStartSelected: onStartSelected,
-          ),
-        ),
-        Positioned(
-          top: AppSpacing.x3,
-          left: AppSpacing.x3,
-          right: AppSpacing.x3,
-          child: _MapHeader(
-            isSimulation: building.isSimulation || graph.isSimulation,
-            floor: floor,
-            floors: graph.floors,
-            pickerRevision: floorPickerRevision,
-            onFloorChanged: onFloorChanged,
-          ),
-        ),
-        Positioned(
-          left: AppSpacing.x3,
-          right: AppSpacing.x3,
-          bottom: AppSpacing.x3,
-          child: _RouteSheet(
-            destinationLabel: destinationLabel,
-            startNodeId: startNodeId,
-            route: route,
-            routeFailure: routeFailure,
-            floorLabel: floorLabels[floor.id] ?? floor.label,
-            nextTransition: nextTransition,
-            nextFloorLabel: nextTransition == null
-                ? null
-                : floorLabels[nextTransition.toFloorId],
-            onFloorChanged: onFloorChanged,
-          ),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final sheetMaxHeight = math.min(
+          340.0,
+          math.max(210.0, constraints.maxHeight * .40),
+        );
+        final mapBottomInset = math.min(sheetMaxHeight, 180.0) + AppSpacing.x3;
+        const headerTop = 10.0;
+        const mapTop = 108.0;
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned(
+              top: mapTop,
+              left: AppSpacing.x3,
+              right: AppSpacing.x3,
+              bottom: mapBottomInset,
+              child: floorplan.when(
+                loading: () =>
+                    const NavigationLoading(label: 'Memuat denah...'),
+                error: (error, _) => NavigationErrorPanel(
+                  error: error,
+                  onRetry: onRetry,
+                  compact: true,
+                ),
+                data: (asset) => _InteractiveFloorplan(
+                  asset: asset,
+                  floor: floor,
+                  graph: graph,
+                  startNodeId: startNodeId,
+                  destinationNodeId: destination.id,
+                  route: route,
+                  onStartSelected: onStartSelected,
+                ),
+              ),
+            ),
+            Positioned(
+              top: headerTop,
+              left: AppSpacing.x3,
+              right: AppSpacing.x3,
+              child: _MapHeader(
+                isSimulation: building.isSimulation || graph.isSimulation,
+                floor: floor,
+                floors: graph.floors,
+                pickerRevision: floorPickerRevision,
+                onFloorChanged: onFloorChanged,
+              ),
+            ),
+            Positioned(
+              left: AppSpacing.x3,
+              right: AppSpacing.x3,
+              bottom: AppSpacing.x3,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: sheetMaxHeight),
+                child: SingleChildScrollView(
+                  child: _RouteSheet(
+                    destinationLabel: destinationLabel,
+                    destinationCode: destinationCode,
+                    startNodeId: startNodeId,
+                    route: route,
+                    routeFailure: routeFailure,
+                    floorLabel: floorLabels[floor.id] ?? floor.label,
+                    nextTransition: nextTransition,
+                    nextFloorLabel: nextTransition == null
+                        ? null
+                        : floorLabels[nextTransition.toFloorId],
+                    onFloorChanged: onFloorChanged,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -282,37 +315,68 @@ class _MapHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.surface.withValues(alpha: 0.97),
-    elevation: 1,
+    color: AppColors.surface,
+    elevation: 2,
     borderRadius: BorderRadius.circular(AppRadius.card),
     child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.x3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.x3,
+        vertical: AppSpacing.x2,
+      ),
+      child: Row(
         children: [
-          if (isSimulation) const SimulationBadge(),
-          const SizedBox(height: AppSpacing.x2),
-          DropdownButtonFormField<String>(
-            key: ValueKey('${floor.id}-$pickerRevision'),
-            initialValue: floor.id,
-            decoration: const InputDecoration(
-              labelText: 'Lantai denah',
-              isDense: true,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.x3,
-                vertical: AppSpacing.x2,
+          if (isSimulation) ...[
+            const Icon(
+              Icons.info_outline_rounded,
+              size: 17,
+              color: AppColors.warning,
+            ),
+            const SizedBox(width: AppSpacing.x1),
+            const Flexible(
+              child: Text(
+                'SIMULASI',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.warning,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: .6,
+                ),
               ),
             ),
-            items: floors
-                .map(
-                  (item) =>
-                      DropdownMenuItem(value: item.id, child: Text(item.label)),
-                )
-                .toList(growable: false),
-            onChanged: (value) {
-              if (value != null) onFloorChanged(value);
-            },
+            const SizedBox(width: AppSpacing.x2),
+            Container(width: 1, height: 30, color: AppColors.border),
+            const SizedBox(width: AppSpacing.x1),
+          ],
+          Expanded(
+            child: DropdownButtonFormField<String>(
+              key: ValueKey('${floor.id}-$pickerRevision'),
+              initialValue: floor.id,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Lantai',
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: AppSpacing.x2,
+                  vertical: AppSpacing.x1,
+                ),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+              ),
+              items: floors
+                  .map(
+                    (item) => DropdownMenuItem(
+                      value: item.id,
+                      child: Text(item.label, overflow: TextOverflow.ellipsis),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: (value) {
+                if (value != null) onFloorChanged(value);
+              },
+            ),
           ),
         ],
       ),
@@ -320,7 +384,7 @@ class _MapHeader extends StatelessWidget {
   );
 }
 
-class _InteractiveFloorplan extends StatelessWidget {
+class _InteractiveFloorplan extends StatefulWidget {
   const _InteractiveFloorplan({
     required this.asset,
     required this.floor,
@@ -340,9 +404,45 @@ class _InteractiveFloorplan extends StatelessWidget {
   final ValueChanged<String> onStartSelected;
 
   @override
+  State<_InteractiveFloorplan> createState() => _InteractiveFloorplanState();
+}
+
+class _InteractiveFloorplanState extends State<_InteractiveFloorplan> {
+  final TransformationController _transformController =
+      TransformationController();
+
+  @override
+  void didUpdateWidget(covariant _InteractiveFloorplan oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.floor.id != widget.floor.id) {
+      _transformController.value = Matrix4.identity();
+    }
+  }
+
+  @override
+  void dispose() {
+    _transformController.dispose();
+    super.dispose();
+  }
+
+  void _zoomIn(Size viewport) {
+    final currentScale = _transformController.value.getMaxScaleOnAxis();
+    final nextScale = math.min(currentScale + 0.25, 2.5);
+    if (nextScale <= currentScale) return;
+
+    final factor = nextScale / currentScale;
+    final center = Offset(viewport.width / 2, viewport.height / 2);
+    _transformController.value = Matrix4.identity()
+      ..translateByDouble(center.dx, center.dy, 0, 1)
+      ..scaleByDouble(factor, factor, 1, 1)
+      ..translateByDouble(-center.dx, -center.dy, 0, 1)
+      ..multiply(_transformController.value);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final width = floor.widthM;
-    final height = floor.heightM;
+    final width = widget.floor.widthM;
+    final height = widget.floor.heightM;
     if (width == null || height == null || width <= 0 || height <= 0) {
       return const Center(child: Text('Dimensi denah belum tersedia.'));
     }
@@ -351,59 +451,171 @@ class _InteractiveFloorplan extends StatelessWidget {
       builder: (context, constraints) {
         final viewport = Size(constraints.maxWidth, constraints.maxHeight);
         final geometry = MapViewportGeometry.contain(viewport, width / height);
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: (details) {
-            if (!geometry.contentRect.contains(details.localPosition)) return;
-            final candidate =
-                graph.nodes
-                    .where((node) => node.active && node.floorId == floor.id)
-                    .map(
-                      (node) => (
-                        node: node,
-                        point: geometry.mapPoint(node.x, node.y),
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            InteractiveViewer(
+              transformationController: _transformController,
+              constrained: true,
+              minScale: 1,
+              maxScale: 2.5,
+              boundaryMargin: EdgeInsets.zero,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) {
+                  if (!geometry.contentRect.contains(details.localPosition)) {
+                    return;
+                  }
+                  final candidate =
+                      widget.graph.nodes
+                          .where(
+                            (node) =>
+                                node.active && node.floorId == widget.floor.id,
+                          )
+                          .map(
+                            (node) => (
+                              node: node,
+                              point: geometry.mapPoint(node.x, node.y),
+                            ),
+                          )
+                          .where(
+                            (item) =>
+                                (item.point - details.localPosition).distance <=
+                                28,
+                          )
+                          .toList()
+                        ..sort(
+                          (a, b) => (a.point - details.localPosition).distance
+                              .compareTo(
+                                (b.point - details.localPosition).distance,
+                              ),
+                        );
+                  if (candidate.isNotEmpty) {
+                    widget.onStartSelected(candidate.first.node.id);
+                  }
+                },
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    SvgPicture.memory(
+                      widget.asset.bytes,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.center,
+                      semanticsLabel:
+                          'Denah ${widget.floor.label}, data simulasi',
+                      errorBuilder: (context, error, stackTrace) =>
+                          const Center(
+                            child: Text('Denah SVG tidak dapat ditampilkan.'),
+                          ),
+                    ),
+                    CustomPaint(
+                      painter: _RouteOverlayPainter(
+                        graph: widget.graph,
+                        floorId: widget.floor.id,
+                        geometry: geometry,
+                        startNodeId: widget.startNodeId,
+                        destinationNodeId: widget.destinationNodeId,
+                        route: widget.route,
                       ),
-                    )
-                    .where(
-                      (item) =>
-                          (item.point - details.localPosition).distance <= 28,
-                    )
-                    .toList()
-                  ..sort(
-                    (a, b) => (a.point - details.localPosition).distance
-                        .compareTo((b.point - details.localPosition).distance),
-                  );
-            if (candidate.isNotEmpty) onStartSelected(candidate.first.node.id);
-          },
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              SvgPicture.memory(
-                asset.bytes,
-                fit: BoxFit.contain,
-                alignment: Alignment.center,
-                semanticsLabel: 'Denah ${floor.label}, data simulasi',
-                errorBuilder: (context, error, stackTrace) => const Center(
-                  child: Text('Denah SVG tidak dapat ditampilkan.'),
+                      size: viewport,
+                    ),
+                    Positioned(
+                      left:
+                          geometry.contentRect.left +
+                          geometry.contentRect.width * 0.16,
+                      top: geometry.contentRect.top + AppSpacing.x1,
+                      width: geometry.contentRect.width * 0.68,
+                      height: 32,
+                      child: IgnorePointer(
+                        child: Semantics(
+                          label: 'Denah simulasi, ${widget.floor.label}',
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: AppColors.brandDeep,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.x3,
+                                  ),
+                                  child: Text(
+                                    'SIMULASI · LANTAI ${widget.floor.number}',
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              CustomPaint(
-                painter: _RouteOverlayPainter(
-                  graph: graph,
-                  floorId: floor.id,
-                  geometry: geometry,
-                  startNodeId: startNodeId,
-                  destinationNodeId: destinationNodeId,
-                  route: route,
-                ),
-                size: viewport,
+            ),
+            Positioned(
+              top: AppSpacing.x2,
+              right: AppSpacing.x2,
+              child: Column(
+                children: [
+                  _MapActionButton(
+                    tooltip: 'Perbesar denah',
+                    icon: Icons.add_rounded,
+                    onPressed: () => _zoomIn(viewport),
+                  ),
+                  const SizedBox(height: AppSpacing.x2),
+                  _MapActionButton(
+                    tooltip: 'Sesuaikan denah ke layar',
+                    icon: Icons.fit_screen_rounded,
+                    onPressed: () {
+                      _transformController.value = Matrix4.identity();
+                    },
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );
   }
+}
+
+class _MapActionButton extends StatelessWidget {
+  const _MapActionButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: AppSizes.touchTarget,
+    height: AppSizes.touchTarget,
+    child: Material(
+      color: AppColors.surface,
+      elevation: 2,
+      shape: const CircleBorder(),
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: Icon(icon, color: AppColors.brandDeep),
+      ),
+    ),
+  );
 }
 
 class _RouteOverlayPainter extends CustomPainter {
@@ -544,6 +756,7 @@ class _RouteOverlayPainter extends CustomPainter {
 class _RouteSheet extends StatelessWidget {
   const _RouteSheet({
     required this.destinationLabel,
+    required this.destinationCode,
     required this.startNodeId,
     required this.route,
     required this.routeFailure,
@@ -554,6 +767,7 @@ class _RouteSheet extends StatelessWidget {
   });
 
   final String destinationLabel;
+  final String? destinationCode;
   final String? startNodeId;
   final NavigationRoute? route;
   final RouteFailure? routeFailure;
@@ -566,19 +780,71 @@ class _RouteSheet extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: AppColors.surface,
     elevation: 3,
-    borderRadius: BorderRadius.circular(AppRadius.sheet),
+    borderRadius: BorderRadius.circular(24),
     child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.x4),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.x4, 10, AppSpacing.x4, 14),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Tujuan: $destinationLabel',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.x2),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (destinationCode != null)
+                      Text(
+                        destinationCode!,
+                        style: const TextStyle(
+                          color: AppColors.brandPrimary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: .7,
+                        ),
+                      ),
+                    Text(
+                      destinationLabel,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
+              if (route != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.x2,
+                    vertical: AppSpacing.x1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.brandTint,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    '${route!.nodePath.length} TITIK',
+                    style: const TextStyle(
+                      color: AppColors.brandDeep,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: AppSpacing.x1),
           if (startNodeId == null)
@@ -589,8 +855,11 @@ class _RouteSheet extends StatelessWidget {
             const Text('Kamu berada di titik tujuan.')
           else if (route != null) ...[
             Text(
-              '${route!.totalWeight.toStringAsFixed(0)} m · ${route!.nodePath.length} titik · $floorLabel',
-              style: const TextStyle(color: AppColors.textSecondary),
+              'Rute ditemukan · ${route!.totalWeight.toStringAsFixed(0)} m · $floorLabel',
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             if (nextTransition != null) ...[
               const SizedBox(height: AppSpacing.x2),
@@ -609,7 +878,7 @@ class _RouteSheet extends StatelessWidget {
           ],
           const SizedBox(height: AppSpacing.x2),
           const Text(
-            'SIMULASI · Jarak mengikuti bobot graph, bukan pengukuran lapangan.',
+            'SIMULASI · Bukan denah resmi; bobot rute bukan ukuran lapangan.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
         ],

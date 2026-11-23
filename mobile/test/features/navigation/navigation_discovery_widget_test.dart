@@ -1,12 +1,61 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart' hide NavigationDestination;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:unipath/core/network/api_exception.dart';
 import 'package:unipath/features/navigation/application/navigation_providers.dart';
 import 'package:unipath/features/navigation/domain/navigation_models.dart';
 import 'package:unipath/features/navigation/presentation/building_navigation_screen.dart';
 import 'package:unipath/features/navigation/presentation/navigation_discovery_screen.dart';
 
 void main() {
+  testWidgets('building discovery exposes loading and empty states', (
+    tester,
+  ) async {
+    final buildings = Completer<List<NavigationBuilding>>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          navigationBuildingsProvider.overrideWith((ref) => buildings.future),
+        ],
+        child: const MaterialApp(home: NavigationDiscoveryScreen()),
+      ),
+    );
+
+    await tester.pump();
+    expect(find.text('Memuat gedung...'), findsOneWidget);
+
+    buildings.complete(const []);
+    await tester.pumpAndSettle();
+    expect(find.text('Belum ada gedung yang tersedia.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('building discovery shows a recoverable connection error', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          navigationBuildingsProvider.overrideWith(
+            (ref) async =>
+                throw const ApiException(failure: ApiFailure.connection),
+          ),
+        ],
+        child: const MaterialApp(home: NavigationDiscoveryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Koneksi ke layanan kampus bermasalah. Periksa jaringan Anda.'),
+      findsOneWidget,
+    );
+    expect(find.text('Coba lagi'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('search result shows API room code and name', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
@@ -38,8 +87,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
 
-    expect(find.text('FTK-001'), findsOneWidget);
     expect(find.text('Ruang Multimedia'), findsOneWidget);
+    expect(find.text('FTK-001'), findsOneWidget);
+    expect(find.text('Ruangan'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -66,8 +116,9 @@ void main() {
     expect(find.byType(BuildingNavigationScreen), findsOneWidget);
     expect(find.textContaining('SIMULASI'), findsOneWidget);
     expect(find.text('Pilih ruangan tujuan'), findsOneWidget);
+    expect(find.text('Ruang 101'), findsOneWidget);
     expect(find.text('FTK-001'), findsOneWidget);
-    expect(find.text('Ruang 101 · Lantai 1'), findsOneWidget);
+    expect(find.text('Lantai 1'), findsWidgets);
     expect(find.text('Lantai 1'), findsWidgets);
   });
 }

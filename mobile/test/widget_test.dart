@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:unipath/core/widgets/campus_route_pattern.dart';
+import 'package:unipath/core/widgets/unipath_bottom_pill.dart';
 import 'package:unipath/core/network/api_exception.dart';
 import 'package:unipath/features/auth/application/auth_controller.dart';
 import 'package:unipath/features/auth/data/auth_repository.dart';
@@ -9,6 +11,80 @@ import 'package:unipath/features/auth/presentation/auth_gate.dart';
 import 'package:unipath/features/auth/presentation/login_screen.dart';
 
 void main() {
+  testWidgets('campus background is decorative and does not block controls', (
+    tester,
+  ) async {
+    var tapped = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 240,
+            height: 120,
+            child: Stack(
+              children: [
+                const Positioned.fill(
+                  child: CampusRoutePattern(style: CampusPatternStyle.route),
+                ),
+                Center(
+                  child: IconButton(
+                    tooltip: 'Kontrol uji',
+                    onPressed: () => tapped = true,
+                    icon: const Icon(Icons.place_outlined),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Kontrol uji'));
+
+    expect(tapped, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('small phone dashboard remains scrollable and role-aware', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_testApp(_FakeAuthRepository()));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'SIM-S-001');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'fake-test-password',
+    );
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rani Simulasi'), findsOneWidget);
+    expect(find.text('Jelajahi'), findsOneWidget);
+    expect(find.byType(UniPathBottomPill), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('guest dashboard exposes only working home and explore tabs', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_testApp(_FakeAuthRepository()));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Jelajahi sebagai tamu'));
+    await tester.tap(find.text('Jelajahi sebagai tamu'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('kamu ingin pergi'), findsOneWidget);
+    expect(find.byType(UniPathBottomPill), findsOneWidget);
+    expect(find.text('Profil'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('login opens role-aware home and logout returns to login', (
     tester,
   ) async {
@@ -25,7 +101,7 @@ void main() {
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Halo, Rani Simulasi'), findsOneWidget);
+    expect(find.text('Rani Simulasi'), findsOneWidget);
     expect(find.text('MAHASISWA'), findsOneWidget);
     expect(repository.lastLoginId, 'SIM-S-001');
 
@@ -34,6 +110,29 @@ void main() {
 
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(repository.logoutCalls, 1);
+  });
+
+  testWidgets('authenticated profile uses API identity and keeps logout', (
+    tester,
+  ) async {
+    final repository = _FakeAuthRepository();
+    await tester.pumpWidget(_testApp(repository));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'SIM-S-001');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'fake-test-password',
+    );
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rani Simulasi'), findsOneWidget);
+    expect(find.text('MAHASISWA'), findsOneWidget);
+    expect(find.text('SIM-S-001'), findsOneWidget);
+    expect(find.byTooltip('Keluar dari akun'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('login displays a friendly connection error', (tester) async {

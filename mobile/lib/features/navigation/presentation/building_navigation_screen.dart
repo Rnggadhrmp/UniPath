@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../application/navigation_providers.dart';
-import '../domain/navigation_models.dart';
+import '../domain/navigation_models.dart' as nav;
 import 'navigation_components.dart';
 import 'navigation_map_screen.dart';
 
@@ -50,8 +50,8 @@ class BuildingNavigationScreen extends ConsumerWidget {
 class _BuildingContent extends StatelessWidget {
   const _BuildingContent({required this.building, required this.graph});
 
-  final NavigationBuilding building;
-  final NavigationGraph graph;
+  final nav.NavigationBuilding building;
+  final nav.NavigationGraph graph;
 
   @override
   Widget build(BuildContext context) {
@@ -71,80 +71,329 @@ class _BuildingContent extends StatelessWidget {
         .toList(growable: false);
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.x4),
+      padding: const EdgeInsets.fromLTRB(0, 0, 0, AppSpacing.x8),
       children: [
-        Text(
-          building.name,
-          style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: AppSpacing.x3),
-        if (building.isSimulation || graph.isSimulation)
-          const SimulationBadge(),
-        const SizedBox(height: AppSpacing.x4),
-        Text(
-          '${graph.floors.length} lantai · Versi peta ${graph.graphVersion}',
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: AppSpacing.x4),
-        for (final floor in building.floors)
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.layers_outlined),
-              title: Text(floor.label),
-              subtitle: Text(
-                floor.widthM == null || floor.heightM == null
-                    ? 'Dimensi denah belum tersedia'
-                    : '${floor.widthM} × ${floor.heightM} m',
-              ),
-            ),
+        Container(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.x5,
+            AppSpacing.x5,
+            AppSpacing.x5,
+            AppSpacing.x6,
           ),
-        const SizedBox(height: AppSpacing.x4),
-        Text(
-          'Pilih ruangan tujuan',
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(fontWeight: FontWeight.w700),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.brandDeep, AppColors.brandPrimary],
+            ),
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                building.code.toUpperCase(),
+                style: const TextStyle(
+                  color: AppColors.brandSoft,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.x2),
+              Text(
+                building.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  height: 1.05,
+                  letterSpacing: -.7,
+                ),
+              ),
+              if (building.isSimulation || graph.isSimulation) ...[
+                const SizedBox(height: AppSpacing.x3),
+                const SimulationBadge(),
+              ],
+              const SizedBox(height: AppSpacing.x4),
+              Wrap(
+                spacing: AppSpacing.x2,
+                runSpacing: AppSpacing.x2,
+                children: [
+                  _InfoChip(
+                    icon: Icons.layers_outlined,
+                    label: '${graph.floors.length} lantai',
+                  ),
+                  _InfoChip(
+                    icon: Icons.route_outlined,
+                    label: 'Peta v${graph.graphVersion}',
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: AppSpacing.x2),
-        if (destinations.isEmpty)
-          const Text('Belum ada tujuan navigasi yang tersedia.')
-        else
-          for (final destination in destinations)
-            Card(
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                minVerticalPadding: AppSpacing.x3,
-                leading: const Icon(
-                  Icons.room_outlined,
-                  color: AppColors.brandPrimary,
-                ),
-                title: Text(destination.code ?? destination.label),
-                subtitle: Text(
-                  [
-                    destination.label,
-                    floorsById[destination.floorId]?.label ?? 'Lantai',
-                  ].join(' · '),
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => NavigationMapScreen(
-                      buildingId: building.id,
-                      destinationNodeId: destination.nodeId,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.x5,
+            AppSpacing.x5,
+            AppSpacing.x5,
+            0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _EditorialSectionTitle(
+                eyebrow: 'DENAH',
+                title: 'Pilih lantai',
+              ),
+              const SizedBox(height: AppSpacing.x2),
+              Wrap(
+                spacing: AppSpacing.x2,
+                runSpacing: AppSpacing.x2,
+                children: [
+                  for (final floor in building.floors)
+                    _FloorMetadata(
+                      label: floor.label,
+                      dimensions: floor.widthM == null || floor.heightM == null
+                          ? 'Dimensi belum tersedia'
+                          : '${floor.widthM} × ${floor.heightM} m',
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.x8),
+              _EditorialSectionTitle(
+                eyebrow: '${destinations.length} TUJUAN AKTIF',
+                title: 'Pilih ruangan tujuan',
+              ),
+              const SizedBox(height: AppSpacing.x1),
+              const Text(
+                'Pilih tujuan untuk melihat denah dan menentukan titik awal.',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.x2),
+              if (destinations.isEmpty)
+                const Text('Belum ada tujuan navigasi yang tersedia.')
+              else
+                for (var index = 0; index < destinations.length; index++) ...[
+                  _DestinationRow(
+                    destination: destinations[index],
+                    floorLabel:
+                        floorsById[destinations[index].floorId]?.label ??
+                        'Lantai',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => NavigationMapScreen(
+                          buildingId: building.id,
+                          destinationNodeId: destinations[index].nodeId,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  if (index < destinations.length - 1)
+                    const Divider(height: 1, color: AppColors.border),
+                ],
+              const SizedBox(height: AppSpacing.x5),
+              const Text(
+                'Rute adalah estimasi berbasis data simulasi dan belum diverifikasi di lapangan.',
+                style: TextStyle(color: AppColors.textSecondary),
               ),
-            ),
-        const SizedBox(height: AppSpacing.x4),
-        const Text(
-          'Rute adalah estimasi berbasis data simulasi dan belum diverifikasi di lapangan.',
-          style: TextStyle(color: AppColors.textSecondary),
+            ],
+          ),
         ),
       ],
     );
   }
+}
+
+class _EditorialSectionTitle extends StatelessWidget {
+  const _EditorialSectionTitle({required this.eyebrow, required this.title});
+
+  final String eyebrow;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        eyebrow,
+        style: const TextStyle(
+          color: AppColors.textMuted,
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.2,
+        ),
+      ),
+      const SizedBox(height: AppSpacing.x1),
+      Text(
+        title,
+        style: Theme.of(context).textTheme.titleLarge
+            ?.copyWith(fontWeight: FontWeight.w800),
+      ),
+    ],
+  );
+}
+
+class _FloorMetadata extends StatelessWidget {
+  const _FloorMetadata({required this.label, required this.dimensions});
+
+  final String label;
+  final String dimensions;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: AppSizes.touchTarget + 12),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.x3,
+      vertical: AppSpacing.x2,
+    ),
+    decoration: BoxDecoration(
+      color: AppColors.brandTint,
+      borderRadius: BorderRadius.circular(AppRadius.control),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.layers_outlined, size: 18, color: AppColors.brandDeep),
+        const SizedBox(width: AppSpacing.x2),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.brandDeep,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(
+              dimensions,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+class _DestinationRow extends StatelessWidget {
+  const _DestinationRow({
+    required this.destination,
+    required this.floorLabel,
+    required this.onTap,
+  });
+
+  final nav.NavigationDestination destination;
+  final String floorLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.x3),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.brandTint,
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: const Icon(
+                Icons.meeting_room_outlined,
+                size: 20,
+                color: AppColors.brandPrimary,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.x3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (destination.code != null)
+                    Text(
+                      destination.code!,
+                      style: const TextStyle(
+                        color: AppColors.brandPrimary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: .6,
+                      ),
+                    ),
+                  Text(
+                    destination.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    floorLabel,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.x2),
+            const Icon(
+              Icons.arrow_forward_rounded,
+              color: AppColors.brandPrimary,
+              size: 20,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _InfoChip extends StatelessWidget {
+  const _InfoChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.x3,
+      vertical: AppSpacing.x2,
+    ),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: AppColors.brandDeep),
+        const SizedBox(width: AppSpacing.x1),
+        Text(
+          label,
+          style: const TextStyle(
+            color: AppColors.brandDeep,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _GraphChangedMessage extends StatelessWidget {

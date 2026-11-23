@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/unipath_brand.dart';
+import '../../../core/widgets/campus_route_pattern.dart';
 import '../application/auth_controller.dart';
 import 'auth_messages.dart';
 
@@ -57,31 +60,50 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Center(child: _LoginBrandMark()),
-                      const SizedBox(height: 24),
+                      SizedBox(
+                        height: 72,
+                        child: Stack(
+                          children: [
+                            const Positioned(
+                              top: 0,
+                              right: 0,
+                              width: 82,
+                              height: 72,
+                              child: CampusRoutePattern(
+                                style: CampusPatternStyle.route,
+                              ),
+                            ),
+                            const Center(child: UniPathBrand(markSize: 52)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.x6),
                       Text(
-                        'Temukan kampus lebih mudah',
+                        'Temukan jalan di kampus',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w700),
+                            ?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                            ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.x2),
                       Text(
-                        'Masuk menggunakan NIM mahasiswa atau NIP dosen.',
+                        'Masuk dengan akun mahasiswa atau dosen untuk melanjutkan.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyLarge
-                            ?.copyWith(color: const Color(0xFF4B5563)),
+                            ?.copyWith(color: AppColors.textSecondary),
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: AppSpacing.x6),
                       Card(
                         elevation: 0,
-                        color: Colors.white,
+                        color: AppColors.surface,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: const BorderSide(color: Color(0xFFE5E7EB)),
+                          borderRadius: BorderRadius.circular(AppRadius.card),
+                          side: const BorderSide(color: AppColors.border),
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(AppSpacing.x5),
                           child: Form(
                             key: _formKey,
                             child: Column(
@@ -92,7 +114,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   style: Theme.of(context).textTheme.titleLarge
                                       ?.copyWith(fontWeight: FontWeight.w700),
                                 ),
-                                const SizedBox(height: 20),
+                                const SizedBox(height: AppSpacing.x4),
                                 TextFormField(
                                   controller: _loginIdController,
                                   textInputAction: TextInputAction.next,
@@ -108,7 +130,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       ? 'Login ID wajib diisi.'
                                       : null,
                                 ),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: AppSpacing.x3),
                                 TextFormField(
                                   controller: _passwordController,
                                   obscureText: _obscurePassword,
@@ -144,7 +166,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     message: authErrorMessage(error),
                                   ),
                                 ],
-                                const SizedBox(height: 20),
+                                const SizedBox(height: AppSpacing.x4),
                                 FilledButton(
                                   onPressed: authState.isSubmitting
                                       ? null
@@ -180,7 +202,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         'Akun admin menggunakan dashboard web.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: const Color(0xFF6B7280)),
+                            ?.copyWith(color: AppColors.textMuted),
                       ),
                     ],
                   ),
@@ -194,35 +216,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-class _LoginBrandMark extends StatelessWidget {
-  const _LoginBrandMark();
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primary,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Icon(
-          Icons.navigation_rounded,
-          color: Theme.of(context).colorScheme.onPrimary,
-        ),
-      ),
-      const SizedBox(width: 12),
-      Text(
-        'UniPath',
-        style: Theme.of(context).textTheme.titleLarge
-            ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
-      ),
-    ],
-  );
-}
-
 class _InlineError extends StatelessWidget {
   const _InlineError({required this.message});
 
@@ -230,15 +223,15 @@ class _InlineError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
+    padding: const EdgeInsets.all(AppSpacing.x3),
     decoration: BoxDecoration(
       color: const Color(0xFFFEF2F2),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.control),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.error_outline, color: Color(0xFFB91C1C), size: 20),
+        const Icon(Icons.error_outline, color: AppColors.error, size: 20),
         const SizedBox(width: 8),
         Expanded(
           child: Text(

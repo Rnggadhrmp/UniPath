@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"
+     role="img" aria-labelledby="title desc" data-simulation="true" data-floor-number="1"
+     data-width-m="70" data-height-m="46.667" data-fixture-version="2">
+  <title id="title">Denah SIMULASI UniPath — Lantai 1</title>
+  <desc id="desc">Skema dua dimensi simulasi dengan koridor tengah, enam akses ruang, dua tangga, dan dua lift nonaktif untuk rute. Bukan denah resmi atau hasil pengukuran.</desc>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#E8EDF5" stroke-width="1"/></pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4338CA"/></marker>
+  </defs>
+  <rect width="1200" height="800" fill="#F8FAFC"/>
+  <rect x="0" y="0" width="1200" height="800" fill="url(#grid)"/>
+  <rect x="96" y="120" width="1008" height="560" rx="4" fill="#FFFDF8" stroke="#172033" stroke-width="14"/>
+  <rect x="103" y="350" width="994" height="100" fill="#F4F0E8"/>
+  <path d="M 104 400 H 1096" fill="none" stroke="#C7BFAF" stroke-width="2" stroke-dasharray="10 10"/>
+  <text x="600" y="368" text-anchor="middle" fill="#475569" font-family="Arial,sans-serif" font-size="22" font-weight="700">KORIDOR UTAMA</text>
+  <rect x="444" y="26" width="312" height="54" rx="20" fill="#3730A3"/>
+  <text x="600" y="62" text-anchor="middle" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="28" font-weight="700">SIMULASI · LANTAI 1</text>
+  <rect x="100" y="165" width="145" height="185" fill="#E7F1FF" stroke="#334155" stroke-width="6"/>
+  <text x="172.5" y="237" text-anchor="middle" fill="#1E293B" font-family="Arial,sans-serif" font-size="24" font-weight="700">FTK-001</text>
+  <path data-door-for="FTK-001" data-door-center-x="171.429" d="M 149.429 350 H 193.429" stroke="#FFFDF8" stroke-width="12"/><path d="M 149.429 350 A 22 22 0 0 1 171.429 328" fill="none" stroke="#334155" stroke-width="3"/>
+  <rect x="470" y="165" width="115" height="185" fill="#EEE9FF" stroke="#334155" stroke-width="6"/>
+  <text x="527.5" y="237" text-anchor="middle" fill="#1E293B" font-family="Arial,sans-serif" font-size="24" font-weight="700">FTK-003</text>
+  <path data-door-for="FTK-003" data-door-center-x="514.286" d="M 492.28599999999994 350 H 536.286" stroke="#FFFDF8" stroke-width="12"/><path d="M 492.28599999999994 350 A 22 22 0 0 1 514.286 328" fill="none" stroke="#334155" stroke-width="3"/>
+  <rect x="810" y="165" width="140" height="185" fill="#E7F1FF" stroke="#334155" stroke-width="6"/>
+  <text x="880.0" y="237" text-anchor="middle" fill="#1E293B" font-family="Arial,sans-serif" font-size="24" font-weight="700">FTK-005</text>
+  <path data-door-for="FTK-005" data-door-center-x="857.143" d="M 835.143 350 H 879.143" stroke="#FFFDF8" stroke-width="12"/><path d="M 835.143 350 A 22 22 0 0 1 857.143 328" fill="none" stroke="#334155" stroke-width="3"/>
+  <rect x="283" y="450" width="115" height="210" fill="#E7F1FF" stroke="#334155" stroke-width="6"/>
+  <text x="340.5" y="532" text-anchor="middle" fill="#1E293B" font-family="Arial,sans-serif" font-size="24" font-weight="700">FTK-002</text>
+  <path data-door-for="FTK-002" data-door-center-x="342.857" d="M 320.857 450 H 364.857" stroke="#FFFDF8" stroke-width="12"/><path d="M 320.857 450 A 22 22 0 0 0 342.857 472" fill="none" stroke="#334155" stroke-width="3"/>
+  <rect x="631" y="450" width="105" height="210" fill="#EAF7EA" stroke="#334155" stroke-width="6"/>
+  <text x="683.5" y="532" text-anchor="middle" fill="#1E293B" font-family="Arial,sans-serif" font-size="24" font-weight="700">FTK-004</text>
+  <path data-door-for="FTK-004" data-door-center-x="685.714" d="M 663.714 450 H 707.714" stroke="#FFFDF8" stroke-width="12"/><path d="M 663.714 450 A 22 22 0 0 0 685.714 472" fill="none" stroke="#334155" stroke-width="3"/>
+  <rect x="968" y="450" width="120" height="210" fill="#E7F1FF" stroke="#334155" stroke-width="6"/>
+  <text x="1028.0" y="532" text-anchor="middle" fill="#1E293B" font-family="Arial,sans-serif" font-size="24" font-weight="700">FTK-006</text>
+  <path data-door-for="FTK-006" data-door-center-x="1028.571" d="M 1006.5709999999999 450 H 1050.571" stroke="#FFFDF8" stroke-width="12"/><path d="M 1006.5709999999999 450 A 22 22 0 0 0 1028.571 472" fill="none" stroke="#334155" stroke-width="3"/>
+  <rect x="398" y="260" width="68" height="90" fill="#F1EDFF" stroke="#334155" stroke-width="6"/>
+  <path d="M 410 350 H 454" stroke="#FFFDF8" stroke-width="10"/><path d="M 410 350 A 22 22 0 0 1 432 328" fill="none" stroke="#334155" stroke-width="3"/>
+  <path d="M 414 322 h36 M 414 314 h36 M 414 306 h36 M 414 298 h36" stroke="#6366F1" stroke-width="3"/>
+  <text x="432" y="287" text-anchor="middle" fill="#312E81" font-family="Arial,sans-serif" font-size="19" font-weight="700">TANGGA A</text>
+  <text x="432" y="344" text-anchor="middle" fill="#4338CA" font-family="Arial,sans-serif" font-size="13">LANDING</text>
+  <rect x="401" y="466" width="62" height="80" fill="#F8FAFC" stroke="#94A3B8" stroke-width="5"/>
+  <rect x="409" y="474" width="46" height="64" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/>
+  <text x="432" y="510" text-anchor="middle" fill="#475569" font-family="Arial,sans-serif" font-size="18" font-weight="700">LIFT</text>
+  <text x="432" y="563" text-anchor="middle" fill="#64748B" font-family="Arial,sans-serif" font-size="13">BELUM RUTE</text>
+  <rect x="734" y="260" width="68" height="90" fill="#F1EDFF" stroke="#334155" stroke-width="6"/>
+  <path d="M 746 350 H 790" stroke="#FFFDF8" stroke-width="10"/><path d="M 746 350 A 22 22 0 0 1 768 328" fill="none" stroke="#334155" stroke-width="3"/>
+  <path d="M 750 322 h36 M 750 314 h36 M 750 306 h36 M 750 298 h36" stroke="#6366F1" stroke-width="3"/>
+  <text x="768" y="287" text-anchor="middle" fill="#312E81" font-family="Arial,sans-serif" font-size="19" font-weight="700">TANGGA B</text>
+  <text x="768" y="344" text-anchor="middle" fill="#4338CA" font-family="Arial,sans-serif" font-size="13">LANDING</text>
+  <rect x="737" y="466" width="62" height="80" fill="#F8FAFC" stroke="#94A3B8" stroke-width="5"/>
+  <rect x="745" y="474" width="46" height="64" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/>
+  <text x="768" y="510" text-anchor="middle" fill="#475569" font-family="Arial,sans-serif" font-size="18" font-weight="700">LIFT</text>
+  <text x="768" y="563" text-anchor="middle" fill="#64748B" font-family="Arial,sans-serif" font-size="13">BELUM RUTE</text>
+  <path d="M 570 120 H 630" stroke="#FFFDF8" stroke-width="16"/>
+  <path d="M 570 120 V 152 M 630 120 V 152" stroke="#334155" stroke-width="4"/>
+  <path d="M 570 120 Q 600 120 600 150 M 630 120 Q 600 120 600 150" fill="none" stroke="#334155" stroke-width="3"/>
+  <text x="600" y="108" text-anchor="middle" fill="#1E293B" font-family="Arial,sans-serif" font-size="18" font-weight="700">PINTU DEPAN · SIMULASI</text>
+  <path d="M 570 680 H 630" stroke="#FFFDF8" stroke-width="16"/>
+  <path d="M 570 680 V 648 M 630 680 V 648" stroke="#334155" stroke-width="4"/>
+  <path d="M 570 680 Q 600 680 600 650 M 630 680 Q 600 680 600 650" fill="none" stroke="#334155" stroke-width="3"/>
+  <text x="600" y="716" text-anchor="middle" fill="#1E293B" font-family="Arial,sans-serif" font-size="18" font-weight="700">PINTU BELAKANG · SIMULASI</text>
+  <path d="M 96 376 V 424" stroke="#FFFDF8" stroke-width="16"/>
+  <path d="M 96 376 H 124 M 96 424 H 124" stroke="#334155" stroke-width="4"/>
+  <path d="M 96 376 Q 128 376 128 400 M 96 424 Q 128 424 128 400" fill="none" stroke="#334155" stroke-width="3"/>
+  <text x="48" y="395" text-anchor="middle" fill="#1E293B" font-family="Arial,sans-serif" font-size="15" font-weight="700">PINTU</text>
+  <path d="M 1104 376 V 424" stroke="#FFFDF8" stroke-width="16"/>
+  <path d="M 1104 376 H 1076 M 1104 424 H 1076" stroke="#334155" stroke-width="4"/>
+  <path d="M 1104 376 Q 1072 376 1072 400 M 1104 424 Q 1072 424 1072 400" fill="none" stroke="#334155" stroke-width="3"/>
+  <text x="1152" y="395" text-anchor="middle" fill="#1E293B" font-family="Arial,sans-serif" font-size="15" font-weight="700">PINTU</text>
+  <path d="M 600 112 V 400 M 600 400 V 688" fill="none" stroke="#C7BFAF" stroke-width="5" stroke-dasharray="12 8"/>
+  <path d="M 432 400 V 336 M 768 400 V 336" fill="none" stroke="#0F766E" stroke-width="4" stroke-dasharray="8 7"/>
+  <g data-node-code="SIM-N-01" data-room-code="FTK-001" data-x-normalized="0.142857" data-y-normalized="0.500000" data-door-x="171.429" data-door-side="north" aria-label="Akses FTK-001">
+    <circle cx="171.429" cy="400.000" r="11" fill="#FFFFFF" stroke="#4338CA" stroke-width="5"/>
+    <text x="171.429" y="434.000" text-anchor="middle" fill="#312E81" font-family="Arial,sans-serif" font-size="24" font-weight="700">01</text>
+  </g>
+  <g data-node-code="SIM-N-02" data-room-code="FTK-002" data-x-normalized="0.285714" data-y-normalized="0.500000" data-door-x="342.857" data-door-side="south" aria-label="Akses FTK-002">
+    <circle cx="342.857" cy="400.000" r="11" fill="#FFFFFF" stroke="#4338CA" stroke-width="5"/>
+    <text x="342.857" y="434.000" text-anchor="middle" fill="#312E81" font-family="Arial,sans-serif" font-size="24" font-weight="700">02</text>
+  </g>
+  <g data-node-code="SIM-N-03" data-room-code="FTK-003" data-x-normalized="0.428571" data-y-normalized="0.500000" data-door-x="514.286" data-door-side="north" aria-label="Akses FTK-003">
+    <circle cx="514.286" cy="400.000" r="11" fill="#FFFFFF" stroke="#4338CA" stroke-width="5"/>
+    <text x="514.286" y="434.000" text-anchor="middle" fill="#312E81" font-family="Arial,sans-serif" font-size="24" font-weight="700">03</text>
+  </g>
+  <g data-node-code="SIM-N-04" data-room-code="FTK-004" data-x-normalized="0.571429" data-y-normalized="0.500000" data-door-x="685.714" data-door-side="south" aria-label="Akses FTK-004">
+    <circle cx="685.714" cy="400.000" r="11" fill="#FFFFFF" stroke="#4338CA" stroke-width="5"/>
+    <text x="685.714" y="434.000" text-anchor="middle" fill="#312E81" font-family="Arial,sans-serif" font-size="24" font-weight="700">04</text>
+  </g>
+  <g data-node-code="SIM-N-05" data-room-code="FTK-005" data-x-normalized="0.714286" data-y-normalized="0.500000" data-door-x="857.143" data-door-side="north" aria-label="Akses FTK-005">
+    <circle cx="857.143" cy="400.000" r="11" fill="#FFFFFF" stroke="#4338CA" stroke-width="5"/>
+    <text x="857.143" y="434.000" text-anchor="middle" fill="#312E81" font-family="Arial,sans-serif" font-size="24" font-weight="700">05</text>
+  </g>
+  <g data-node-code="SIM-N-06" data-room-code="FTK-006" data-x-normalized="0.857143" data-y-normalized="0.500000" data-door-x="1028.571" data-door-side="south" aria-label="Akses FTK-006">
+    <circle cx="1028.571" cy="400.000" r="11" fill="#FFFFFF" stroke="#4338CA" stroke-width="5"/>
+    <text x="1028.571" y="434.000" text-anchor="middle" fill="#312E81" font-family="Arial,sans-serif" font-size="24" font-weight="700">06</text>
+  </g>
+  <g data-node-code="SIM-C-L1-W" data-node-type="corridor"><circle cx="432.000" cy="400.000" r="8" fill="#0F766E" stroke="#FFFFFF" stroke-width="3"/><title>Simpang koridor SIM-C-L1-W</title></g>
+  <g data-node-code="SIM-C-L1-M" data-node-type="corridor"><circle cx="600.000" cy="400.000" r="8" fill="#0F766E" stroke="#FFFFFF" stroke-width="3"/><title>Simpang koridor SIM-C-L1-M</title></g>
+  <g data-node-code="SIM-C-L1-E" data-node-type="corridor"><circle cx="768.000" cy="400.000" r="8" fill="#0F766E" stroke="#FFFFFF" stroke-width="3"/><title>Simpang koridor SIM-C-L1-E</title></g>
+  <g data-node-code="SIM-S-L1-A" data-node-type="stairs"><circle cx="432.000" cy="336.000" r="9" fill="#4338CA" stroke="#FFFFFF" stroke-width="3"/><title>Landing tangga SIM-S-L1-A</title></g>
+  <g data-node-code="SIM-S-L1-B" data-node-type="stairs"><circle cx="768.000" cy="336.000" r="9" fill="#4338CA" stroke="#FFFFFF" stroke-width="3"/><title>Landing tangga SIM-S-L1-B</title></g>
+  <g data-node-code="SIM-E-L1-FRONT" data-node-type="entrance"><circle cx="600.000" cy="112.000" r="9" fill="#0369A1" stroke="#FFFFFF" stroke-width="3"/><title>Akses simulasi SIM-E-L1-FRONT</title></g>
+  <g data-node-code="SIM-E-L1-BACK" data-node-type="entrance"><circle cx="600.000" cy="688.000" r="9" fill="#0369A1" stroke="#FFFFFF" stroke-width="3"/><title>Akses simulasi SIM-E-L1-BACK</title></g>
+  <g data-node-code="SIM-E-L1-WEST" data-node-type="entrance"><circle cx="96.000" cy="400.000" r="9" fill="#0369A1" stroke="#FFFFFF" stroke-width="3"/><title>Akses simulasi SIM-E-L1-WEST</title></g>
+  <g data-node-code="SIM-E-L1-EAST" data-node-type="entrance"><circle cx="1104.000" cy="400.000" r="9" fill="#0369A1" stroke="#FFFFFF" stroke-width="3"/><title>Akses simulasi SIM-E-L1-EAST</title></g>
+  <metadata id="graph-fixture-v2"><graph xmlns="urn:unipath:simulation-graph:v2">
+    <node code="SIM-N-01" type="room" x="0.142857" y="0.500000"/>
+    <node code="SIM-N-02" type="room" x="0.285714" y="0.500000"/>
+    <node code="SIM-N-03" type="room" x="0.428571" y="0.500000"/>
+    <node code="SIM-N-04" type="room" x="0.571429" y="0.500000"/>
+    <node code="SIM-N-05" type="room" x="0.714286" y="0.500000"/>
+    <node code="SIM-N-06" type="room" x="0.857143" y="0.500000"/>
+    <node code="SIM-C-L1-W" type="corridor" x="0.360000" y="0.500000"/>
+    <node code="SIM-C-L1-M" type="corridor" x="0.500000" y="0.500000"/>
+    <node code="SIM-C-L1-E" type="corridor" x="0.640000" y="0.500000"/>
+    <node code="SIM-S-L1-A" type="stairs" x="0.360000" y="0.420000"/>
+    <node code="SIM-S-L1-B" type="stairs" x="0.640000" y="0.420000"/>
+    <node code="SIM-E-L1-FRONT" type="entrance" x="0.500000" y="0.140000"/>
+    <node code="SIM-E-L1-BACK" type="entrance" x="0.500000" y="0.860000"/>
+    <node code="SIM-E-L1-WEST" type="entrance" x="0.080000" y="0.500000"/>
+    <node code="SIM-E-L1-EAST" type="entrance" x="0.920000" y="0.500000"/>
+    <edge source="SIM-N-01" target="SIM-N-02" type="corridor" distance="10.000" bidirectional="true" active="true" cross-floor="false"/>
+    <edge source="SIM-N-02" target="SIM-C-L1-W" type="corridor" distance="5.200" bidirectional="true" active="true" cross-floor="false"/>
+    <edge source="SIM-C-L1-W" target="SIM-N-03" type="corridor" distance="4.800" bidirectional="true" active="true" cross-floor="false"/>
+    <edge source="SIM-N-03" target="SIM-C-L1-M" type="corridor" distance="5.000" bidirectional="true" active="true" cross-floor="false"/>
+    <edge source="SIM-C-L1-M" target="SIM-N-04" type="corridor" distance="5.000" bidirectional="true" active="true" cross-floor="false"/>
+    <edge source="SIM-N-04" target="SIM-C-L1-E" type="corridor" distance="4.800" bidirectional="true" active="true" cross-floor="false"/>
+    <edge source="SIM-C-L1-E" target="SIM-N-05" type="corridor" distance="5.200" bidirectional="true" active="true" cross-floor="false"/>
+    <edge source="SIM-N-05" target="SIM-N-06" type="corridor" distance="10.000" bidirectional="true" active="true" cross-floor="false"/>
+    <edge source="SIM-C-L1-W" target="SIM-S-L1-A" type="corridor" distance="3.733" bidirectional="true" active="true" cross-floor="false"/>
+    <edge source="SIM-C-L1-E" target="SIM-S-L1-B" type="corridor" distance="3.733" bidirectional="true" active="true" cross-floor="false"/>
+    <edge source="SIM-E-L1-FRONT" target="SIM-C-L1-M" type="entrance" distance="16.800" bidirectional="true" active="true" cross-floor="false"/>
+    <edge source="SIM-E-L1-BACK" target="SIM-C-L1-M" type="entrance" distance="16.800" bidirectional="true" active="true" cross-floor="false"/>
+    <edge source="SIM-E-L1-WEST" target="SIM-N-01" type="entrance" distance="4.400" bidirectional="true" active="true" cross-floor="false"/>
+    <edge source="SIM-E-L1-EAST" target="SIM-N-06" type="entrance" distance="4.400" bidirectional="true" active="true" cross-floor="false"/>
+    <edge source="SIM-S-L1-A" target="SIM-S-L2-A" type="stairs" distance="8.000" bidirectional="true" active="true" cross-floor="true"/>
+    <edge source="SIM-S-L1-B" target="SIM-S-L2-B" type="stairs" distance="8.000" bidirectional="true" active="true" cross-floor="true"/>
+  </graph></metadata>
+  <text x="600" y="770" text-anchor="middle" fill="#3730A3" font-family="Arial,sans-serif" font-size="20" font-weight="700">DATA SIMULASI · BUKAN DENAH RESMI ATAU UKURAN LAPANGAN</text>
+</svg>

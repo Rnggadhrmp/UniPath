@@ -78,6 +78,8 @@ class PublicNavigationApiTest extends TestCase
         $this->assertCount(5, $response->json('data.nodes'));
         $this->assertCount(3, $response->json('data.edges'));
         $this->assertCount(2, $response->json('data.destinations'));
+        $this->assertSame('SIM-R-01', $response->json('data.destinations.0.code'));
+        $this->assertSame('Ruang Simulasi 1', $response->json('data.destinations.0.label'));
     }
 
     public function test_public_graph_fails_closed_for_out_of_range_node_coordinates(): void
@@ -120,6 +122,8 @@ class PublicNavigationApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.type', 'room')
             ->assertJsonPath('data.0.id', (string) $room->getKey())
+            ->assertJsonPath('data.0.code', 'SIM-R-01')
+            ->assertJsonPath('data.0.name', 'Published Laboratory')
             ->assertJsonPath('data.0.destination_node_id', (string) $node->getKey())
             ->assertJsonMissing(['name' => 'Draft Laboratory']);
     }

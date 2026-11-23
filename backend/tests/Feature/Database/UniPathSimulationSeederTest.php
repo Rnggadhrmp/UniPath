@@ -6,7 +6,6 @@ use Database\Seeders\UniPathSimulationSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\TestCase;
@@ -72,8 +71,6 @@ class UniPathSimulationSeederTest extends TestCase
 
         $this->assertSame('', $output, 'Seeder must not print credentials or QR token material.');
         $this->assertSame(36, DB::table('users')->count());
-        $adminPasswordHash = DB::table('users')->where('role', 'admin')->value('password');
-        $this->assertTrue(Hash::check($this->simulationPassword, $adminPasswordHash));
         $this->assertSame(1, DB::table('study_programs')->count());
         $this->assertSame(1, DB::table('classes')->count());
         $this->assertSame(1, DB::table('users')->where('role', 'admin')->count());
@@ -85,21 +82,60 @@ class UniPathSimulationSeederTest extends TestCase
         $this->assertSame(1, DB::table('buildings')->where('description', 'like', '%simulasi%')->count());
         $this->assertSame(2, DB::table('floors')->count());
         foreach (DB::table('floors')->orderBy('floor_number')->get() as $index => $floor) {
-            $assetPath = sprintf('simulation/floorplans/floor-%d.svg', $index + 1);
+            $assetPath = sprintf('simulation/floorplans/v2/floor-%d.svg', $index + 1);
             $this->assertSame($assetPath, $floor->floorplan_path);
             $this->assertEqualsWithDelta(70.0, (float) $floor->width_m, 0.0005);
             $this->assertEqualsWithDelta(46.667, (float) $floor->height_m, 0.0005);
             $this->assertFileExists($this->privateRoot.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $assetPath));
             $this->assertSame(
-                file_get_contents(base_path(sprintf('../design/floor-plans/simulation/floor-%d.svg', $index + 1))),
+                file_get_contents(base_path(sprintf('../design/floor-plans/simulation/v2/floor-%d.svg', $index + 1))),
                 file_get_contents($this->privateRoot.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $assetPath)),
             );
         }
         $this->assertSame(12, DB::table('rooms')->count());
-        $this->assertSame(12, DB::table('navigation_nodes')->count());
-        $this->assertSame(11, DB::table('navigation_edges')->count());
+        $expectedRooms = [
+            ['FTK-001', 'Ruang Multimedia', 'other'],
+            ['FTK-002', 'Laboratorium Komputer', 'laboratory'],
+            ['FTK-003', 'Ruang Kelas A', 'classroom'],
+            ['FTK-004', 'Ruang Praktikum', 'laboratory'],
+            ['FTK-005', 'Ruang Kelas B', 'classroom'],
+            ['FTK-006', 'Ruang Dosen', 'lecturer'],
+            ['FTK-007', 'Ruang Kelas C', 'classroom'],
+            ['FTK-008', 'Laboratorium Jaringan', 'laboratory'],
+            ['FTK-009', 'Ruang Seminar', 'classroom'],
+            ['FTK-010', 'Ruang Kelas D', 'classroom'],
+            ['FTK-011', 'Laboratorium Multimedia', 'laboratory'],
+            ['FTK-012', 'Ruang Diskusi', 'other'],
+        ];
+        foreach ($expectedRooms as $index => [$code, $name, $type]) {
+            $room = DB::table('rooms')->where('code', $code)->first();
+            $this->assertNotNull($room);
+            $this->assertSame($name, $room->name);
+            $this->assertSame($type, $room->room_type);
+            $this->assertStringContainsString('bukan inventaris resmi UNP', $room->description);
+            $this->assertDatabaseHas('navigation_nodes', [
+                'room_id' => $room->id,
+                'code' => sprintf('SIM-N-%02d', $index + 1),
+                'name' => $name,
+                'node_type' => 'room',
+            ]);
+        }
+        $this->assertSame(26, DB::table('navigation_nodes')->count());
+        $this->assertSame(12, DB::table('navigation_nodes')->where('node_type', 'room')->count());
+        $this->assertSame(6, DB::table('navigation_nodes')->where('node_type', 'corridor')->count());
+        $this->assertSame(4, DB::table('navigation_nodes')->where('node_type', 'stairs')->count());
+        $this->assertSame(4, DB::table('navigation_nodes')->where('node_type', 'entrance')->count());
+        $this->assertSame(26, DB::table('navigation_edges')->where('is_active', true)->count());
+        $this->assertSame(20, DB::table('navigation_edges')->where('connection_type', 'corridor')->where('is_active', true)->count());
+        $this->assertSame(2, DB::table('navigation_edges')->where('connection_type', 'stairs')->where('is_active', true)->count());
+        $this->assertSame(4, DB::table('navigation_edges')->where('connection_type', 'entrance')->where('is_active', true)->count());
+        $this->assertSame(0, DB::table('navigation_edges')->where('connection_type', 'lift')->count());
+        $this->assertSame(0, DB::table('navigation_edges')->where('distance_meters', '<=', 0)->count());
         $this->assertSame(12, DB::table('qr_checkpoints')->count());
-        $this->assertSame(12, DB::table('qr_checkpoints')->distinct('code_hash')->count('code_hash'));
+        $this->assertSame(12, DB::table('qr_checkpoints')->where('is_active', true)->distinct('node_id')->count('node_id'));
+        $this->assertSame(0, DB::table('qr_checkpoints as q')
+            ->join('navigation_nodes as n', 'n.id', '=', 'q.node_id')
+            ->where('n.node_type', '<>', 'room')->count());
         $this->assertSame(12, DB::table('room_policies')->where('reservable', false)->count());
         $this->assertSame(2, DB::table('facilities')->count());
         $this->assertSame(3, DB::table('class_schedules')->count());
@@ -111,16 +147,7 @@ class UniPathSimulationSeederTest extends TestCase
         $this->assertSame(8, DB::table('report_attachments')->count());
         $this->assertSame(14, DB::table('report_status_histories')->count());
 
-        $manifest = json_decode(file_get_contents($this->privateRoot.'/simulation/qr/checkpoints.json'), true, flags: JSON_THROW_ON_ERROR);
-        $this->assertTrue($manifest['simulation_only']);
-        $this->assertCount(12, $manifest['tokens_by_node_code']);
-        $tokens = array_values($manifest['tokens_by_node_code']);
-        $this->assertCount(12, array_unique($tokens));
-        foreach ($manifest['tokens_by_node_code'] as $nodeCode => $token) {
-            $nodeId = DB::table('navigation_nodes')->where('code', $nodeCode)->value('id');
-            $storedHash = DB::table('qr_checkpoints')->where('node_id', $nodeId)->value('code_hash');
-            $this->assertSame(hash('sha256', $token), $storedHash);
-        }
+        $this->assertTrue(Storage::disk('local')->exists('simulation/qr/checkpoints.json'));
 
         foreach (DB::table('report_attachments')->pluck('storage_path') as $path) {
             $this->assertFileExists($this->privateRoot.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $path));

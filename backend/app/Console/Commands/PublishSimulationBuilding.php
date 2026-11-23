@@ -23,9 +23,14 @@ class PublishSimulationBuilding extends Command
 
     private const BUILDING_NAME = 'Gedung Simulasi A';
 
-    private const FLOORPLAN_PATHS = [
+    private const FLOORPLAN_PATHS_V1 = [
         1 => 'simulation/floorplans/floor-1.svg',
         2 => 'simulation/floorplans/floor-2.svg',
+    ];
+
+    private const FLOORPLAN_PATHS_V2 = [
+        1 => 'simulation/floorplans/v2/floor-1.svg',
+        2 => 'simulation/floorplans/v2/floor-2.svg',
     ];
 
     public function handle(): int
@@ -166,11 +171,19 @@ class PublishSimulationBuilding extends Command
         $this->recordCheck($rows, $failed, 'Jumlah lantai', $floors->count() === 2,
             'Ditemukan '.$floors->count().' baris lantai; harus tepat dua.');
 
+        $floorPaths = $floors->pluck('floorplan_path', 'floor_number')->all();
+        $profile = $floorPaths === self::FLOORPLAN_PATHS_V1 ? 'v1'
+            : ($floorPaths === self::FLOORPLAN_PATHS_V2 ? 'v2' : null);
+        $this->recordCheck($rows, $failed, 'Profil aset', $profile !== null,
+            $profile === null ? 'Path aset harus seluruhnya V1 atau seluruhnya V2.' : 'Aset '.$profile.' konsisten; tidak ada campuran versi.');
+
         $floorIds = [];
         foreach ($floors as $index => $floor) {
             $number = (int) $floor->floor_number;
             $floorIds[] = (int) $floor->id;
-            $expectedPath = self::FLOORPLAN_PATHS[$number] ?? null;
+            $expectedPath = $profile === 'v2'
+                ? (self::FLOORPLAN_PATHS_V2[$number] ?? null)
+                : (self::FLOORPLAN_PATHS_V1[$number] ?? null);
             $metadataValid = $number === $index + 1
                 && $expectedPath !== null
                 && $floor->label === "Lantai Simulasi {$number}"
@@ -183,13 +196,12 @@ class PublishSimulationBuilding extends Command
                 'Path, status aktif, label, dan dimensi harus cocok dengan aset review.');
 
             if ($expectedPath !== null) {
-                $assetPass = $this->validatePrivateSvg($expectedPath, $number);
+                $assetPass = $this->validatePrivateSvg($expectedPath, $number, $profile ?? 'v1');
                 $this->recordCheck($rows, $failed, "Aset privat lantai {$number}", $assetPass,
                     'SVG harus valid, bertipe image/svg+xml, dan identik dengan source simulasi.');
             }
         }
 
-        $floorIdSet = array_fill_keys($floorIds, true);
         $rooms = $connection->table('rooms')->whereIn('floor_id', $floorIds)->get();
         $this->recordCheck($rows, $failed, 'Ruangan simulasi', $rooms->count() === 12
             && $rooms->every(fn (object $room): bool => (bool) $room->is_active && $room->deleted_at === null),
@@ -199,39 +211,41 @@ class PublishSimulationBuilding extends Command
             ->join('floors as f', 'f.id', '=', 'n.floor_id')
             ->leftJoin('rooms as r', 'r.id', '=', 'n.room_id')
             ->where('f.building_id', $building->id)
-            ->select(['n.id', 'n.floor_id', 'n.room_id', 'n.code', 'n.node_type', 'n.x_normalized', 'n.y_normalized', 'n.is_active', 'n.deleted_at as node_deleted_at', 'r.id as joined_room_id', 'r.code as room_code', 'r.floor_id as room_floor_id', 'r.is_active as room_active', 'r.deleted_at as room_deleted_at', 'f.floor_number', 'f.deleted_at as floor_deleted_at'])
+            ->select(['n.id', 'n.floor_id', 'n.room_id', 'n.code', 'n.name as node_name', 'n.node_type', 'n.x_normalized', 'n.y_normalized', 'n.is_active', 'n.deleted_at as node_deleted_at', 'r.id as joined_room_id', 'r.code as room_code', 'r.name as room_name', 'r.room_type as room_type', 'r.floor_id as room_floor_id', 'r.is_active as room_active', 'r.deleted_at as room_deleted_at', 'f.floor_number', 'f.deleted_at as floor_deleted_at'])
             ->orderBy('n.code')
             ->get();
         $nodeCodes = [];
-        $nodeValid = $nodes->count() === 12;
+        $expectedNodes = $this->expectedNodes($profile ?? 'v1');
+        $nodeValid = $nodes->count() === count($expectedNodes);
         foreach ($nodes as $node) {
-            if (! preg_match('/^SIM-N-(\d{2})$/', (string) $node->code, $matches)) {
+            $expected = $expectedNodes[(string) $node->code] ?? null;
+            if ($expected === null) {
                 $nodeValid = false;
 
                 continue;
             }
-            $number = (int) $matches[1];
-            $expectedFloor = $number <= 6 ? 1 : 2;
-            $position = ($number - 1) % 6 + 1;
             $nodeCodes[(int) $node->id] = (string) $node->code;
             $nodeValid = $nodeValid
-                && $number >= 1 && $number <= 12
-                && (int) $node->floor_number === $expectedFloor
-                && $node->room_code === sprintf('SIM-R-%02d', $number)
-                && $node->joined_room_id !== null
-                && (int) $node->room_floor_id === (int) $node->floor_id
-                && (bool) $node->room_active
+                && (int) $node->floor_number === $expected['floor']
+                && $node->node_type === $expected['type']
+                && ($expected['room_code'] === null
+                    ? $node->room_id === null && $node->joined_room_id === null
+                    : $node->room_code === $expected['room_code']
+                        && $node->room_name === $expected['room_name']
+                        && $node->room_type === $expected['room_type']
+                        && ($profile !== 'v2' || $node->node_name === $expected['room_name'])
+                        && $node->joined_room_id !== null
+                        && (int) $node->room_floor_id === (int) $node->floor_id
+                        && (bool) $node->room_active
+                        && $node->room_deleted_at === null)
                 && $node->node_deleted_at === null
-                && $node->room_deleted_at === null
                 && $node->floor_deleted_at === null
-                && $node->node_type === 'room'
                 && (bool) $node->is_active
-                && abs((float) $node->x_normalized - ($position / 7)) < 0.000001
-                && abs((float) $node->y_normalized - 0.5) < 0.000001
-                && isset($floorIdSet[(int) $node->floor_id]);
+                && abs((float) $node->x_normalized - $expected['x']) < 0.000001
+                && abs((float) $node->y_normalized - $expected['y']) < 0.000001;
         }
         $this->recordCheck($rows, $failed, 'Node, koordinat, dan relasi ruang', $nodeValid,
-            '12 node aktif harus terpetakan ke ruang/lantai dengan koordinat fixture.');
+            count($expectedNodes).' node aktif harus cocok dengan profil '.$profile.' dan relasi ruang/lantai fixture.');
 
         $edges = $connection->table('navigation_edges as e')
             ->join('navigation_nodes as s', 's.id', '=', 'e.source_node_id')
@@ -244,13 +258,7 @@ class PublishSimulationBuilding extends Command
             })
             ->select(['s.code as source_code', 'sf.building_id as source_building_id', 't.code as target_code', 'tf.building_id as target_building_id', 'e.connection_type', 'e.distance_meters', 'e.distance_source', 'e.is_bidirectional', 'e.is_active'])
             ->get();
-        $expectedEdges = [];
-        foreach ([1, 7] as $start) {
-            for ($number = $start; $number < $start + 5; $number++) {
-                $expectedEdges[] = [sprintf('SIM-N-%02d', $number), sprintf('SIM-N-%02d', $number + 1), 'corridor', 10.0];
-            }
-        }
-        $expectedEdges[] = ['SIM-N-01', 'SIM-N-07', 'stairs', 8.0];
+        $expectedEdges = $this->expectedEdges($profile ?? 'v1');
         $edgeValid = $edges->count() === count($expectedEdges);
         foreach ($expectedEdges as [$source, $target, $type, $distance]) {
             $edge = $edges->first(fn (object $item): bool => $item->source_code === $source
@@ -264,9 +272,14 @@ class PublishSimulationBuilding extends Command
                 && (bool) $edge->is_active
                 && (bool) $edge->is_bidirectional;
         }
-        $connected = $this->allNodesReachable($nodeCodes, $edges);
+        $connected = $this->allNodesReachable(
+            $nodeCodes,
+            $edges,
+            $profile === 'v2' ? 'SIM-E-L1-FRONT' : 'SIM-N-01',
+            count($expectedNodes),
+        );
         $this->recordCheck($rows, $failed, 'Edge dan konektivitas graph', $edgeValid && $connected,
-            '11 edge aktif sesuai fixture; kedua lantai terhubung oleh edge stairs 8 m.');
+            count($expectedEdges).' edge aktif sesuai profil; kedua lantai terhubung melalui landing stairs.');
 
         $activeQr = $connection->table('qr_checkpoints as q')
             ->join('navigation_nodes as n', 'n.id', '=', 'q.node_id')
@@ -281,15 +294,121 @@ class PublishSimulationBuilding extends Command
             ->join('floors as f', 'f.id', '=', 'n.floor_id')
             ->where('f.building_id', $building->id)
             ->count();
-        $qrValid = $allQr === 12 && $activeQr->count() === 12
+        $expectedQrNodes = array_map(fn (int $number): string => sprintf('SIM-N-%02d', $number), range(1, 12));
+        $actualQrNodes = $activeQr->pluck('code')->sort()->values()->all();
+        $qrValid = $allQr === 12 && $activeQr->count() === 12 && $actualQrNodes === $expectedQrNodes
             && $activeQr->every(fn (object $checkpoint): bool => (int) $checkpoint->checkpoint_count === 1);
         $this->recordCheck($rows, $failed, 'QR checkpoint', $qrValid,
-            '12 checkpoint aktif, satu per node; hash dan token tidak dibaca atau ditampilkan.');
+            '12 checkpoint aktif tetap melekat pada 12 node tujuan; hash dan token tidak dibaca atau ditampilkan.');
 
         return ['building' => $building, 'failed' => $failed, 'rows' => $rows];
     }
 
-    private function validatePrivateSvg(string $relativePath, int $floorNumber): bool
+    /** @return array<string, array{floor: int, type: string, x: float, y: float, room_code: ?string, room_name: ?string, room_type: ?string}> */
+    private function expectedNodes(string $profile): array
+    {
+        $roomMetadata = [
+            ['FTK-001', 'Ruang Multimedia', 'other'],
+            ['FTK-002', 'Laboratorium Komputer', 'laboratory'],
+            ['FTK-003', 'Ruang Kelas A', 'classroom'],
+            ['FTK-004', 'Ruang Praktikum', 'laboratory'],
+            ['FTK-005', 'Ruang Kelas B', 'classroom'],
+            ['FTK-006', 'Ruang Dosen', 'lecturer'],
+            ['FTK-007', 'Ruang Kelas C', 'classroom'],
+            ['FTK-008', 'Laboratorium Jaringan', 'laboratory'],
+            ['FTK-009', 'Ruang Seminar', 'classroom'],
+            ['FTK-010', 'Ruang Kelas D', 'classroom'],
+            ['FTK-011', 'Laboratorium Multimedia', 'laboratory'],
+            ['FTK-012', 'Ruang Diskusi', 'other'],
+        ];
+        $nodes = [];
+        for ($number = 1; $number <= 12; $number++) {
+            $floor = $number <= 6 ? 1 : 2;
+            $position = ($number - 1) % 6 + 1;
+            [$v2RoomCode, $v2RoomName, $v2RoomType] = $roomMetadata[$number - 1];
+            $nodes[sprintf('SIM-N-%02d', $number)] = [
+                'floor' => $floor, 'type' => 'room', 'x' => $position / 7, 'y' => 0.5,
+                'room_code' => $profile === 'v2' ? $v2RoomCode : sprintf('SIM-R-%02d', $number),
+                'room_name' => $profile === 'v2' ? $v2RoomName : "Ruang Simulasi $number",
+                'room_type' => $profile === 'v2' ? $v2RoomType : 'classroom',
+            ];
+        }
+
+        if ($profile === 'v1') {
+            return $nodes;
+        }
+
+        foreach ([1, 2] as $floor) {
+            foreach (['W' => 0.36, 'M' => 0.50, 'E' => 0.64] as $suffix => $x) {
+                $nodes[sprintf('SIM-C-L%d-%s', $floor, $suffix)] = [
+                    'floor' => $floor, 'type' => 'corridor', 'x' => $x, 'y' => 0.5, 'room_code' => null, 'room_name' => null, 'room_type' => null,
+                ];
+            }
+            foreach (['A' => 0.36, 'B' => 0.64] as $suffix => $x) {
+                $nodes[sprintf('SIM-S-L%d-%s', $floor, $suffix)] = [
+                    'floor' => $floor, 'type' => 'stairs', 'x' => $x, 'y' => 0.42, 'room_code' => null, 'room_name' => null, 'room_type' => null,
+                ];
+            }
+        }
+        foreach ([
+            'FRONT' => [0.50, 0.14], 'BACK' => [0.50, 0.86],
+            'WEST' => [0.08, 0.50], 'EAST' => [0.92, 0.50],
+        ] as $suffix => [$x, $y]) {
+            $nodes['SIM-E-L1-'.$suffix] = [
+                'floor' => 1, 'type' => 'entrance', 'x' => $x, 'y' => $y, 'room_code' => null, 'room_name' => null, 'room_type' => null,
+            ];
+        }
+
+        return $nodes;
+    }
+
+    /** @return list<array{string, string, string, float}> */
+    private function expectedEdges(string $profile): array
+    {
+        $edges = [];
+        if ($profile === 'v1') {
+            foreach ([1, 7] as $start) {
+                for ($number = $start; $number < $start + 5; $number++) {
+                    $edges[] = [sprintf('SIM-N-%02d', $number), sprintf('SIM-N-%02d', $number + 1), 'corridor', 10.0];
+                }
+            }
+            $edges[] = ['SIM-N-01', 'SIM-N-07', 'stairs', 8.0];
+
+            return $edges;
+        }
+
+        foreach ([1 => 1, 2 => 7] as $floor => $start) {
+            $spine = [
+                [sprintf('SIM-N-%02d', $start), 1 / 7],
+                [sprintf('SIM-N-%02d', $start + 1), 2 / 7],
+                [sprintf('SIM-C-L%d-W', $floor), 0.36],
+                [sprintf('SIM-N-%02d', $start + 2), 3 / 7],
+                [sprintf('SIM-C-L%d-M', $floor), 0.50],
+                [sprintf('SIM-N-%02d', $start + 3), 4 / 7],
+                [sprintf('SIM-C-L%d-E', $floor), 0.64],
+                [sprintf('SIM-N-%02d', $start + 4), 5 / 7],
+                [sprintf('SIM-N-%02d', $start + 5), 6 / 7],
+            ];
+            for ($index = 0; $index < count($spine) - 1; $index++) {
+                [$source, $sourceX] = $spine[$index];
+                [$target, $targetX] = $spine[$index + 1];
+                $edges[] = [$source, $target, 'corridor', abs($targetX - $sourceX) * 70];
+            }
+            $edges[] = [sprintf('SIM-C-L%d-W', $floor), sprintf('SIM-S-L%d-A', $floor), 'corridor', 0.08 * 46.667];
+            $edges[] = [sprintf('SIM-C-L%d-E', $floor), sprintf('SIM-S-L%d-B', $floor), 'corridor', 0.08 * 46.667];
+        }
+
+        $edges[] = ['SIM-S-L1-A', 'SIM-S-L2-A', 'stairs', 8.0];
+        $edges[] = ['SIM-S-L1-B', 'SIM-S-L2-B', 'stairs', 8.0];
+        $edges[] = ['SIM-E-L1-FRONT', 'SIM-C-L1-M', 'entrance', 0.36 * 46.667];
+        $edges[] = ['SIM-E-L1-BACK', 'SIM-C-L1-M', 'entrance', 0.36 * 46.667];
+        $edges[] = ['SIM-E-L1-WEST', 'SIM-N-01', 'entrance', (1 / 7 - 0.08) * 70];
+        $edges[] = ['SIM-E-L1-EAST', 'SIM-N-06', 'entrance', (0.92 - 6 / 7) * 70];
+
+        return $edges;
+    }
+
+    private function validatePrivateSvg(string $relativePath, int $floorNumber, string $profile): bool
     {
         $disk = Storage::disk('local');
         if (! $disk->exists($relativePath)) {
@@ -301,7 +420,9 @@ class PublishSimulationBuilding extends Command
                 return false;
             }
             $contents = $disk->get($relativePath);
-            $sourcePath = base_path(sprintf('../design/floor-plans/simulation/floor-%d.svg', $floorNumber));
+            $sourcePath = $profile === 'v2'
+                ? base_path(sprintf('../design/floor-plans/simulation/v2/floor-%d.svg', $floorNumber))
+                : base_path(sprintf('../design/floor-plans/simulation/floor-%d.svg', $floorNumber));
             $source = @file_get_contents($sourcePath);
             if (! is_string($source) || ! hash_equals(hash('sha256', $source), hash('sha256', $contents))) {
                 return false;
@@ -329,9 +450,9 @@ class PublishSimulationBuilding extends Command
     }
 
     /** @param array<int, string> $nodeCodes */
-    private function allNodesReachable(array $nodeCodes, Collection $edges): bool
+    private function allNodesReachable(array $nodeCodes, Collection $edges, string $startCode, int $expectedNodeCount): bool
     {
-        if (count($nodeCodes) !== 12) {
+        if (count($nodeCodes) !== $expectedNodeCount) {
             return false;
         }
 
@@ -347,7 +468,7 @@ class PublishSimulationBuilding extends Command
             }
         }
 
-        $start = 'SIM-N-01';
+        $start = $startCode;
         if (! isset($adjacency[$start])) {
             return false;
         }

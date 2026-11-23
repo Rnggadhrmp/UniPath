@@ -22,6 +22,7 @@ void main() {
           {
             'type': 'room',
             'id': '91',
+            'code': 'FTK-001',
             'name': 'Ruang A',
             'building_id': '12',
             'floor_id': '3',
@@ -37,9 +38,13 @@ void main() {
 
     expect((await repository.getBuildings()).single.id, '1');
     expect((await repository.getBuilding('12')).id, '12');
-    expect((await repository.getGraph('12')).nodes.single.id, '44');
+    final graph = await repository.getGraph('12');
+    expect(graph.nodes.single.id, '44');
+    expect(graph.destinations.single.code, 'FTK-001');
     final search = await repository.searchLocations(' Ruang A ');
     expect(search.single.destinationNodeId, '44');
+    expect(search.single.code, 'FTK-001');
+    expect(search.single.name, 'Ruang A');
     expect(api.paths, [
       '/buildings',
       '/buildings/12',
@@ -58,6 +63,46 @@ void main() {
       );
       expect(await repository.searchLocations(' x '), isEmpty);
       expect(api.paths, isEmpty);
+    },
+  );
+
+  test(
+    'accepts legacy room responses that omit the optional code field',
+    () async {
+      final graph = _graphJson();
+      graph['destinations'] = [
+        {
+          'room_id': '91',
+          'node_id': '44',
+          'label': 'Ruang Lama',
+          'floor_id': '3',
+        },
+      ];
+      final repository = NavigationRepository(
+        api: _FakeJsonApi({
+          '/locations/search?q=Old': {
+            'success': true,
+            'data': [
+              {
+                'type': 'room',
+                'id': '91',
+                'name': 'Ruang Lama',
+                'building_id': '12',
+                'floor_id': '3',
+                'destination_node_id': '44',
+              },
+            ],
+          },
+          '/buildings/12/graph': {'success': true, 'data': graph},
+        }),
+        binaryApi: _FakeBinaryApi(),
+      );
+
+      expect((await repository.searchLocations('Old')).single.code, isNull);
+      expect(
+        (await repository.getGraph('12')).destinations.single.code,
+        isNull,
+      );
     },
   );
 
@@ -178,7 +223,15 @@ Map<String, dynamic> _graphJson() => {
     },
   ],
   'edges': [],
-  'destinations': [],
+  'destinations': [
+    {
+      'room_id': '91',
+      'node_id': '44',
+      'code': 'FTK-001',
+      'label': 'Ruang A',
+      'floor_id': '3',
+    },
+  ],
 };
 
 class _FakeJsonApi implements JsonApi {

@@ -7,6 +7,42 @@ import 'package:unipath/features/navigation/presentation/building_navigation_scr
 import 'package:unipath/features/navigation/presentation/navigation_discovery_screen.dart';
 
 void main() {
+  testWidgets('search result shows API room code and name', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          locationSearchProvider('FTK').overrideWith(
+            (ref) async => [
+              const LocationSearchResult(
+                type: 'room',
+                id: '101',
+                code: 'FTK-001',
+                name: 'Ruang Multimedia',
+                buildingId: '1',
+                floorId: '1',
+                destinationNodeId: '1',
+              ),
+            ],
+          ),
+        ],
+        child: const MaterialApp(home: NavigationDiscoveryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'FTK');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+
+    expect(find.text('FTK-001'), findsOneWidget);
+    expect(find.text('Ruang Multimedia'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('loads API buildings and opens the destination list', (
     tester,
   ) async {
@@ -30,7 +66,8 @@ void main() {
     expect(find.byType(BuildingNavigationScreen), findsOneWidget);
     expect(find.textContaining('SIMULASI'), findsOneWidget);
     expect(find.text('Pilih ruangan tujuan'), findsOneWidget);
-    expect(find.text('Ruang 101'), findsOneWidget);
+    expect(find.text('FTK-001'), findsOneWidget);
+    expect(find.text('Ruang 101 · Lantai 1'), findsOneWidget);
     expect(find.text('Lantai 1'), findsWidgets);
   });
 }
@@ -81,6 +118,7 @@ const _graph = NavigationGraph(
       roomId: '10',
       nodeId: '1',
       label: 'Ruang 101',
+      code: 'FTK-001',
       floorId: '1',
     ),
   ],

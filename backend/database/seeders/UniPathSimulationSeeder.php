@@ -110,8 +110,8 @@ class UniPathSimulationSeeder extends Seeder
 
                 $floorIds = [];
                 foreach ([1, 2] as $number) {
-                    $floorplanPath = sprintf('simulation/floorplans/floor-%d.svg', $number);
-                    $floorplanSource = base_path(sprintf('../design/floor-plans/simulation/floor-%d.svg', $number));
+                    $floorplanPath = sprintf('simulation/floorplans/v2/floor-%d.svg', $number);
+                    $floorplanSource = base_path(sprintf('../design/floor-plans/simulation/v2/floor-%d.svg', $number));
                     $floorplanContents = @file_get_contents($floorplanSource);
                     if (! is_string($floorplanContents)) {
                         throw new RuntimeException('Unable to read a required simulation floorplan asset.');
@@ -143,13 +143,30 @@ class UniPathSimulationSeeder extends Seeder
                 $qrTokens = [];
                 $issuedQrHashes = [];
 
-                for ($number = 1; $number <= 12; $number++) {
+                $roomFixtures = [
+                    ['FTK-001', 'Ruang Multimedia', 'other'],
+                    ['FTK-002', 'Laboratorium Komputer', 'laboratory'],
+                    ['FTK-003', 'Ruang Kelas A', 'classroom'],
+                    ['FTK-004', 'Ruang Praktikum', 'laboratory'],
+                    ['FTK-005', 'Ruang Kelas B', 'classroom'],
+                    ['FTK-006', 'Ruang Dosen', 'lecturer'],
+                    ['FTK-007', 'Ruang Kelas C', 'classroom'],
+                    ['FTK-008', 'Laboratorium Jaringan', 'laboratory'],
+                    ['FTK-009', 'Ruang Seminar', 'classroom'],
+                    ['FTK-010', 'Ruang Kelas D', 'classroom'],
+                    ['FTK-011', 'Laboratorium Multimedia', 'laboratory'],
+                    ['FTK-012', 'Ruang Diskusi', 'other'],
+                ];
+
+                foreach ($roomFixtures as $index => [$roomCode, $roomName, $roomType]) {
+                    $number = $index + 1;
                     $floorIndex = $number <= 6 ? 0 : 1;
                     $floorId = $floorIds[$floorIndex];
                     $roomId = DB::table('rooms')->insertGetId([
-                        'floor_id' => $floorId, 'code' => sprintf('SIM-R-%02d', $number),
-                        'name' => "Ruang Simulasi $number", 'room_type' => 'classroom', 'capacity' => null,
-                        'operational_status' => 'open', 'description' => 'Data simulasi.', 'is_active' => true,
+                        'floor_id' => $floorId, 'code' => $roomCode,
+                        'name' => $roomName, 'room_type' => $roomType, 'capacity' => null,
+                        'operational_status' => 'open',
+                        'description' => 'Data simulasi; nama usulan, bukan inventaris resmi UNP.', 'is_active' => true,
                         'created_at' => $now, 'updated_at' => $now,
                     ]);
                     $roomIds[] = $roomId;
@@ -162,7 +179,7 @@ class UniPathSimulationSeeder extends Seeder
                     $nodeCode = sprintf('SIM-N-%02d', $number);
                     $nodeId = DB::table('navigation_nodes')->insertGetId([
                         'floor_id' => $floorId, 'room_id' => $roomId, 'code' => $nodeCode,
-                        'name' => "Titik Simulasi $number", 'node_type' => 'room',
+                        'name' => $roomName, 'node_type' => 'room',
                         'x_normalized' => (($number - 1) % 6 + 1) / 7, 'y_normalized' => 0.5,
                         'is_active' => true, 'created_at' => $now, 'updated_at' => $now,
                     ]);
@@ -186,20 +203,94 @@ class UniPathSimulationSeeder extends Seeder
                     }
                 }
 
-                foreach ($nodesByFloor as $nodes) {
-                    for ($i = 0; $i < count($nodes) - 1; $i++) {
+                $corridorNodeIds = [];
+                $stairNodeIds = [];
+                foreach ([0 => 1, 1 => 2] as $floorIndex => $floorNumber) {
+                    foreach (['W' => 0.36, 'M' => 0.50, 'E' => 0.64] as $suffix => $x) {
+                        $corridorNodeIds[$floorIndex][$suffix] = DB::table('navigation_nodes')->insertGetId([
+                            'floor_id' => $floorIds[$floorIndex], 'room_id' => null,
+                            'code' => sprintf('SIM-C-L%d-%s', $floorNumber, $suffix),
+                            'name' => $suffix === 'M' ? 'Simpang Tengah Simulasi' : 'Simpang Koridor Simulasi',
+                            'node_type' => 'corridor', 'x_normalized' => $x, 'y_normalized' => 0.5,
+                            'is_active' => true, 'created_at' => $now, 'updated_at' => $now,
+                        ]);
+                    }
+
+                    foreach (['A' => 0.36, 'B' => 0.64] as $suffix => $x) {
+                        $stairNodeIds[$floorIndex][$suffix] = DB::table('navigation_nodes')->insertGetId([
+                            'floor_id' => $floorIds[$floorIndex], 'room_id' => null,
+                            'code' => sprintf('SIM-S-L%d-%s', $floorNumber, $suffix),
+                            'name' => "Landing Tangga $suffix Simulasi Lantai $floorNumber",
+                            'node_type' => 'stairs', 'x_normalized' => $x, 'y_normalized' => 0.42,
+                            'is_active' => true, 'created_at' => $now, 'updated_at' => $now,
+                        ]);
+                    }
+                }
+
+                // Room nodes remain the stable destination/QR identities. New
+                // corridor junctions split the physical centerline around the
+                // stair access points without drawing routes through rooms.
+                foreach ($nodesByFloor as $floorIndex => $roomNodes) {
+                    $spine = [
+                        $roomNodes[0], $roomNodes[1], $corridorNodeIds[$floorIndex]['W'],
+                        $roomNodes[2], $corridorNodeIds[$floorIndex]['M'], $roomNodes[3],
+                        $corridorNodeIds[$floorIndex]['E'], $roomNodes[4], $roomNodes[5],
+                    ];
+                    $xByNode = [];
+                    foreach ($roomNodes as $index => $nodeId) {
+                        $xByNode[$nodeId] = ($index + 1) / 7;
+                    }
+                    $xByNode[$corridorNodeIds[$floorIndex]['W']] = 0.36;
+                    $xByNode[$corridorNodeIds[$floorIndex]['M']] = 0.50;
+                    $xByNode[$corridorNodeIds[$floorIndex]['E']] = 0.64;
+
+                    for ($index = 0; $index < count($spine) - 1; $index++) {
                         DB::table('navigation_edges')->insert([
-                            'source_node_id' => $nodes[$i], 'target_node_id' => $nodes[$i + 1],
-                            'distance_meters' => 10, 'connection_type' => 'corridor', 'is_bidirectional' => true,
+                            'source_node_id' => $spine[$index], 'target_node_id' => $spine[$index + 1],
+                            'distance_meters' => abs($xByNode[$spine[$index + 1]] - $xByNode[$spine[$index]]) * 70,
+                            'connection_type' => 'corridor', 'is_bidirectional' => true,
+                            'distance_source' => 'manual', 'is_active' => true, 'created_at' => $now, 'updated_at' => $now,
+                        ]);
+                    }
+
+                    foreach (['A' => 'W', 'B' => 'E'] as $stair => $junction) {
+                        DB::table('navigation_edges')->insert([
+                            'source_node_id' => $corridorNodeIds[$floorIndex][$junction],
+                            'target_node_id' => $stairNodeIds[$floorIndex][$stair],
+                            'distance_meters' => 0.08 * 46.667,
+                            'connection_type' => 'corridor', 'is_bidirectional' => true,
                             'distance_source' => 'manual', 'is_active' => true, 'created_at' => $now, 'updated_at' => $now,
                         ]);
                     }
                 }
-                DB::table('navigation_edges')->insert([
-                    'source_node_id' => $nodesByFloor[0][0], 'target_node_id' => $nodesByFloor[1][0],
-                    'distance_meters' => 8, 'connection_type' => 'stairs', 'is_bidirectional' => true,
-                    'distance_source' => 'manual', 'is_active' => true, 'created_at' => $now, 'updated_at' => $now,
-                ]);
+
+                foreach (['A', 'B'] as $stair) {
+                    DB::table('navigation_edges')->insert([
+                        'source_node_id' => $stairNodeIds[0][$stair], 'target_node_id' => $stairNodeIds[1][$stair],
+                        'distance_meters' => 8, 'connection_type' => 'stairs', 'is_bidirectional' => true,
+                        'distance_source' => 'manual', 'is_active' => true, 'created_at' => $now, 'updated_at' => $now,
+                    ]);
+                }
+
+                foreach ([
+                    'FRONT' => ['x' => 0.50, 'y' => 0.14, 'name' => 'Pintu Depan Simulasi', 'target' => $corridorNodeIds[0]['M'], 'weight' => 0.36 * 46.667],
+                    'BACK' => ['x' => 0.50, 'y' => 0.86, 'name' => 'Pintu Belakang Simulasi', 'target' => $corridorNodeIds[0]['M'], 'weight' => 0.36 * 46.667],
+                    'WEST' => ['x' => 0.08, 'y' => 0.50, 'name' => 'Pintu Samping Barat Simulasi', 'target' => $nodesByFloor[0][0], 'weight' => (1 / 7 - 0.08) * 70],
+                    'EAST' => ['x' => 0.92, 'y' => 0.50, 'name' => 'Pintu Samping Timur Simulasi', 'target' => $nodesByFloor[0][5], 'weight' => (0.92 - 6 / 7) * 70],
+                ] as $suffix => $entrance) {
+                    $nodeId = DB::table('navigation_nodes')->insertGetId([
+                        'floor_id' => $floorIds[0], 'room_id' => null, 'code' => "SIM-E-L1-$suffix",
+                        'name' => $entrance['name'], 'node_type' => 'entrance',
+                        'x_normalized' => $entrance['x'], 'y_normalized' => $entrance['y'],
+                        'is_active' => true, 'created_at' => $now, 'updated_at' => $now,
+                    ]);
+                    DB::table('navigation_edges')->insert([
+                        'source_node_id' => $nodeId, 'target_node_id' => $entrance['target'],
+                        'distance_meters' => $entrance['weight'], 'connection_type' => 'entrance',
+                        'is_bidirectional' => true, 'distance_source' => 'manual', 'is_active' => true,
+                        'created_at' => $now, 'updated_at' => $now,
+                    ]);
+                }
 
                 // Raw QR values are private fixture data, never written to logs or console output.
                 $this->writePrivateFile(

@@ -144,12 +144,14 @@ class NavigationDestination {
     required this.nodeId,
     required this.label,
     required this.floorId,
+    this.code,
   });
 
   final String roomId;
   final String nodeId;
   final String label;
   final String floorId;
+  final String? code;
 
   factory NavigationDestination.fromJson(Map<String, dynamic> json) =>
       NavigationDestination(
@@ -157,6 +159,9 @@ class NavigationDestination {
         nodeId: _id(json['node_id'], 'destination.node_id'),
         label: _string(json['label'], 'destination.label'),
         floorId: _id(json['floor_id'], 'destination.floor_id'),
+        code: json['code'] == null
+            ? null
+            : _string(json['code'], 'destination.code'),
       );
 }
 
@@ -208,6 +213,7 @@ class LocationSearchResult {
     required this.id,
     required this.name,
     required this.buildingId,
+    this.code,
     this.floorId,
     this.destinationNodeId,
   });
@@ -216,6 +222,7 @@ class LocationSearchResult {
   final String id;
   final String name;
   final String buildingId;
+  final String? code;
   final String? floorId;
   final String? destinationNodeId;
 
@@ -224,6 +231,9 @@ class LocationSearchResult {
         type: _string(json['type'], 'location.type'),
         id: _id(json['id'], 'location.id'),
         name: _string(json['name'], 'location.name'),
+        code: json['code'] == null
+            ? null
+            : _string(json['code'], 'location.code'),
         buildingId: _id(json['building_id'], 'location.building_id'),
         floorId: json['floor_id'] == null
             ? null

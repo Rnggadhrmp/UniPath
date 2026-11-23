@@ -383,7 +383,7 @@ Satu graph seluruh lantai published, bukan hanya lantai terpilih, agar Dijkstra 
       { "id": "302", "source": "102", "target": "103", "distance_meters": 15.0, "connection_type": "corridor", "bidirectional": true, "active": true },
       { "id": "303", "source": "103", "target": "104", "distance_meters": 6.0, "connection_type": "stairs", "bidirectional": true, "active": true }
     ],
-    "destinations": [{ "room_id": "201", "node_id": "102", "label": "Laboratorium A", "floor_id": "11" }]
+    "destinations": [{ "room_id": "201", "node_id": "102", "code": "FTK-002", "label": "Laboratorium Komputer", "floor_id": "11" }]
   }
 }
 ```
@@ -399,11 +399,12 @@ Satu graph seluruh lantai published, bukan hanya lantai terpilih, agar Dijkstra 
 {
   "success": true,
   "message": "Hasil pencarian lokasi.",
-  "data": [{ "type": "room", "id": "201", "name": "Laboratorium A", "building_id": "1", "floor_id": "11", "destination_node_id": "102" }]
+  "data": [{ "type": "room", "id": "201", "code": "FTK-002", "name": "Laboratorium Komputer", "building_id": "1", "floor_id": "11", "destination_node_id": "102" }]
 }
 ```
 
 Hasil dibatasi `limit` agar respons pencarian ringkas; paginasi umum tidak diperlukan untuk autocomplete kecil.
+Hasil lokasi room menyertakan `code` dan `name` langsung dari metadata ruang. Pada graph, destination juga menyertakan `code` dan `label` (nama ruang), sehingga klien tidak memetakan kode/nama fixture secara hardcoded.
 
 ### 7.5 GET `/api/v1/qr/{code}` — Must
 

@@ -119,9 +119,12 @@ class _BuildingContent extends StatelessWidget {
                   Icons.room_outlined,
                   color: AppColors.brandPrimary,
                 ),
-                title: Text(destination.label),
+                title: Text(destination.code ?? destination.label),
                 subtitle: Text(
-                  floorsById[destination.floorId]?.label ?? 'Lantai',
+                  [
+                    destination.label,
+                    floorsById[destination.floorId]?.label ?? 'Lantai',
+                  ].join(' · '),
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.of(context).push(

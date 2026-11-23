@@ -213,10 +213,16 @@ class _LocationTile extends StatelessWidget {
         color: AppColors.brandPrimary,
       ),
       title: Text(
-        result.name,
+        result.type == 'room' ? result.code ?? result.name : result.name,
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
-      subtitle: Text(result.type == 'room' ? 'Ruangan' : 'Gedung'),
+      subtitle: Text(
+        result.type == 'room'
+            ? result.code == null
+                  ? 'Ruangan'
+                  : result.name
+            : result.code ?? 'Gedung',
+      ),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: onTap,
     ),

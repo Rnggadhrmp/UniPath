@@ -169,6 +169,7 @@ class NavigationController extends Controller
             ->map(fn (Room $room): array => [
                 'type' => 'room',
                 'id' => (string) $room->getKey(),
+                'code' => $room->code,
                 'name' => $room->name,
                 'building_id' => (string) $room->floor->building_id,
                 'floor_id' => (string) $room->floor_id,
@@ -332,7 +333,8 @@ class NavigationController extends Controller
                 ->map(fn (NavigationNode $node): array => [
                     'room_id' => (string) $node->room_id,
                     'node_id' => (string) $node->getKey(),
-                    'label' => $node->name ?? $node->room->name,
+                    'code' => $node->room->code,
+                    'label' => $node->room->name,
                     'floor_id' => (string) $node->floor_id,
                 ])->values(),
         ];

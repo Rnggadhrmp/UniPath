@@ -87,7 +87,7 @@ class _NavigationMapScreenState extends ConsumerState<NavigationMapScreen> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Pindah tampilan lantai?'),
         content: Text(
-          'Tampilkan segmen rute pada $floorLabel. Ikuti petunjuk tangga atau lift pada rute simulasi.',
+          'Tampilkan segmen rute pada $floorLabel. Petunjuk tangga atau lift mengikuti data koneksi yang tersedia.',
         ),
         actions: [
           TextButton(
@@ -299,6 +299,7 @@ class _NavigationMapContent extends ConsumerWidget {
                   asset: asset,
                   floor: floor,
                   graph: graph,
+                  isSimulation: building.isSimulation || graph.isSimulation,
                   startNodeId: startNodeId,
                   destinationNodeId: destination.id,
                   route: route,
@@ -328,6 +329,7 @@ class _NavigationMapContent extends ConsumerWidget {
                   child: _RouteSheet(
                     destinationLabel: destinationLabel,
                     destinationCode: destinationCode,
+                    isSimulation: building.isSimulation || graph.isSimulation,
                     startNodeId: startNodeId,
                     route: route,
                     routeFailure: routeFailure,
@@ -385,7 +387,7 @@ class _MapHeader extends StatelessWidget {
             const SizedBox(width: AppSpacing.x1),
             const Flexible(
               child: Text(
-                'SIMULASI',
+                'BELUM DIVERIFIKASI',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -440,6 +442,7 @@ class _InteractiveFloorplan extends StatefulWidget {
     required this.asset,
     required this.floor,
     required this.graph,
+    required this.isSimulation,
     required this.startNodeId,
     required this.destinationNodeId,
     required this.route,
@@ -449,6 +452,7 @@ class _InteractiveFloorplan extends StatefulWidget {
   final FloorplanAsset asset;
   final NavigationFloor floor;
   final NavigationGraph graph;
+  final bool isSimulation;
   final String? startNodeId;
   final String destinationNodeId;
   final NavigationRoute? route;
@@ -552,8 +556,9 @@ class _InteractiveFloorplanState extends State<_InteractiveFloorplan> {
                       widget.asset.bytes,
                       fit: BoxFit.contain,
                       alignment: Alignment.center,
-                      semanticsLabel:
-                          'Denah ${widget.floor.label}, data simulasi',
+                      semanticsLabel: widget.isSimulation
+                          ? 'Denah ${widget.floor.label}, belum diverifikasi di lapangan'
+                          : 'Denah ${widget.floor.label}',
                       errorBuilder: (context, error, stackTrace) =>
                           const Center(
                             child: Text('Denah SVG tidak dapat ditampilkan.'),
@@ -570,36 +575,39 @@ class _InteractiveFloorplanState extends State<_InteractiveFloorplan> {
                       ),
                       size: viewport,
                     ),
-                    Positioned(
-                      left:
-                          geometry.contentRect.left +
-                          geometry.contentRect.width * 0.16,
-                      top: geometry.contentRect.top + AppSpacing.x1,
-                      width: geometry.contentRect.width * 0.68,
-                      height: 32,
-                      child: IgnorePointer(
-                        child: Semantics(
-                          label: 'Denah simulasi, ${widget.floor.label}',
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: AppColors.brandDeep,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Center(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.x3,
-                                  ),
-                                  child: Text(
-                                    'SIMULASI · LANTAI ${widget.floor.number}',
-                                    maxLines: 1,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.5,
+                    if (widget.isSimulation)
+                      Positioned(
+                        left:
+                            geometry.contentRect.left +
+                            geometry.contentRect.width * 0.16,
+                        top: geometry.contentRect.top + AppSpacing.x1,
+                        width: geometry.contentRect.width * 0.68,
+                        height: 32,
+                        child: IgnorePointer(
+                          child: Semantics(
+                            label:
+                                'Denah belum diverifikasi, ${widget.floor.label}',
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: AppColors.brandDeep,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.x3,
+                                    ),
+                                    child: Text(
+                                      'BELUM DIVERIFIKASI · LANTAI ${widget.floor.number}',
+                                      maxLines: 1,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.5,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -608,7 +616,6 @@ class _InteractiveFloorplanState extends State<_InteractiveFloorplan> {
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -808,6 +815,7 @@ class _RouteSheet extends StatelessWidget {
   const _RouteSheet({
     required this.destinationLabel,
     required this.destinationCode,
+    required this.isSimulation,
     required this.startNodeId,
     required this.route,
     required this.routeFailure,
@@ -820,6 +828,7 @@ class _RouteSheet extends StatelessWidget {
 
   final String destinationLabel;
   final String? destinationCode;
+  final bool isSimulation;
   final String? startNodeId;
   final NavigationRoute? route;
   final RouteFailure? routeFailure;
@@ -938,11 +947,13 @@ class _RouteSheet extends StatelessWidget {
             icon: const Icon(Icons.qr_code_scanner_rounded),
             label: const Text('Pindai QR posisi awal'),
           ),
-          const SizedBox(height: AppSpacing.x2),
-          const Text(
-            'SIMULASI · Bukan denah resmi; bobot rute bukan ukuran lapangan.',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-          ),
+          if (isSimulation) ...[
+            const SizedBox(height: AppSpacing.x2),
+            const Text(
+              'Denah belum diverifikasi di lapangan; jarak rute bukan ukuran lapangan.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            ),
+          ],
         ],
       ),
     ),

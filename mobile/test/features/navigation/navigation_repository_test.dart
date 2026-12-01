@@ -359,7 +359,10 @@ class _FakeBinaryApi implements BinaryApi {
   final List<String> paths = [];
 
   @override
-  Future<BinaryApiResponse> getBytes({required String path}) async {
+  Future<BinaryApiResponse> getBytes({
+    required String path,
+    String? bearerToken,
+  }) async {
     paths.add(path);
     return BinaryApiResponse(
       bytes: Uint8List.fromList('<svg/>'.codeUnits),

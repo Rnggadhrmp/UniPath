@@ -216,6 +216,8 @@ class LocationSearchResult {
     this.code,
     this.floorId,
     this.destinationNodeId,
+    this.buildingName,
+    this.floorLabel,
   });
 
   final String type;
@@ -225,6 +227,8 @@ class LocationSearchResult {
   final String? code;
   final String? floorId;
   final String? destinationNodeId;
+  final String? buildingName;
+  final String? floorLabel;
 
   factory LocationSearchResult.fromJson(Map<String, dynamic> json) =>
       LocationSearchResult(
@@ -235,6 +239,8 @@ class LocationSearchResult {
             ? null
             : _string(json['code'], 'location.code'),
         buildingId: _id(json['building_id'], 'location.building_id'),
+        buildingName: json['building_name'] as String?,
+        floorLabel: json['floor_label'] as String?,
         floorId: json['floor_id'] == null
             ? null
             : _id(json['floor_id'], 'location.floor_id'),

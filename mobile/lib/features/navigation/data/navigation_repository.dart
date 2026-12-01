@@ -50,11 +50,21 @@ class NavigationRepository {
     return NavigationGraph.fromJson(_dataObject(envelope, 'graph'));
   }
 
-  Future<List<LocationSearchResult>> searchLocations(String query) async {
+  Future<List<LocationSearchResult>> searchLocations(
+    String query, {
+    String? type,
+    int? limit,
+  }) async {
     final trimmed = query.trim();
     if (trimmed.length < 2) return const [];
 
-    final queryString = Uri(queryParameters: {'q': trimmed}).query;
+    final queryString = Uri(
+      queryParameters: {
+        'q': trimmed,
+        'type': ?type,
+        if (limit != null) 'limit': '$limit',
+      },
+    ).query;
     final envelope = await api.request(
       method: 'GET',
       path: '/locations/search?$queryString',

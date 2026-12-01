@@ -6,9 +6,18 @@ import '../../../core/widgets/unipath_bottom_pill.dart';
 import '../../../core/widgets/unipath_brand.dart';
 import '../../../core/widgets/campus_route_pattern.dart';
 import '../../navigation/presentation/navigation_discovery_screen.dart';
+import '../../notifications/notification_center.dart';
+import '../../notifications/notification_repository.dart';
+import '../../reporting/presentation/reporting_screens.dart';
+import '../../reservations/reservation_screens.dart';
+import '../../search/campus_search_screen.dart';
+import '../../events/application/event_providers.dart';
+import '../../events/presentation/event_screens.dart';
+import '../../classroom_finder/presentation/classroom_finder_screen.dart';
 import '../application/auth_controller.dart';
 import '../domain/auth_user.dart';
 import 'auth_messages.dart';
+import 'profile_activity.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({this.user, super.key});
@@ -21,12 +30,42 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedIndex = 0;
+  bool? _homeVisible;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (mounted && _homeVisible == true && widget.user != null) {
+          ref.invalidate(unreadNotificationsProvider);
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
     final user = widget.user;
     final isGuest = user == null;
+    final homeVisible =
+        (ModalRoute.isCurrentOf(context) ?? true) && _selectedIndex == 0;
+    if (homeVisible && _homeVisible == false && !isGuest) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _homeVisible == true) {
+          ref.invalidate(unreadNotificationsProvider);
+        }
+      });
+    }
+    _homeVisible = homeVisible;
     final labels = isGuest
         ? const ['Beranda', 'Jelajah']
         : const ['Beranda', 'Jelajah', 'Profil'];
@@ -42,20 +81,78 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       extendBody: true,
       body: switch (_selectedIndex) {
         1 => const NavigationDiscoveryScreen(embedded: true),
-        2 when !isGuest => _ProfilePanel(
+        2 when user != null => _ProfilePanel(
+          key: ObjectKey(user),
           user: user,
+          authError: authState.error,
           isSigningOut: authState.isSigningOut,
           onSignOut: () => ref.read(authControllerProvider.notifier).signOut(),
         ),
         _ => _HomeDashboard(
           user: user,
           authError: authState.error,
-          isSigningOut: authState.isSigningOut,
-          onSearchTap: () => setState(() => _selectedIndex = 1),
+          notificationBell: isGuest
+              ? null
+              : IconButton(
+                  tooltip: 'Buka notifikasi',
+                  onPressed: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => const NotificationCenter(),
+                    ),
+                  ),
+                  icon: Badge.count(
+                    count:
+                        ref.watch(unreadNotificationsProvider).asData?.value ??
+                        0,
+                    isLabelVisible:
+                        (ref.watch(unreadNotificationsProvider).asData?.value ??
+                            0) >
+                        0,
+                    child: const Icon(Icons.notifications_outlined),
+                  ),
+                ),
+          onSearchTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: (_) => const CampusSearchScreen()),
+          ),
           onNavigationTap: () => setState(() => _selectedIndex = 1),
+          onReportingTap: () {
+            if (isGuest) {
+              ref.read(authControllerProvider.notifier).continueToLogin();
+              return;
+            }
+            Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const MyReportsScreen()));
+          },
+          onEventsTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const CampusEventsScreen()),
+          ),
+          onReservationTap: () {
+            if (isGuest) {
+              ref.read(authControllerProvider.notifier).continueToLogin();
+              return;
+            }
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ReservationsScreen()),
+            );
+          },
+          onClassFinderTap: () {
+            if (isGuest) {
+              ref.read(authControllerProvider.notifier).continueToLogin();
+              return;
+            }
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ClassroomFinderScreen(
+                  onLogin: () => ref
+                      .read(authControllerProvider.notifier)
+                      .continueToLogin(),
+                ),
+              ),
+            );
+          },
           onLoginTap: () =>
               ref.read(authControllerProvider.notifier).continueToLogin(),
-          onSignOut: () => ref.read(authControllerProvider.notifier).signOut(),
         ),
       },
       bottomNavigationBar: UniPathBottomPill(
@@ -68,258 +165,191 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-class _HomeDashboard extends StatelessWidget {
+class _HomeDashboard extends ConsumerWidget {
   const _HomeDashboard({
     required this.user,
     required this.authError,
-    required this.isSigningOut,
+    required this.notificationBell,
     required this.onSearchTap,
     required this.onNavigationTap,
+    required this.onReportingTap,
+    required this.onEventsTap,
+    required this.onReservationTap,
+    required this.onClassFinderTap,
     required this.onLoginTap,
-    required this.onSignOut,
   });
 
   final AuthUser? user;
   final Object? authError;
-  final bool isSigningOut;
-  final VoidCallback onSearchTap;
-  final VoidCallback onNavigationTap;
-  final VoidCallback onLoginTap;
-  final VoidCallback onSignOut;
+  final Widget? notificationBell;
+  final VoidCallback onSearchTap, onNavigationTap, onReportingTap, onEventsTap;
+  final VoidCallback onReservationTap, onClassFinderTap, onLoginTap;
+
+  static const _events = (
+    category: null as String?,
+    period: 'upcoming',
+    page: 1,
+  );
 
   @override
-  Widget build(BuildContext context) {
-    final isGuest = user == null;
-    final role = isGuest
-        ? 'TAMU'
-        : user!.isStudent
-        ? 'MAHASISWA'
-        : 'DOSEN';
+  Widget build(BuildContext context, WidgetRef ref) {
+    final account = user;
+    final theme = Theme.of(context);
+    final eventsProvider = campusEventsProvider(_events);
+    final events = ref.watch(eventsProvider);
+    final services = [
+      (Icons.map_outlined, 'Navigasi Kampus', onNavigationTap),
+      (Icons.meeting_room_outlined, 'Cari Kelas Kosong', onClassFinderTap),
+      (Icons.calendar_month_outlined, 'Reservasi Ruangan', onReservationTap),
+      (Icons.event_available_outlined, 'Kegiatan Kampus', onEventsTap),
+      (Icons.build_outlined, 'Pelaporan Kampus', onReportingTap),
+    ];
 
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(0, 0, 0, 120),
-        children: [
-          _HomeHero(
-            name: user?.name,
-            role: role,
-            program: user?.program,
-            isGuest: isGuest,
-            isSigningOut: isSigningOut,
-            onLoginTap: onLoginTap,
-            onSignOut: onSignOut,
+      child: RefreshIndicator(
+        onRefresh: () async {
+          if (account != null) {
+            ref.invalidate(profileReportsProvider(account));
+            ref.invalidate(profileReservationsProvider(account));
+            ref.invalidate(unreadNotificationsProvider);
+          }
+          try {
+            await ref.refresh(eventsProvider.future).then<void>((_) {});
+          } catch (_) {
+            // Bagian kegiatan menampilkan keadaan gagal dan tindakan coba lagi.
+          }
+        },
+        child: ListView(
+          key: PageStorageKey(('beranda', account)),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.x4,
+            AppSpacing.x3,
+            AppSpacing.x4,
+            120,
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.x4,
-              AppSpacing.x4,
-              AppSpacing.x4,
-              0,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                _HomeSearch(onTap: onSearchTap),
-                if (authError != null) ...[
-                  const SizedBox(height: AppSpacing.x3),
-                  _HomeError(message: authErrorMessage(authError)),
-                ],
-                const SizedBox(height: AppSpacing.x6),
-                const _SectionEyebrow(label: 'MULAI DARI SINI'),
-                const SizedBox(height: AppSpacing.x2),
-                _NavigationSpotlight(onTap: onNavigationTap),
-                const SizedBox(height: AppSpacing.x8),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const _SectionEyebrow(label: 'DALAM PENGEMBANGAN'),
-                          const SizedBox(height: AppSpacing.x2),
-                          Text(
-                            'Layanan kampus',
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                        ],
-                      ),
+                const UniPathMark(size: 38),
+                const SizedBox(width: AppSpacing.x2),
+                Expanded(
+                  child: Text(
+                    'UniPath',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
                     ),
-                    const Text(
-                      '2 MODUL',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: .8,
+                  ),
+                ),
+                if (account == null)
+                  TextButton(onPressed: onLoginTap, child: const Text('Masuk'))
+                else
+                  ?notificationBell,
+              ],
+            ),
+            const SizedBox(height: AppSpacing.x3),
+            Text(
+              account == null ? 'Jelajahi kampus' : 'Halo, ${account.name}',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.brandDeep,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.x3),
+            _HomeSearch(onTap: onSearchTap),
+            if (authError != null) ...[
+              const SizedBox(height: AppSpacing.x2),
+              _HomeError(message: authErrorMessage(authError)),
+            ],
+            const SizedBox(height: AppSpacing.x5),
+            Text('Layanan kampus', style: theme.textTheme.titleLarge),
+            const SizedBox(height: AppSpacing.x2),
+            Material(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (var index = 0; index < services.length; index++) ...[
+                    if (index > 0)
+                      const Divider(
+                        height: 1,
+                        indent: 52,
+                        color: AppColors.border,
                       ),
+                    ListTile(
+                      leading: Icon(
+                        services[index].$1,
+                        color: AppColors.brandPrimary,
+                      ),
+                      title: Text(services[index].$2),
+                      trailing: const Icon(
+                        Icons.chevron_right,
+                        color: AppColors.textMuted,
+                      ),
+                      onTap: services[index].$3,
                     ),
                   ],
-                ),
-                const SizedBox(height: AppSpacing.x2),
-                const Text(
-                  'Navigasi kampus siap dijelajahi. Modul lain menyusul.',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-                const SizedBox(height: AppSpacing.x3),
-                const _ServiceRow(
-                  icon: Icons.meeting_room_outlined,
-                  title: 'Ruangan dan jadwal',
-                  subtitle: 'Pencarian jadwal dan reservasi',
-                ),
-                const _ServiceRow(
-                  icon: Icons.build_outlined,
-                  title: 'Laporan fasilitas',
-                  subtitle: 'Pelaporan fasilitas kampus',
-                  last: true,
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HomeHero extends StatelessWidget {
-  const _HomeHero({
-    required this.name,
-    required this.role,
-    required this.program,
-    required this.isGuest,
-    required this.isSigningOut,
-    required this.onLoginTap,
-    required this.onSignOut,
-  });
-
-  final String? name;
-  final String role;
-  final String? program;
-  final bool isGuest;
-  final bool isSigningOut;
-  final VoidCallback onLoginTap;
-  final VoidCallback onSignOut;
-
-  @override
-  Widget build(BuildContext context) {
-    final greeting = isGuest
-        ? 'SELAMAT DATANG'
-        : 'HALO, ${name!.split(' ').first}'.toUpperCase();
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.x5,
-        AppSpacing.x4,
-        AppSpacing.x5,
-        AppSpacing.x6,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.brandDeep, AppColors.brandPrimary],
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-      ),
-      child: Stack(
-        children: [
-          const Positioned(
-            top: 52,
-            right: 0,
-            width: 164,
-            height: 120,
-            child: CampusRoutePattern(
-              style: CampusPatternStyle.route,
-              onBrand: true,
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final compact = constraints.maxWidth < 340;
-                  return Row(
-                    children: [
-                      const UniPathMark(size: 38),
-                      if (!compact) ...[
-                        const SizedBox(width: AppSpacing.x2),
-                        const Text(
-                          'UniPath',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -.4,
-                          ),
-                        ),
-                      ],
-                      const Spacer(),
-                      _HeroRolePill(label: role),
-                      const SizedBox(width: AppSpacing.x2),
-                      if (isGuest)
-                        _HeroActionButton(
-                          tooltip: 'Masuk',
-                          icon: Icons.login_rounded,
-                          onTap: onLoginTap,
-                        )
-                      else
-                        _HeroActionButton(
-                          tooltip: 'Keluar dari akun',
-                          icon: isSigningOut
-                              ? Icons.hourglass_top_rounded
-                              : Icons.logout_rounded,
-                          onTap: isSigningOut ? null : onSignOut,
-                        ),
-                    ],
+            const SizedBox(height: AppSpacing.x5),
+            Text('Agenda kampus', style: theme.textTheme.titleLarge),
+            const SizedBox(height: AppSpacing.x2),
+            events.when(
+              loading: () => const LinearProgressIndicator(
+                semanticsLabel: 'Memuat agenda kampus',
+              ),
+              error: (_, _) => Row(
+                children: [
+                  const Expanded(
+                    child: Text('Agenda belum dapat dimuat. Periksa koneksi.'),
+                  ),
+                  TextButton(
+                    onPressed: () => ref.invalidate(eventsProvider),
+                    child: const Text('Coba lagi'),
+                  ),
+                ],
+              ),
+              data: (page) {
+                if (page.items.isEmpty) {
+                  return const Text(
+                    'Belum ada kegiatan mendatang yang dipublikasikan.',
                   );
-                },
+                }
+                final event = page.items.first;
+                final wib = event.startsAt.toUtc().add(
+                  const Duration(hours: 7),
+                );
+                final locale = MaterialLocalizations.of(context);
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(event.title),
+                  subtitle: Text(
+                    '${locale.formatMediumDate(wib)} · '
+                    '${locale.formatTimeOfDay(TimeOfDay.fromDateTime(wib), alwaysUse24HourFormat: true)} WIB',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          CampusEventDetailScreen(eventId: event.id),
+                    ),
+                  ),
+                );
+              },
+            ),
+            if (account != null) ...[
+              const SizedBox(height: AppSpacing.x5),
+              ProfileActivity(
+                key: ObjectKey(account),
+                account: account,
+                compact: true,
               ),
-              const SizedBox(height: AppSpacing.x6),
-              Text(
-                greeting,
-                style: const TextStyle(
-                  color: AppColors.brandSoft,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.x2),
-              Text(
-                isGuest ? 'Ke mana\nkamu ingin pergi?' : name!,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  height: 1.04,
-                  letterSpacing: -1,
-                ),
-              ),
-              if (program != null) ...[
-                const SizedBox(height: AppSpacing.x2),
-                Text(
-                  program!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.brandSoft),
-                ),
-              ] else ...[
-                const SizedBox(height: AppSpacing.x2),
-                const Text(
-                  'Temukan ruang dan ikuti denah simulasi kampus.',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.brandSoft, height: 1.35),
-                ),
-              ],
             ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -351,29 +381,6 @@ class _HeroRolePill extends StatelessWidget {
   );
 }
 
-class _HeroActionButton extends StatelessWidget {
-  const _HeroActionButton({
-    required this.tooltip,
-    required this.icon,
-    required this.onTap,
-  });
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: tooltip,
-    onPressed: onTap,
-    style: IconButton.styleFrom(
-      foregroundColor: Colors.white,
-      backgroundColor: Colors.white.withValues(alpha: .14),
-      minimumSize: const Size(AppSizes.touchTarget, AppSizes.touchTarget),
-    ),
-    icon: Icon(icon, size: 20),
-  );
-}
-
 class _HomeSearch extends StatelessWidget {
   const _HomeSearch({required this.onTap});
 
@@ -382,7 +389,7 @@ class _HomeSearch extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'Cari gedung atau ruangan',
+    label: 'Cari gedung, ruang, atau kegiatan',
     child: Material(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(AppRadius.card),
@@ -402,97 +409,13 @@ class _HomeSearch extends StatelessWidget {
               SizedBox(width: AppSpacing.x3),
               Expanded(
                 child: Text(
-                  'Cari gedung atau ruangan',
+                  'Cari gedung, ruang, atau kegiatan',
                   style: TextStyle(color: AppColors.textSecondary),
                 ),
               ),
               Icon(Icons.arrow_forward_rounded, color: AppColors.textMuted),
             ],
           ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _NavigationSpotlight extends StatelessWidget {
-  const _NavigationSpotlight({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.surface,
-    borderRadius: BorderRadius.circular(22),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(22),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 144),
-        padding: const EdgeInsets.all(AppSpacing.x4),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Jelajahi',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: AppColors.brandDeep,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -.6,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.x1),
-                  const Text(
-                    'Gedung, ruang, dan petunjuk denah 2D.',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      height: 1.35,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.x3),
-                  const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Buka peta',
-                        style: TextStyle(
-                          color: AppColors.brandPrimary,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      SizedBox(width: AppSpacing.x1),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 18,
-                        color: AppColors.brandPrimary,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.x3),
-            Container(
-              width: 76,
-              height: 96,
-              decoration: BoxDecoration(
-                color: AppColors.brandTint,
-                borderRadius: BorderRadius.circular(38),
-              ),
-              child: const Icon(
-                Icons.near_me_rounded,
-                size: 36,
-                color: AppColors.brandPrimary,
-              ),
-            ),
-          ],
         ),
       ),
     ),
@@ -515,91 +438,28 @@ class _SectionEyebrow extends StatelessWidget {
   );
 }
 
-class _ServiceRow extends StatelessWidget {
-  const _ServiceRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    this.last = false,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.x3),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.subtle,
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Icon(icon, color: AppColors.textSecondary, size: 21),
-            ),
-            const SizedBox(width: AppSpacing.x3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.x2),
-            const Text(
-              'SEGERA',
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                letterSpacing: .5,
-              ),
-            ),
-          ],
-        ),
-      ),
-      if (!last) const Divider(height: 1, color: AppColors.border),
-    ],
-  );
-}
-
 class _ProfilePanel extends StatelessWidget {
   const _ProfilePanel({
+    super.key,
     required this.user,
+    required this.authError,
     required this.isSigningOut,
     required this.onSignOut,
   });
 
-  final AuthUser? user;
+  final AuthUser user;
+  final Object? authError;
   final bool isSigningOut;
   final VoidCallback onSignOut;
 
   @override
   Widget build(BuildContext context) {
-    final role = user?.isStudent == true ? 'MAHASISWA' : 'DOSEN';
+    final role = user.isStudent ? 'MAHASISWA' : 'DOSEN';
     final details = <(String, String)>[
-      ('ID akun', user?.loginId ?? '—'),
-      if (user?.program != null) ('Program studi', user!.program!),
-      if (user?.className != null) ('Kelas', user!.className!),
+      if (user.loginId.trim().isNotEmpty) ('ID akun', user.loginId),
+      if (user.program?.trim().isNotEmpty == true)
+        ('Program studi', user.program!),
+      if (user.className?.trim().isNotEmpty == true) ('Kelas', user.className!),
     ];
 
     return SafeArea(
@@ -643,7 +503,7 @@ class _ProfilePanel extends StatelessWidget {
                         const SizedBox(width: AppSpacing.x2),
                         const Expanded(
                           child: Text(
-                            'Profil akun',
+                            'Profil Saya',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 18,
@@ -679,14 +539,14 @@ class _ProfilePanel extends StatelessWidget {
                     const SizedBox(height: AppSpacing.x8),
                     Row(
                       children: [
-                        _InitialsAvatar(name: user?.name ?? 'UniPath'),
+                        _InitialsAvatar(name: user.name),
                         const SizedBox(width: AppSpacing.x4),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                user?.name ?? 'Pengguna',
+                                user.name,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.headlineSmall
@@ -732,10 +592,9 @@ class _ProfilePanel extends StatelessWidget {
                     const Divider(height: 1, color: AppColors.border),
                 ],
                 const SizedBox(height: AppSpacing.x4),
-                const Text(
-                  'Sesi akun dikelola secara aman oleh UniPath.',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
+                if (authError != null)
+                  _HomeError(message: authErrorMessage(authError)),
+                ProfileActivity(account: user),
               ],
             ),
           ),

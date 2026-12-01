@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_tokens.dart';
 
-class SimulationBadge extends StatelessWidget {
-  const SimulationBadge({super.key});
+class NavigationVerificationBadge extends StatelessWidget {
+  const NavigationVerificationBadge({super.key});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -18,7 +18,7 @@ class SimulationBadge extends StatelessWidget {
       border: Border.all(color: const Color(0xFFFDBA74)),
     ),
     child: const Text(
-      'SIMULASI · BUKAN DENAH RESMI',
+      'BELUM DIVERIFIKASI · BUKAN DENAH RESMI',
       style: TextStyle(
         color: Color(0xFF7C2D12),
         fontSize: 11,

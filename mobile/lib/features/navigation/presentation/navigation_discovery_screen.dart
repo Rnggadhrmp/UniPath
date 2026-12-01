@@ -258,7 +258,7 @@ class _DiscoveryHero extends StatelessWidget {
                 filled: true,
                 fillColor: AppColors.surface,
                 labelText: 'Gedung atau ruangan',
-                hintText: 'Contoh: FTK-001',
+                hintText: 'Cari berdasarkan kode atau nama gedung',
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: searchController.text.isEmpty
                     ? null
@@ -347,7 +347,7 @@ class _BuildingTile extends StatelessWidget {
                     children: [
                       Text(
                         building.isSimulation
-                            ? 'SIMULASI · ${building.code}'
+                            ? 'BELUM DIVERIFIKASI · ${building.code}'
                             : building.code,
                         style: const TextStyle(
                           color: AppColors.textMuted,

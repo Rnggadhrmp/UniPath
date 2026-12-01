@@ -1,0 +1,138 @@
+import 'package:flutter/material.dart';
+
+class EventCalendarGrid extends StatelessWidget {
+  const EventCalendarGrid({
+    super.key,
+    required this.selected,
+    required this.eventDays,
+    required this.onSelected,
+    required this.onMonthChange,
+  });
+
+  final DateTime selected;
+  final Set<int> eventDays;
+  final ValueChanged<DateTime> onSelected;
+  final ValueChanged<int> onMonthChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = MaterialLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final first = DateTime.utc(selected.year, selected.month);
+    final offset = first.weekday - 1;
+    final total = DateUtils.getDaysInMonth(selected.year, selected.month);
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Bulan sebelumnya',
+              onPressed: selected.year == 1000 && selected.month == 1
+                  ? null
+                  : () => onMonthChange(-1),
+              icon: const Icon(Icons.chevron_left),
+            ),
+            Expanded(
+              child: Text(
+                locale.formatMonthYear(selected),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Bulan berikutnya',
+              onPressed: selected.year == 9999 && selected.month == 12
+                  ? null
+                  : () => onMonthChange(1),
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            for (final day in const [
+              'Sen',
+              'Sel',
+              'Rab',
+              'Kam',
+              'Jum',
+              'Sab',
+              'Min',
+            ])
+              Expanded(child: Center(child: Text(day))),
+          ],
+        ),
+        for (var row = 0; row < (offset + total + 6) ~/ 7; row++)
+          Row(
+            children: [
+              for (var column = 0; column < 7; column++)
+                Expanded(
+                  child: _day(
+                    context,
+                    colors,
+                    locale,
+                    row * 7 + column - offset + 1,
+                    total,
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _day(
+    BuildContext context,
+    ColorScheme colors,
+    MaterialLocalizations locale,
+    int day,
+    int total,
+  ) {
+    if (day < 1 || day > total) return const SizedBox(height: 48);
+    final date = DateTime.utc(selected.year, selected.month, day);
+    final active = day == selected.day;
+    final hasEvent = eventDays.contains(day);
+    final foreground = active ? colors.onPrimary : colors.onSurface;
+
+    return Semantics(
+      button: true,
+      selected: active,
+      label:
+          '${locale.formatFullDate(date)}${hasEvent ? ', ada kegiatan' : ''}',
+      onTap: () => onSelected(date),
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => onSelected(date),
+        child: Container(
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: active ? colors.primary : null,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('$day', style: TextStyle(color: foreground)),
+              const SizedBox(height: 2),
+              SizedBox(
+                height: 5,
+                width: 5,
+                child: hasEvent
+                    ? DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: active ? colors.onPrimary : colors.primary,
+                        ),
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

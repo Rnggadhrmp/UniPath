@@ -153,7 +153,7 @@ class _BuildingContent extends StatelessWidget {
               ),
               if (building.isSimulation || graph.isSimulation) ...[
                 const SizedBox(height: AppSpacing.x3),
-                const SimulationBadge(),
+                const NavigationVerificationBadge(),
               ],
               const SizedBox(height: AppSpacing.x4),
               Wrap(
@@ -260,11 +260,13 @@ class _BuildingContent extends StatelessWidget {
                   if (index < destinations.length - 1)
                     const Divider(height: 1, color: AppColors.border),
                 ],
-              const SizedBox(height: AppSpacing.x5),
-              const Text(
-                'Rute adalah estimasi berbasis data simulasi dan belum diverifikasi di lapangan.',
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
+              if (building.isSimulation || graph.isSimulation) ...[
+                const SizedBox(height: AppSpacing.x5),
+                const Text(
+                  'Rute adalah estimasi dari data navigasi dan belum diverifikasi di lapangan.',
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
+              ],
             ],
           ),
         ),

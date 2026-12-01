@@ -204,6 +204,9 @@ class _FakeScannerPreviewState extends State<_FakeScannerPreview> {
 
 class _FakeBinaryApi implements BinaryApi {
   @override
-  Future<BinaryApiResponse> getBytes({required String path}) async =>
+  Future<BinaryApiResponse> getBytes({
+    required String path,
+    String? bearerToken,
+  }) async =>
       BinaryApiResponse(bytes: Uint8List(0), contentType: 'image/svg+xml');
 }

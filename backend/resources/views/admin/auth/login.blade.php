@@ -16,7 +16,7 @@
             <p class="mt-2 text-sm leading-6 text-slate-600">Masuk dengan akun administrator UniPath.</p>
 
             <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-5 text-amber-900" role="note">
-                Data yang ditampilkan pada lingkungan ini merupakan simulasi, bukan inventaris resmi kampus.
+                Informasi lokasi hanya digunakan setelah data gedung dan pemetaannya diverifikasi.
             </div>
 
             @if ($errors->any())

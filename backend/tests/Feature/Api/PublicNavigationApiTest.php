@@ -64,7 +64,7 @@ class PublicNavigationApiTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.building_id', (string) $building->getKey())
             ->assertJsonPath('data.graph_version', 7)
-            ->assertJsonPath('data.is_simulation', true)
+            ->assertJsonPath('data.is_simulation', false)
             ->assertJsonPath('data.floors.0.floorplan_url', '/api/v1/buildings/'.$building->getKey().'/floors/'.$floors[0]->getKey().'/floorplan')
             ->assertJsonPath('data.nodes.0.id', (string) $nodes[0]->getKey())
             ->assertJsonPath('data.nodes.0.x', 0.1)
@@ -107,7 +107,7 @@ class PublicNavigationApiTest extends TestCase
     public function test_location_search_validates_query_and_only_returns_published_destinations(): void
     {
         $draft = $this->building(status: 'draft', code: 'SIM-BLD-DRAFT', name: 'Draft Hall');
-        $published = $this->building(status: 'published', code: 'SIM-BLD-PUB', name: 'Published Hall');
+        $published = $this->building(status: 'published', code: 'TEST-BLD-PUB', name: 'Gedung terverifikasi');
         [$floor] = $this->floors($published);
         $room = $this->room($floor, 'SIM-R-01', 'Published Laboratory');
         $node = $this->node($floor, $room, 'SIM-N-01', 0.25, 0.25);
@@ -126,6 +126,21 @@ class PublicNavigationApiTest extends TestCase
             ->assertJsonPath('data.0.name', 'Published Laboratory')
             ->assertJsonPath('data.0.destination_node_id', (string) $node->getKey())
             ->assertJsonMissing(['name' => 'Draft Laboratory']);
+    }
+
+    public function test_legacy_simulation_buildings_are_not_published_to_public_navigation(): void
+    {
+        $legacy = $this->building(status: 'published', code: 'SIM-BLD-A');
+
+        $this->getJson('/api/v1/buildings')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0)
+            ->assertJsonMissing(['code' => $legacy->code]);
+
+        $this->getJson('/api/v1/buildings/'.$legacy->getKey())->assertNotFound();
+        $this->getJson('/api/v1/buildings/'.$legacy->getKey().'/graph')
+            ->assertNotFound()
+            ->assertJsonPath('code', 'GRAPH_NOT_PUBLISHED');
     }
 
     public function test_qr_resolves_only_active_published_checkpoint_without_disclosing_hash_or_token(): void
@@ -270,12 +285,12 @@ class PublicNavigationApiTest extends TestCase
         return [$building, $floors, $nodes, $edges, $rooms];
     }
 
-    private function building(string $status, string $code = 'SIM-BLD-A', string $name = 'Gedung Simulasi A'): Building
+    private function building(string $status, string $code = 'TEST-BLD', string $name = 'Gedung uji'): Building
     {
         static $sequence = 0;
         $sequence++;
 
-        return Building::query()->create([
+        $building = Building::query()->create([
             'code' => $code.'-'.$sequence,
             'name' => $name.' '.$sequence,
             'description' => 'Data fixture simulasi untuk pengujian.',
@@ -285,6 +300,12 @@ class PublicNavigationApiTest extends TestCase
             'published_at' => $status === 'published' ? now() : null,
             'graph_version' => 1,
         ]);
+
+        if ($status === 'published' && ! str_starts_with($building->code, Building::LEGACY_NAVIGATION_PREFIX)) {
+            $building->forceFill(['coordinates_verified_at' => now()])->save();
+        }
+
+        return $building;
     }
 
     private function floors(Building $building, int $count = 1): array

@@ -1,0 +1,39 @@
+<nav aria-label="Navigasi admin" class="admin-nav">
+    <a href="{{ route('admin.dashboard') }}" @if (request()->routeIs('admin.dashboard')) aria-current="page" @endif>
+        @include('admin.partials.icon', ['name' => 'overview'])
+        <span>Ringkasan</span>
+    </a>
+    <div class="admin-nav-group" role="group" aria-label="Navigasi kampus">
+        <p class="admin-nav-label" aria-hidden="true">Navigasi kampus</p>
+        <ul>
+            @foreach ([['admin.buildings.index', 'Gedung', 'building'], ['admin.rooms.index', 'Ruangan', 'room'], ['admin.qr-checkpoints.index', 'Checkpoint QR', 'qr']] as [$routeName, $label, $icon])
+                @php($active = request()->routeIs($routeName) || ($routeName === 'admin.buildings.index' && request()->routeIs('admin.buildings.*')))
+                <li>
+                    <a href="{{ route($routeName) }}" @if ($active) aria-current="{{ request()->routeIs($routeName) ? 'page' : 'location' }}" @endif>
+                        @include('admin.partials.icon', ['name' => $icon])
+                        <span>{{ $label }}</span>
+                    </a>
+                </li>
+            @endforeach
+        </ul>
+    </div>
+    <div class="admin-nav-group" role="group" aria-label="Layanan kampus">
+        <p class="admin-nav-label" aria-hidden="true">Layanan kampus</p>
+        <a href="{{ route('admin.schedules.index') }}" @if(request()->routeIs('admin.schedules.*')) aria-current="location" @endif>
+            @include('admin.partials.icon', ['name' => 'calendar'])
+            <span>Jadwal Ruangan</span>
+        </a>
+        <a href="{{ route('admin.reservations.index') }}" @if(request()->routeIs('admin.reservations.*')) aria-current="location" @endif>
+            @include('admin.partials.icon', ['name' => 'calendar'])
+            <span>Reservasi Ruangan</span>
+        </a>
+        <a href="{{ route('admin.events.index') }}" @if (request()->routeIs('admin.events.*')) aria-current="{{ request()->routeIs('admin.events.index') ? 'page' : 'location' }}" @endif>
+            @include('admin.partials.icon', ['name' => 'calendar'])
+            <span>Kegiatan Kampus</span>
+        </a>
+        <a href="{{ route('admin.reports.index') }}" @if (request()->routeIs('admin.reports.*')) aria-current="{{ request()->routeIs('admin.reports.index') ? 'page' : 'location' }}" @endif>
+            @include('admin.partials.icon', ['name' => 'overview'])
+            <span>Pelaporan Kampus</span>
+        </a>
+    </div>
+</nav>

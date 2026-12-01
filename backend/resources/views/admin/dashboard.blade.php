@@ -1,39 +1,150 @@
 @extends('layouts.admin-auth')
 
-@section('title', 'Beranda Admin')
+@section('title', 'Ringkasan kampus')
 
 @section('content')
-<main class="mx-auto min-h-screen max-w-5xl px-4 py-6 sm:px-6 lg:py-10">
-    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <a href="{{ route('admin.dashboard') }}" class="inline-flex min-h-12 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600">
-            <span class="grid size-11 place-items-center rounded-2xl bg-indigo-600 text-xl font-bold text-white" aria-hidden="true">U</span>
-            <span><span class="block text-lg font-semibold tracking-tight">UniPath</span><span class="block text-xs text-slate-500">Ruang Admin</span></span>
-        </a>
-        <form method="POST" action="{{ route('admin.logout') }}">
-            @csrf
-            <button type="submit" class="min-h-12 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">Keluar</button>
-        </form>
-    </header>
+@include('admin.partials.shell-start')
 
-    <section class="py-10" aria-labelledby="admin-heading">
-        <p class="text-sm font-semibold text-indigo-700">Halo, {{ auth('web')->user()->name }}</p>
-        <h1 id="admin-heading" class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Fondasi Admin UniPath</h1>
-        <p class="mt-3 max-w-2xl text-base leading-7 text-slate-600">Sesi administrator aktif. Area ini menjadi titik awal pengelolaan web UniPath.</p>
-
-        <div class="mt-8 max-w-2xl rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:p-6" role="note">
-            <div class="flex items-start gap-3">
-                <span class="mt-0.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold tracking-wide text-amber-900">SIMULASI</span>
+<header class="admin-heading admin-welcome">
+    <div>
+        <h1>Ringkasan kampus</h1>
+        <p>Inventaris fasilitas, publikasi gedung, dan kesiapan navigasi.</p>
+    </div>
+    @unless ($unavailable ?? false)
+        @php
+            $metrics = [
+                ['Lantai aktif', $counts['Lantai aktif'], 'floor', null, null],
+                ['Ruang aktif', $counts['Ruang aktif'], 'room', 'admin.rooms.index', 'Daftar ruangan'],
+                ['Checkpoint QR aktif', $counts['Checkpoint QR aktif'], 'qr', 'admin.qr-checkpoints.index', 'Daftar checkpoint'],
+            ];
+            $graph = [
+                'Node aktif' => $counts['Node aktif'],
+                'Jalur aktif' => $counts['Edge aktif'],
+                'Checkpoint QR aktif' => $counts['Checkpoint QR aktif'],
+            ];
+            $graphScale = max(1, max($graph));
+            $roomScale = max(1, (int) $floorsByRoomCount->max('active_rooms_count'));
+        @endphp
+        <div class="admin-summary">
+            <dl class="admin-primary-metric">
                 <div>
-                    <h2 class="font-semibold text-amber-950">Data contoh untuk demonstrasi</h2>
-                    <p class="mt-1 text-sm leading-6 text-amber-900">Informasi UniPath yang tersedia saat ini adalah data simulasi dan bukan inventaris resmi Universitas Negeri Padang.</p>
+                    <dt>Total gedung</dt>
+                    <dd class="admin-kpi-value">{{ number_format($statuses->sum(), 0, ',', '.') }}</dd>
+                    <dd><a href="{{ route('admin.buildings.index') }}">Daftar gedung @include('admin.partials.icon', ['name' => 'arrow'])</a></dd>
                 </div>
-            </div>
+            </dl>
+            <dl class="admin-summary-ledger" aria-label="Data navigasi aktif">
+                @foreach ($metrics as [$label, $value, $icon, $routeName, $linkLabel])
+                    <div>
+                        <dt>@include('admin.partials.icon', ['name' => $icon]) <span>{{ $label }}</span></dt>
+                        <dd class="admin-kpi-value">{{ number_format($value, 0, ',', '.') }}</dd>
+                        @if ($routeName)
+                            <dd><a class="admin-link" href="{{ route($routeName) }}">{{ $linkLabel }}</a></dd>
+                        @endif
+                    </div>
+                @endforeach
+            </dl>
         </div>
+    @endunless
+</header>
 
-        <div class="mt-8 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-            <h2 class="text-lg font-semibold">Dashboard sedang disiapkan</h2>
-            <p class="mt-2 text-sm leading-6 text-slate-600">Fondasi autentikasi web telah tersedia. Halaman ini belum menampilkan statistik atau menyediakan perubahan data.</p>
+@if ($unavailable ?? false)
+    <div role="alert" class="admin-message mt-5">
+        <p class="font-semibold">Data ringkasan sementara tidak tersedia.</p>
+        <a href="{{ route('admin.dashboard') }}" class="admin-action mt-3">Coba lagi</a>
+    </div>
+@else
+
+    <section class="admin-dashboard" aria-labelledby="campus-navigation-title">
+        <h2 id="campus-navigation-title" class="admin-module-title">Inventaris dan navigasi</h2>
+        <div class="admin-dashboard-columns">
+            <div class="admin-dashboard-stack">
+                <x-admin.panel title="Inventaris gedung" heading-id="buildings-title" :subsection="true">
+                    <x-slot:trailing>
+                        <a href="{{ route('admin.buildings.index') }}" class="admin-link inline-flex min-h-11 items-center gap-1 text-sm">Lihat semua <span class="sr-only">gedung</span>@include('admin.partials.icon', ['name' => 'arrow'])</a>
+                    </x-slot:trailing>
+                    <ul class="admin-building-list">
+                        @forelse ($buildings as $building)
+                            <li>
+                                <span class="admin-data-icon">@include('admin.partials.icon', ['name' => 'building'])</span>
+                                <div class="min-w-0">
+                                    <a href="{{ route('admin.buildings.show', $building) }}" class="admin-link">{{ $building->name }}</a>
+                                    <p class="admin-table-caption mt-1">{{ $building->code }} · Versi graf {{ $building->graph_version }}</p>
+                                    <p class="admin-table-caption mt-1">Koordinat: {{ $building->hasValidCoordinates() ? ($building->hasVerifiedCoordinates() ? 'terverifikasi' : 'menunggu verifikasi') : 'belum diisi' }}</p>
+                                </div>
+                                <div class="admin-building-status">
+                                    @include('admin.partials.badge', ['label' => $building->status === 'published' ? 'Terbit' : 'Draf', 'tone' => $building->status === 'published' ? 'positive' : null])
+                                </div>
+                            </li>
+                        @empty
+                            <li class="admin-dashboard-empty">Belum ada gedung yang tercatat.</li>
+                        @endforelse
+                    </ul>
+                    @if ($statuses->sum() > $buildings->count())
+                        <p class="admin-table-caption mt-3">Menampilkan {{ $buildings->count() }} dari {{ $statuses->sum() }} gedung.</p>
+                    @endif
+                </x-admin.panel>
+
+                <x-admin.panel title="Ruang aktif per lantai" heading-id="coverage-title" :subsection="true">
+                    <x-slot:meta>Hingga lima lantai aktif, diurutkan menurut jumlah ruang.</x-slot:meta>
+                    @if ($floorsByRoomCount->isNotEmpty())
+                        <div class="admin-graph-scale">
+                            <span>Skala ruang aktif</span><span>0–{{ number_format($roomScale, 0, ',', '.') }}</span>
+                        </div>
+                    @endif
+                    <ul class="admin-coverage-list">
+                        @forelse ($floorsByRoomCount as $floor)
+                            @php($roomCount = (int) $floor->active_rooms_count)
+                            <li>
+                                <span class="admin-data-icon">@include('admin.partials.icon', ['name' => 'floor'])</span>
+                                <div class="min-w-0">
+                                    <a class="admin-link text-sm" href="{{ route('admin.buildings.floors.show', ['building' => $floor->building_id, 'floor' => $floor->id]) }}">{{ $floor->building->code }} · {{ $floor->label ?: 'Lantai '.$floor->floor_number }}</a>
+                                    <div class="admin-coverage-track" aria-hidden="true">
+                                        <span style="width: {{ 100 * $roomCount / $roomScale }}%"></span>
+                                    </div>
+                                </div>
+                                <strong class="tabular-nums">{{ $roomCount }} <span class="sr-only">ruang aktif</span></strong>
+                            </li>
+                        @empty
+                            <li class="admin-dashboard-empty">Belum ada lantai aktif yang tercatat.</li>
+                        @endforelse
+                    </ul>
+                </x-admin.panel>
+            </div>
+            <aside class="admin-insights" aria-label="Analitik navigasi kampus">
+                <x-admin.panel class="admin-graph-panel" title="Komposisi graf navigasi" heading-id="graph-title" :subsection="true">
+                    <x-slot:meta>Bandingkan jumlah komponen aktif pada skala yang sama.</x-slot:meta>
+                    @if (array_sum($graph) > 0)
+                    <div class="admin-graph-scale" aria-hidden="true">
+                        <span>Skala</span><span>0–{{ number_format($graphScale, 0, ',', '.') }}</span>
+                    </div>
+                    <ul class="admin-graph">
+                        @foreach ($graph as $label => $count)
+                            <li class="admin-graph-column">
+                                <span class="admin-graph-label">{{ $label }}</span>
+                                <strong class="admin-graph-count">{{ number_format($count, 0, ',', '.') }}</strong>
+                                <div class="admin-graph-track" aria-hidden="true">
+                                    <span style="height: {{ 100 * $count / $graphScale }}%"></span>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                    @else
+                        <p class="admin-table-caption mt-3">Belum ada komponen graf aktif yang tercatat.</p>
+                    @endif
+                </x-admin.panel>
+                <x-admin.panel class="admin-publication" title="Publikasi gedung" heading-id="publication-title" :subsection="true">
+                    <dl class="admin-publication-counts" aria-label="{{ $statuses->get('published', 0) }} terbit · {{ $statuses->get('draft', 0) }} draf">
+                        <div><dt>Terbit</dt><dd>{{ $statuses->get('published', 0) }}</dd></div>
+                        <div><dt>Draf</dt><dd>{{ $statuses->get('draft', 0) }}</dd></div>
+                    </dl>
+                    <p class="admin-table-caption">Status QR menunjukkan konfigurasi checkpoint. Pemindaian fisik belum diverifikasi.</p>
+                    <a href="{{ route('admin.qr-checkpoints.index') }}" class="admin-link inline-flex min-h-11 items-center gap-1 text-sm">Buka checkpoint QR @include('admin.partials.icon', ['name' => 'arrow'])</a>
+                </x-admin.panel>
+            </aside>
         </div>
     </section>
-</main>
+@endif
+
+@include('admin.partials.shell-end')
 @endsection

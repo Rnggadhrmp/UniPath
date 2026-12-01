@@ -8,15 +8,17 @@ use App\Http\Requests\Api\BuildingIndexRequest;
 use App\Http\Requests\Api\LocationSearchRequest;
 use App\Models\Building;
 use App\Models\Floor;
-use App\Models\NavigationEdge;
 use App\Models\NavigationNode;
 use App\Models\QrCheckpoint;
 use App\Models\Room;
+use App\Services\FloorPlanStorage;
+use App\Services\NavigationReadiness;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -119,78 +121,104 @@ class NavigationController extends Controller
         ]);
     }
 
-    public function floorplan(string $buildingId, string $floorId): Response|JsonResponse
+    public function floorplan(string $buildingId, string $floorId, NavigationReadiness $readiness, FloorPlanStorage $plans): Response|JsonResponse
     {
-        $floor = Floor::query()
-            ->join('buildings as current_building', 'current_building.id', '=', 'floors.building_id')
-            ->where('floors.id', $floorId)
-            ->where('is_active', true)
-            ->where('floors.building_id', $buildingId)
-            ->where('current_building.status', 'published')
-            ->select('floors.*')
-            ->first();
+        $floor = DB::transaction(function () use ($buildingId, $floorId, $readiness): ?Floor {
+            $building = $this->publishedBuildings()->find($buildingId);
+            if (! $building) {
+                return null;
+            }
 
-        if (! $floor || ! $this->hasSupportedFloorplan($floor->floorplan_path)) {
+            $graph = $readiness->inspect($building);
+
+            return $graph['publication_issues'] === [] ? $graph['floors']->find($floorId) : null;
+        });
+
+        if (! $floor) {
             return $this->notFound('FLOORPLAN_NOT_FOUND', 'Denah tidak ditemukan.');
         }
 
-        $disk = Storage::disk('local');
         $path = $floor->floorplan_path;
-        $mimeType = $disk->mimeType($path) ?: '';
-
-        return response($disk->get($path), 200, [
-            'Content-Type' => $mimeType,
+        $headers = [
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; sandbox",
             'Cache-Control' => 'no-store',
-        ]);
+        ];
+
+        if ($plans->isAdminPrivatePath($path)) {
+            $image = $plans->rasterMetadata($path);
+
+            return $image ? response()->file($image['file'], $headers + ['Content-Type' => $image['mime']])
+                : $this->notFound('FLOORPLAN_NOT_FOUND', 'Denah tidak ditemukan.');
+        }
+
+        $disk = Storage::disk('local');
+
+        return response($disk->get($path), 200, $headers + ['Content-Type' => $disk->mimeType($path) ?: '']);
     }
 
-    public function searchLocations(LocationSearchRequest $request): JsonResponse
+    public function searchLocations(LocationSearchRequest $request, NavigationReadiness $readiness): JsonResponse
     {
         $filters = $request->validated();
         $term = trim($filters['q']);
         $limit = (int) ($filters['limit'] ?? 10);
-        $pattern = "%{$term}%";
+        $pattern = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+        $type = $filters['type'] ?? null;
 
-        $buildings = $this->publishedBuildings()
-            ->where(fn (Builder $query) => $query->where('name', 'like', $pattern)->orWhere('code', 'like', $pattern))
+        $buildings = $type === 'room' ? collect() : $this->publishedBuildings()
+            ->whereRaw("(name LIKE ? ESCAPE '!' OR code LIKE ? ESCAPE '!')", [$pattern, $pattern])
             ->orderBy('name')
+            ->orderBy('id')
             ->limit($limit)
             ->get()
             ->map(fn (Building $building): array => [
                 'type' => 'building',
                 'id' => (string) $building->getKey(),
                 'name' => $building->name,
+                'code' => $building->code,
                 'building_id' => (string) $building->getKey(),
             ]);
 
-        $rooms = Room::query()
+        $graphs = [];
+        $rooms = $type === 'building' ? collect() : Room::query()
             ->where('is_active', true)
-            ->where(fn (Builder $query) => $query->where('name', 'like', $pattern)->orWhere('code', 'like', $pattern))
+            ->whereRaw("(name LIKE ? ESCAPE '!' OR code LIKE ? ESCAPE '!')", [$pattern, $pattern])
             ->whereHas('floor', fn (Builder $floor) => $floor->where('is_active', true)
-                ->whereHas('building', fn (Builder $building) => $building->where('status', 'published')))
+                ->whereHas('building', fn (Builder $building) => $building->publicNavigationReady()))
             ->whereHas('navigationNodes', fn (Builder $node) => $node
                 ->where('is_active', true)
                 ->whereColumn('navigation_nodes.floor_id', 'rooms.floor_id'))
-            ->with([
-                'floor.building',
-                'navigationNodes' => fn ($query) => $query->where('is_active', true)->orderBy('id'),
-            ])
-            ->orderBy('name')
-            ->limit($limit)
-            ->get()
-            ->map(fn (Room $room): array => [
-                'type' => 'room',
-                'id' => (string) $room->getKey(),
-                'code' => $room->code,
-                'name' => $room->name,
-                'building_id' => (string) $room->floor->building_id,
-                'floor_id' => (string) $room->floor_id,
-                'destination_node_id' => (string) $room->navigationNodes
-                    ->first(fn (NavigationNode $node): bool => (int) $node->floor_id === (int) $room->floor_id)
-                    ->getKey(),
-            ]);
+            ->with(['floor.building', 'navigationNodes' => fn ($query) => $query->where('is_active', true)->orderBy('id')])
+            ->orderBy('name')->orderBy('id')
+            ->lazy(100)
+            ->map(function (Room $room) use ($readiness, &$graphs): ?array {
+                $building = $room->floor?->building;
+                if (! $building?->isPubliclyNavigable()) {
+                    return null;
+                }
+                if (! array_key_exists($building->id, $graphs)) {
+                    $graph = $readiness->inspect($building);
+                    $graphs[$building->id] = $graph['publication_issues'] === []
+                        ? $graph['coverage']['reachable_node_ids'] : [];
+                }
+                $eligible = $graphs[$building->id];
+                $node = $room->navigationNodes->first(fn (NavigationNode $node): bool => isset($eligible[$node->id]));
+                if (! $node) {
+                    return null;
+                }
+
+                return [
+                    'type' => 'room',
+                    'id' => (string) $room->getKey(),
+                    'code' => $room->code,
+                    'name' => $room->name,
+                    'building_id' => (string) $building->id,
+                    'building_name' => $building->name,
+                    'floor_id' => (string) $room->floor_id,
+                    'floor_label' => $room->floor->label,
+                    'destination_node_id' => (string) $node->getKey(),
+                ];
+            })->filter()->take($limit)->collect();
 
         $results = $buildings->concat($rooms)
             ->sortBy(fn (array $item): string => mb_strtolower($item['name']))
@@ -230,7 +258,7 @@ class NavigationController extends Controller
         $room = $node?->room;
 
         if (! $checkpoint || ! $node?->is_active || ! $floor?->is_active ||
-            ! $building || $building->status !== 'published' ||
+            ! $building || ! $building->isPubliclyNavigable() ||
             ($node->room_id !== null && (! $room || ! $room->is_active || (int) $room->floor_id !== (int) $floor->getKey()))) {
             return $this->notFound('QR_NOT_FOUND', 'Checkpoint tidak ditemukan.');
         }
@@ -252,71 +280,11 @@ class NavigationController extends Controller
 
     private function publishedGraph(Building $building): array
     {
-        $floors = Floor::query()
-            ->where('building_id', $building->getKey())
-            ->where('is_active', true)
-            ->orderBy('floor_number')
-            ->get();
+        ['floors' => $floors, 'nodes' => $nodes, 'edges' => $edges, 'publication_issues' => $issues, 'coverage' => $coverage]
+            = app(NavigationReadiness::class)->inspect($building);
 
-        if ($floors->isEmpty()) {
-            throw new NavigationGraphUnavailable('no_active_floors');
-        }
-
-        foreach ($floors as $floor) {
-            if ((float) $floor->width_m <= 0 || (float) $floor->height_m <= 0 ||
-                ! $this->hasSupportedFloorplan($floor->floorplan_path)) {
-                throw new NavigationGraphUnavailable('floor_metadata_incomplete');
-            }
-        }
-
-        $nodes = NavigationNode::query()
-            ->where('is_active', true)
-            ->whereIn('floor_id', $floors->modelKeys())
-            ->with(['floor', 'room'])
-            ->orderBy('floor_id')
-            ->orderBy('id')
-            ->get();
-
-        $nodes = $nodes->filter(function (NavigationNode $node) use ($floors): bool {
-            $floor = $floors->firstWhere('id', $node->floor_id);
-            if (! $floor || (float) $node->x_normalized < 0 || (float) $node->x_normalized > 1 ||
-                (float) $node->y_normalized < 0 || (float) $node->y_normalized > 1) {
-                throw new NavigationGraphUnavailable('node_reference_or_coordinates_invalid');
-            }
-
-            if ($node->room_id !== null && (! $node->room || ! $node->room->is_active || (int) $node->room->floor_id !== (int) $floor->getKey())) {
-                throw new NavigationGraphUnavailable('node_room_reference_invalid');
-            }
-
-            return true;
-        })->values();
-
-        if ($nodes->isEmpty()) {
-            throw new NavigationGraphUnavailable('no_active_nodes');
-        }
-
-        $nodeIds = $nodes->modelKeys();
-        $edges = NavigationEdge::query()
-            ->where('is_active', true)
-            ->where(function (Builder $query) use ($nodeIds): void {
-                $query->whereIn('source_node_id', $nodeIds)->orWhereIn('target_node_id', $nodeIds);
-            })
-            ->with(['sourceNode.floor', 'targetNode.floor'])
-            ->orderBy('id')
-            ->get();
-
-        foreach ($edges as $edge) {
-            if (! $edge->sourceNode?->is_active || ! $edge->targetNode?->is_active ||
-                ! in_array((int) $edge->source_node_id, array_map('intval', $nodeIds), true) ||
-                ! in_array((int) $edge->target_node_id, array_map('intval', $nodeIds), true) ||
-                (float) $edge->distance_meters <= 0) {
-                throw new NavigationGraphUnavailable('active_edge_reference_invalid');
-            }
-
-            $crossFloor = (int) $edge->sourceNode->floor_id !== (int) $edge->targetNode->floor_id;
-            if ($crossFloor && ! in_array($edge->connection_type, ['stairs', 'lift'], true)) {
-                throw new NavigationGraphUnavailable('cross_floor_connection_invalid');
-            }
+        if ($issues !== []) {
+            throw new NavigationGraphUnavailable(array_key_first($issues));
         }
 
         return [
@@ -343,7 +311,7 @@ class NavigationController extends Controller
                 'bidirectional' => (bool) $edge->is_bidirectional,
                 'active' => true,
             ])->values(),
-            'destinations' => $nodes->filter(fn (NavigationNode $node): bool => $node->room_id !== null)
+            'destinations' => $nodes->filter(fn (NavigationNode $node): bool => isset($coverage['reachable_node_ids'][$node->id]))
                 ->map(fn (NavigationNode $node): array => [
                     'room_id' => (string) $node->room_id,
                     'node_id' => (string) $node->getKey(),
@@ -356,11 +324,15 @@ class NavigationController extends Controller
 
     private function publishedBuildings(): Builder
     {
-        return Building::query()->where('status', 'published');
+        return Building::query()->publicNavigationReady();
     }
 
     private function buildingSummary(Building $building): array
     {
+        if (! $building->isPubliclyNavigable()) {
+            throw new LogicException('Building summary requires verified public coordinates.');
+        }
+
         return [
             'id' => (string) $building->getKey(),
             'code' => $building->code,
@@ -387,34 +359,6 @@ class NavigationController extends Controller
     private function isSimulation(Building $building): bool
     {
         return str_starts_with($building->code, 'SIM-');
-    }
-
-    private function isSafeStoragePath(?string $path): bool
-    {
-        if (! is_string($path) || trim($path) === '' || str_contains($path, "\0")) {
-            return false;
-        }
-
-        $normalized = str_replace('\\', '/', $path);
-        if (str_starts_with($normalized, '/') || preg_match('/^[A-Za-z]:/', $normalized)) {
-            return false;
-        }
-
-        return ! in_array('..', explode('/', $normalized), true);
-    }
-
-    private function hasSupportedFloorplan(?string $path): bool
-    {
-        if (! $this->isSafeStoragePath($path)) {
-            return false;
-        }
-
-        $disk = Storage::disk('local');
-        if (! $disk->exists($path)) {
-            return false;
-        }
-
-        return in_array($disk->mimeType($path), ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'], true);
     }
 
     private function notFound(string $code, string $message): JsonResponse

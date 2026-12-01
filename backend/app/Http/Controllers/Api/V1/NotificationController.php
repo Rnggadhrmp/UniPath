@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+final class NotificationController
+{
+    private function own(Request $request): Builder
+    {
+        return DB::table('in_app_notifications')->where('user_id', $request->user()->id);
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $items = $this->own($request)->orderByDesc('id')->cursorPaginate(20, [
+            'id', 'resource_type', 'resource_id', 'status', 'title', 'message', 'created_at', 'read_at',
+        ]);
+
+        return response()->json(['success' => true, 'data' => $items->items(),
+            'meta' => ['next_cursor' => $items->nextCursor()?->encode()]]);
+    }
+
+    public function unread(Request $request): JsonResponse
+    {
+        return response()->json(['success' => true, 'data' => ['unread_count' => $this->own($request)->whereNull('read_at')->count()]]);
+    }
+
+    public function read(Request $request, string $id): JsonResponse
+    {
+        $item = $this->own($request)->where('id', $id);
+        abort_unless($item->exists(), 404, 'Notifikasi tidak ditemukan.');
+        $item->whereNull('read_at')->update(['read_at' => now('UTC')]);
+
+        return response()->json(['success' => true, 'message' => 'Notifikasi ditandai sudah dibaca.']);
+    }
+
+    public function readAll(Request $request): JsonResponse
+    {
+        $this->own($request)->whereNull('read_at')->update(['read_at' => now('UTC')]);
+
+        return response()->json(['success' => true, 'message' => 'Semua notifikasi ditandai sudah dibaca.']);
+    }
+}

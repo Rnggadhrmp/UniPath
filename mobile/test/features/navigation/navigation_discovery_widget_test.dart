@@ -108,13 +108,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Gedung Demo'), findsOneWidget);
-    expect(find.textContaining('SIMULASI'), findsOneWidget);
-    await tester.tap(find.text('Gedung Demo'));
+    expect(find.text('Gedung FTK'), findsOneWidget);
+    expect(find.text('BELUM DIVERIFIKASI · BLD-A'), findsOneWidget);
+    await tester.tap(find.text('Gedung FTK'));
     await tester.pumpAndSettle();
 
     expect(find.byType(BuildingNavigationScreen), findsOneWidget);
-    expect(find.textContaining('SIMULASI'), findsOneWidget);
+    expect(find.text('BELUM DIVERIFIKASI · BUKAN DENAH RESMI'), findsOneWidget);
     expect(find.text('Pilih ruangan tujuan'), findsOneWidget);
     expect(find.text('Ruang 101'), findsOneWidget);
     expect(find.text('FTK-001'), findsOneWidget);
@@ -126,7 +126,7 @@ void main() {
 const _building = NavigationBuilding(
   id: '1',
   code: 'BLD-A',
-  name: 'Gedung Demo',
+  name: 'Gedung FTK',
   latitude: -0.1,
   longitude: 100.1,
   graphVersion: 2,

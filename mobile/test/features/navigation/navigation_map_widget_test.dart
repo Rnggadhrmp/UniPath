@@ -21,7 +21,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(InteractiveViewer), findsOneWidget);
-      expect(find.text('SIMULASI · LANTAI 1'), findsOneWidget);
+      expect(find.text('BELUM DIVERIFIKASI'), findsOneWidget);
       expect(find.byTooltip('Perbesar denah'), findsOneWidget);
       expect(find.byTooltip('Sesuaikan denah ke layar'), findsOneWidget);
       expect(tester.takeException(), isNull);

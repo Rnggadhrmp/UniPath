@@ -9,6 +9,12 @@ import 'package:unipath/features/auth/data/auth_repository.dart';
 import 'package:unipath/features/auth/domain/auth_user.dart';
 import 'package:unipath/features/auth/presentation/auth_gate.dart';
 import 'package:unipath/features/auth/presentation/login_screen.dart';
+import 'package:unipath/features/auth/presentation/profile_activity.dart';
+import 'package:unipath/features/events/application/event_providers.dart';
+import 'package:unipath/features/events/domain/event_models.dart';
+import 'package:unipath/features/notifications/notification_repository.dart';
+import 'package:unipath/features/reporting/domain/report_models.dart';
+import 'package:unipath/features/reservations/reservation_repository.dart';
 
 void main() {
   testWidgets('campus background is decorative and does not block controls', (
@@ -54,18 +60,21 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(_testApp(_FakeAuthRepository()));
+    final repository = _FakeAuthRepository();
+    await tester.pumpWidget(_testApp(repository));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'SIM-S-001');
     await tester.enterText(
       find.byType(TextFormField).at(1),
       'fake-test-password',
     );
+    await tester.ensureVisible(find.text('Masuk'));
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Rani Simulasi'), findsOneWidget);
-    expect(find.text('Jelajahi'), findsOneWidget);
+    expect(repository.lastLoginId, 'SIM-S-001');
+    expect(find.text('Halo, Rani Simulasi'), findsOneWidget);
+    expect(find.text('Jelajah'), findsOneWidget);
     expect(find.byType(UniPathBottomPill), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -79,7 +88,8 @@ void main() {
     await tester.tap(find.text('Jelajahi sebagai tamu'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('kamu ingin pergi'), findsOneWidget);
+    expect(find.text('Beranda'), findsOneWidget);
+    expect(find.text('Jelajah'), findsOneWidget);
     expect(find.byType(UniPathBottomPill), findsOneWidget);
     expect(find.text('Profil'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -98,12 +108,16 @@ void main() {
       find.byType(TextFormField).at(1),
       'fake-test-password',
     );
+    await tester.ensureVisible(find.text('Masuk'));
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Rani Simulasi'), findsOneWidget);
-    expect(find.text('MAHASISWA'), findsOneWidget);
     expect(repository.lastLoginId, 'SIM-S-001');
+    expect(find.text('Halo, Rani Simulasi'), findsOneWidget);
+    expect(find.text('Jelajah'), findsOneWidget);
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    expect(find.text('MAHASISWA'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Keluar dari akun'));
     await tester.pumpAndSettle();
@@ -181,7 +195,24 @@ void main() {
 }
 
 Widget _testApp(_FakeAuthRepository repository) => ProviderScope(
-  overrides: [authRepositoryProvider.overrideWithValue(repository)],
+  overrides: [
+    authRepositoryProvider.overrideWithValue(repository),
+    campusEventsProvider.overrideWith(
+      (ref, filter) async => const CampusEventPage(
+        items: [],
+        currentPage: 1,
+        lastPage: 1,
+        publishedTotal: 0,
+      ),
+    ),
+    unreadNotificationsProvider.overrideWith((ref) async => 0),
+    profileReportsProvider.overrideWith(
+      (ref, account) async => <CampusReport>[],
+    ),
+    profileReservationsProvider.overrideWith(
+      (ref, account) async => <Reservation>[],
+    ),
+  ],
   child: const MaterialApp(home: AuthGate()),
 );
 

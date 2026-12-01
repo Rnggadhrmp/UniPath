@@ -7,8 +7,9 @@ import '../config/api_config.dart';
 import 'api_exception.dart';
 import 'binary_api.dart';
 import 'json_api.dart';
+import 'multipart_api.dart';
 
-class ApiClient implements JsonApi, BinaryApi {
+class ApiClient implements JsonApi, BinaryApi, MultipartApi {
   ApiClient({
     required this.config,
     HttpClient? httpClient,
@@ -20,14 +21,23 @@ class ApiClient implements JsonApi, BinaryApi {
   final Duration timeout;
 
   @override
-  Future<BinaryApiResponse> getBytes({required String path}) async {
+  Future<BinaryApiResponse> getBytes({
+    required String path,
+    String? bearerToken,
+  }) async {
     try {
       final request = await _httpClient
           .getUrl(config.endpoint(path))
           .timeout(timeout);
       request.headers
-        ..set(HttpHeaders.acceptHeader, 'image/svg+xml')
+        ..set(HttpHeaders.acceptHeader, 'image/*')
         ..set(HttpHeaders.cacheControlHeader, 'no-cache');
+      if (bearerToken != null && bearerToken.isNotEmpty) {
+        request.headers.set(
+          HttpHeaders.authorizationHeader,
+          'Bearer $bearerToken',
+        );
+      }
       final response = await request.close().timeout(timeout);
       final body = BytesBuilder(copy: false);
       await for (final chunk in response.timeout(timeout)) {
@@ -52,6 +62,93 @@ class ApiClient implements JsonApi, BinaryApi {
         bytes: Uint8List.fromList(bytes),
         contentType: response.headers.contentType?.mimeType ?? '',
       );
+    } on ApiException {
+      rethrow;
+    } on SocketException {
+      throw const ApiException(failure: ApiFailure.connection);
+    } on TimeoutException {
+      throw const ApiException(failure: ApiFailure.connection);
+    } on HttpException {
+      throw const ApiException(failure: ApiFailure.connection);
+    } on HandshakeException {
+      throw const ApiException(failure: ApiFailure.connection);
+    } on FormatException {
+      throw const ApiException(failure: ApiFailure.unexpected);
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> sendMultipart(MultipartUpload upload) async {
+    final boundary = 'unipath-${DateTime.now().microsecondsSinceEpoch}';
+    final body = BytesBuilder(copy: false);
+    for (final entry in upload.fields.entries) {
+      body
+        ..add(utf8.encode('--$boundary\r\n'))
+        ..add(
+          utf8.encode(
+            'Content-Disposition: form-data; name="${entry.key}"\r\n\r\n',
+          ),
+        )
+        ..add(utf8.encode('${entry.value}\r\n'));
+    }
+    if (upload.bytes != null) {
+      final fileName = (upload.fileName ?? 'lampiran').replaceAll(
+        RegExp(r'[^A-Za-z0-9._-]'),
+        '_',
+      );
+      body
+        ..add(utf8.encode('--$boundary\r\n'))
+        ..add(
+          utf8.encode(
+            'Content-Disposition: form-data; name="photo"; filename="$fileName"\r\n',
+          ),
+        )
+        ..add(
+          utf8.encode(
+            'Content-Type: ${upload.contentType ?? 'application/octet-stream'}\r\n\r\n',
+          ),
+        )
+        ..add(upload.bytes!)
+        ..add(utf8.encode('\r\n'));
+    }
+    body.add(utf8.encode('--$boundary--\r\n'));
+    try {
+      final request = await _httpClient
+          .postUrl(config.endpoint(upload.path))
+          .timeout(timeout);
+      request.headers
+        ..set(HttpHeaders.acceptHeader, 'application/json')
+        ..set(HttpHeaders.authorizationHeader, 'Bearer ${upload.bearerToken}')
+        ..contentType = ContentType(
+          'multipart',
+          'form-data',
+          parameters: {'boundary': boundary},
+        );
+      request.add(body.takeBytes());
+      final response = await request.close().timeout(timeout);
+      final responseText = await utf8.decoder
+          .bind(response)
+          .join()
+          .timeout(timeout);
+      final responseData = _decode(responseText);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final errors = <String, String>{};
+        final rawErrors = responseData['errors'];
+        if (rawErrors is Map<String, dynamic>) {
+          for (final entry in rawErrors.entries) {
+            if (entry.value is List && (entry.value as List).isNotEmpty) {
+              errors[entry.key] = (entry.value as List).first.toString();
+            }
+          }
+        }
+        throw ApiException.fromStatus(
+          response.statusCode,
+          responseData['code']?.toString(),
+          message: responseData['message']?.toString(),
+          errors: errors,
+        );
+      }
+      return responseData;
     } on ApiException {
       rethrow;
     } on SocketException {
@@ -99,9 +196,20 @@ class ApiClient implements JsonApi, BinaryApi {
       final responseData = _decode(responseText);
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
+        final errors = <String, String>{};
+        final rawErrors = responseData['errors'];
+        if (rawErrors is Map<String, dynamic>) {
+          for (final entry in rawErrors.entries) {
+            if (entry.value is List && (entry.value as List).isNotEmpty) {
+              errors[entry.key] = (entry.value as List).first.toString();
+            }
+          }
+        }
         throw ApiException.fromStatus(
           response.statusCode,
           responseData['code']?.toString(),
+          message: responseData['message']?.toString(),
+          errors: errors,
         );
       }
 

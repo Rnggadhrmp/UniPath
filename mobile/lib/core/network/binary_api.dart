@@ -8,5 +8,8 @@ class BinaryApiResponse {
 }
 
 abstract interface class BinaryApi {
-  Future<BinaryApiResponse> getBytes({required String path});
+  Future<BinaryApiResponse> getBytes({
+    required String path,
+    String? bearerToken,
+  });
 }

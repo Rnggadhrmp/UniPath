@@ -1,12 +1,27 @@
 class ApiConfig {
   ApiConfig({required String baseUrl}) : baseUri = _normalize(baseUrl);
 
-  factory ApiConfig.fromEnvironment() => ApiConfig(
-    baseUrl: const String.fromEnvironment(
-      'API_BASE_URL',
-      defaultValue: 'http://127.0.0.1:8000/api/v1',
-    ),
-  );
+  factory ApiConfig.fromEnvironment() {
+    const configuredUrl = String.fromEnvironment('API_BASE_URL');
+    if (configuredUrl.isNotEmpty) {
+      if (const bool.fromEnvironment('dart.vm.product') &&
+          !configuredUrl.startsWith('https://')) {
+        throw StateError(
+          'Build release UniPath hanya boleh memakai API_BASE_URL HTTPS.',
+        );
+      }
+      return ApiConfig(baseUrl: configuredUrl);
+    }
+
+    if (const bool.fromEnvironment('dart.vm.product')) {
+      throw StateError(
+        'Build release UniPath wajib menetapkan API_BASE_URL HTTPS.',
+      );
+    }
+
+    // Emulator Android mengakses Apache Laragon di komputer host melalui 10.0.2.2.
+    return ApiConfig(baseUrl: 'http://10.0.2.2/UniPath/backend/public/api/v1');
+  }
 
   final Uri baseUri;
 

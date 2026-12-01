@@ -10,13 +10,26 @@ enum ApiFailure {
 }
 
 class ApiException implements Exception {
-  const ApiException({required this.failure, this.statusCode, this.code});
+  const ApiException({
+    required this.failure,
+    this.statusCode,
+    this.code,
+    this.message,
+    this.errors = const {},
+  });
 
   final ApiFailure failure;
   final int? statusCode;
   final String? code;
+  final String? message;
+  final Map<String, String> errors;
 
-  factory ApiException.fromStatus(int statusCode, String? code) {
+  factory ApiException.fromStatus(
+    int statusCode,
+    String? code, {
+    String? message,
+    Map<String, String> errors = const {},
+  }) {
     final failure = switch (statusCode) {
       401 when code == 'INVALID_CREDENTIALS' => ApiFailure.invalidCredentials,
       401 => ApiFailure.unauthenticated,
@@ -27,7 +40,13 @@ class ApiException implements Exception {
       _ => ApiFailure.unexpected,
     };
 
-    return ApiException(failure: failure, statusCode: statusCode, code: code);
+    return ApiException(
+      failure: failure,
+      statusCode: statusCode,
+      code: code,
+      message: message,
+      errors: errors,
+    );
   }
 
   @override

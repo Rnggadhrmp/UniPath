@@ -6,9 +6,15 @@
 @include('admin.partials.shell-start')
 
 <header class="admin-heading admin-welcome">
-    <div>
+    <div class="admin-welcome-top">
         <h1>Ringkasan kampus</h1>
-        <p>Inventaris fasilitas, publikasi gedung, dan kesiapan navigasi.</p>
+        <p>Periksa hal yang memerlukan tindak lanjut, lalu lanjutkan ke pengelolaan kampus.</p>
+        <nav class="admin-dashboard-shortcuts" aria-label="Akses cepat administrasi">
+            <a class="admin-action" href="{{ route('admin.reports.index') }}">Pelaporan</a>
+            <a class="admin-action" href="{{ route('admin.reservations.index') }}">Reservasi</a>
+            <a class="admin-action" href="{{ route('admin.events.index') }}">Kegiatan</a>
+            <a class="admin-action" href="{{ route('admin.buildings.index') }}">Gedung</a>
+        </nav>
     </div>
     @unless ($unavailable ?? false)
         @php
@@ -24,6 +30,7 @@
             ];
             $graphScale = max(1, max($graph));
             $roomScale = max(1, (int) $floorsByRoomCount->max('active_rooms_count'));
+            $otherBuildingStatuses = $statuses->except(['published', 'draft'])->sum();
         @endphp
         <div class="admin-summary">
             <dl class="admin-primary-metric">
@@ -55,6 +62,60 @@
     </div>
 @else
 
+    <section class="admin-section admin-follow-up-section" aria-labelledby="follow-up-title">
+        <header class="admin-section-heading">
+            <div>
+                <h2 id="follow-up-title">Perlu tindak lanjut</h2>
+                <p class="admin-table-caption">Jumlah dihitung dari status data yang tersimpan saat halaman dibuka.</p>
+            </div>
+        </header>
+        <ul class="admin-follow-ups">
+            <li class="admin-follow-up">
+                <div>
+                    <h3>Laporan menunggu verifikasi</h3>
+                    <p>Periksa laporan yang baru diajukan.</p>
+                </div>
+                <strong class="admin-follow-up-count">{{ number_format($reportFollowUp, 0, ',', '.') }}</strong>
+                <a class="admin-link" href="{{ route('admin.reports.index', ['status' => 'pending_verification']) }}">Buka laporan</a>
+            </li>
+            <li class="admin-follow-up">
+                <div>
+                    <h3>Reservasi diajukan</h3>
+                    <p>Permintaan yang belum masuk tahap tinjauan.</p>
+                </div>
+                <strong class="admin-follow-up-count">{{ number_format((int) $reservationFollowUp->get('pending', 0), 0, ',', '.') }}</strong>
+                <a class="admin-link" href="{{ route('admin.reservations.index', ['status' => 'pending']) }}">Buka pengajuan</a>
+            </li>
+            <li class="admin-follow-up">
+                <div>
+                    <h3>Reservasi ditinjau</h3>
+                    <p>Permintaan yang menunggu keputusan admin.</p>
+                </div>
+                <strong class="admin-follow-up-count">{{ number_format((int) $reservationFollowUp->get('reviewing', 0), 0, ',', '.') }}</strong>
+                <a class="admin-link" href="{{ route('admin.reservations.index', ['status' => 'reviewing']) }}">Buka tinjauan</a>
+            </li>
+        </ul>
+    </section>
+
+    <section class="admin-section admin-follow-up-section" aria-labelledby="event-publication-title">
+        <header class="admin-section-heading">
+            <div>
+                <h2 id="event-publication-title">Publikasi kegiatan</h2>
+                <p class="admin-table-caption">Jumlah kegiatan yang saat ini berstatus terbit.</p>
+            </div>
+        </header>
+        <ul class="admin-follow-ups">
+            <li class="admin-follow-up">
+                <div>
+                    <h3>Kegiatan terbit</h3>
+                    <p>Status publikasi tersimpan pada data kegiatan.</p>
+                </div>
+                <strong class="admin-follow-up-count">{{ number_format($publishedEvents, 0, ',', '.') }}</strong>
+                <a class="admin-link" href="{{ route('admin.events.index', ['status' => 'published']) }}">Lihat kegiatan terbit</a>
+            </li>
+        </ul>
+    </section>
+
     <section class="admin-dashboard" aria-labelledby="campus-navigation-title">
         <h2 id="campus-navigation-title" class="admin-module-title">Inventaris dan navigasi</h2>
         <div class="admin-dashboard-columns">
@@ -73,7 +134,10 @@
                                     <p class="admin-table-caption mt-1">Koordinat: {{ $building->hasValidCoordinates() ? ($building->hasVerifiedCoordinates() ? 'terverifikasi' : 'menunggu verifikasi') : 'belum diisi' }}</p>
                                 </div>
                                 <div class="admin-building-status">
-                                    @include('admin.partials.badge', ['label' => $building->status === 'published' ? 'Terbit' : 'Draf', 'tone' => $building->status === 'published' ? 'positive' : null])
+                                    @include('admin.partials.badge', [
+                                        'label' => ['published' => 'Terbit', 'draft' => 'Draf'][$building->status] ?? 'Status lain',
+                                        'tone' => $building->status === 'published' ? 'positive' : null,
+                                    ])
                                 </div>
                             </li>
                         @empty
@@ -138,6 +202,9 @@
                         <div><dt>Terbit</dt><dd>{{ $statuses->get('published', 0) }}</dd></div>
                         <div><dt>Draf</dt><dd>{{ $statuses->get('draft', 0) }}</dd></div>
                     </dl>
+                    @if ($otherBuildingStatuses > 0)
+                        <p class="admin-table-caption">{{ number_format($otherBuildingStatuses, 0, ',', '.') }} gedung menyimpan status lain. Periksa daftar gedung.</p>
+                    @endif
                     <p class="admin-table-caption">Status QR menunjukkan konfigurasi checkpoint. Pemindaian fisik belum diverifikasi.</p>
                     <a href="{{ route('admin.qr-checkpoints.index') }}" class="admin-link inline-flex min-h-11 items-center gap-1 text-sm">Buka checkpoint QR @include('admin.partials.icon', ['name' => 'arrow'])</a>
                 </x-admin.panel>

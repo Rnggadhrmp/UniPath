@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\{Building, FacilityReport, ReportCategory, ReportStatusHistory};
 use App\Services\ReportWorkflow;
 use App\Services\InAppNotifications;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -27,7 +28,11 @@ class FacilityReportController extends Controller
             ->when($filters['category'] ?? null, fn ($q, $id) => $q->where('report_category_id', $id))
             ->when($filters['building'] ?? null, fn ($q, $id) => $q->where(fn ($location) =>
                 $location->where('building_id', $id)->orWhereHas('room.floor', fn ($f) => $f->where('building_id', $id))))
-            ->when($filters['date'] ?? null, fn ($q, $date) => $q->whereDate('created_at', $date))
+            ->when($filters['date'] ?? null, function ($q, $date): void {
+                $start = CarbonImmutable::createFromFormat('!Y-m-d', $date, 'Asia/Jakarta')->utc();
+                $end = $start->addDay();
+                $q->where('created_at', '>=', $start)->where('created_at', '<', $end);
+            })
             ->latest()->paginate(20)->withQueryString();
         return view('admin.reports.index', ['reports' => $reports, 'filters' => $filters,
             'categories' => ReportCategory::where('is_active', true)->orderBy('name')->pluck('name', 'id'),

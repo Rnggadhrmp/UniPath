@@ -246,6 +246,15 @@
             </li>
         </ol>
     </section>
+    <section class="admin-panel admin-content-panel admin-section" aria-labelledby="inter-floor-workflow-title">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="max-w-3xl">
+                <h2 id="inter-floor-workflow-title" class="text-lg font-bold">Koneksi antarlantai</h2>
+                <p class="admin-filter-help mt-1">Hubungkan node tangga atau lift yang sudah aktif pada dua lantai berbeda. Jarak dan arah harus berasal dari pemeriksaan lapangan.</p>
+            </div>
+            <a class="admin-action" href="{{ route('admin.buildings.inter-floor-connections.index', $building) }}">Kelola koneksi antarlantai</a>
+        </div>
+    </section>
 @endunless
 
 <section aria-labelledby="floors-title" class="admin-section mt-6">

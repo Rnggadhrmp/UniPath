@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\FacilityReportController;
 use App\Http\Controllers\Admin\FloorPlanController;
 use App\Http\Controllers\Admin\GraphEditorController;
 use App\Http\Controllers\Admin\InfrastructureController;
+use App\Http\Controllers\Admin\InterFloorConnectionController;
 use App\Http\Controllers\Admin\LostFoundController;
 use App\Http\Controllers\Admin\QrCheckpointController;
 use App\Http\Controllers\Admin\RoomController;
@@ -49,6 +50,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/buildings/{building}/publish', [BuildingController::class, 'publish'])->whereNumber('building')->name('buildings.publish');
         Route::post('/buildings/{building}/unpublish', [BuildingController::class, 'unpublish'])->whereNumber('building')->name('buildings.unpublish');
         Route::get('/buildings/{building}', [BuildingController::class, 'show'])->whereNumber('building')->name('buildings.show');
+        Route::get('/buildings/{building}/inter-floor-connections', [InterFloorConnectionController::class, 'index'])->whereNumber('building')->name('buildings.inter-floor-connections.index');
+        Route::post('/buildings/{building}/inter-floor-connections', [InterFloorConnectionController::class, 'store'])->whereNumber('building')->name('buildings.inter-floor-connections.store');
+        Route::patch('/buildings/{building}/inter-floor-connections/{edge}', [InterFloorConnectionController::class, 'update'])->whereNumber(['building', 'edge'])->name('buildings.inter-floor-connections.update');
+        Route::delete('/buildings/{building}/inter-floor-connections/{edge}', [InterFloorConnectionController::class, 'destroy'])->whereNumber(['building', 'edge'])->name('buildings.inter-floor-connections.destroy');
         Route::get('/buildings/{building}/floors/{floor}', [BuildingController::class, 'showFloor'])->whereNumber(['building', 'floor'])->name('buildings.floors.show');
         Route::get('/events/{event}/poster', [EventController::class, 'poster'])->name('events.poster');
         Route::get('/events/{event}/confirm-delete', [EventController::class, 'confirmDelete'])->name('events.confirm-delete');

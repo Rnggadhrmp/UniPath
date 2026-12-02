@@ -18,6 +18,7 @@ final lostFoundRepositoryProvider = Provider<LostFoundRepository>((ref) {
 
 final lostFoundCategoriesProvider = FutureProvider.autoDispose(
   (ref) => ref.watch(lostFoundRepositoryProvider).getCategories(),
+  retry: _disableAutomaticRetry,
 );
 
 typedef LostFoundBrowseFilter = ({
@@ -37,39 +38,49 @@ final lostFoundBrowseProvider = FutureProvider.autoDispose
             category: filter.category,
             query: filter.query,
           ),
+      retry: _disableAutomaticRetry,
     );
 
 final publicLostFoundItemProvider = FutureProvider.autoDispose
     .family<LostFoundItem, String>(
       (ref, id) => ref.watch(lostFoundRepositoryProvider).publicItem(id),
+      retry: _disableAutomaticRetry,
     );
 
 final myLostFoundItemsProvider = FutureProvider.autoDispose
     .family<LostFoundPage<LostFoundItem>, int>(
       (ref, page) => ref.watch(lostFoundRepositoryProvider).myItems(page),
+      retry: _disableAutomaticRetry,
     );
 
 final myLostFoundItemProvider = FutureProvider.autoDispose
     .family<LostFoundItem, String>(
       (ref, id) => ref.watch(lostFoundRepositoryProvider).myItem(id),
+      retry: _disableAutomaticRetry,
     );
 
 final myLostFoundClaimsProvider = FutureProvider.autoDispose
     .family<LostFoundPage<LostFoundClaim>, int>(
       (ref, page) => ref.watch(lostFoundRepositoryProvider).myClaims(page),
+      retry: _disableAutomaticRetry,
     );
 
 final myLostFoundClaimProvider = FutureProvider.autoDispose
     .family<LostFoundClaim, String>(
       (ref, id) => ref.watch(lostFoundRepositoryProvider).myClaim(id),
+      retry: _disableAutomaticRetry,
     );
 
 final myLostFoundItemPhotoProvider = FutureProvider.autoDispose
     .family<BinaryApiResponse, String>(
       (ref, id) => ref.watch(lostFoundRepositoryProvider).myItemPhoto(id),
+      retry: _disableAutomaticRetry,
     );
 
 final myLostFoundClaimEvidenceProvider = FutureProvider.autoDispose
     .family<BinaryApiResponse, String>(
       (ref, id) => ref.watch(lostFoundRepositoryProvider).myClaimEvidence(id),
+      retry: _disableAutomaticRetry,
     );
+
+Duration? _disableAutomaticRetry(int _, Object _) => null;

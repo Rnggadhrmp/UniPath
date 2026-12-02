@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:unipath/core/network/api_exception.dart';
 import 'package:unipath/core/network/binary_api.dart';
 import 'package:unipath/core/network/json_api.dart';
 import 'package:unipath/core/network/multipart_api.dart';
@@ -28,8 +29,33 @@ void main() {
       expect(page.lastPage, 3);
       expect(page.total, 41);
       expect(page.items, isEmpty);
+      expect(api.token, isNull);
     },
   );
+
+  test('private data and photo requests fail closed without a token', () async {
+    final api = _FakeJsonApi();
+    final binary = _FakeBinaryApi();
+    final repository = _repository(
+      api: api,
+      binary: binary,
+      tokens: _FakeTokens(null),
+    );
+    const id = '11111111-1111-4111-8111-111111111111';
+
+    await expectLater(repository.myItems(1), throwsA(isA<ApiException>()));
+    await expectLater(repository.myClaims(1), throwsA(isA<ApiException>()));
+    await expectLater(repository.myItem(id), throwsA(isA<ApiException>()));
+    await expectLater(repository.myClaim(id), throwsA(isA<ApiException>()));
+    await expectLater(repository.myItemPhoto(id), throwsA(isA<ApiException>()));
+    await expectLater(
+      repository.myClaimEvidence(id),
+      throwsA(isA<ApiException>()),
+    );
+
+    expect(api.requestCount, 0);
+    expect(binary.requestCount, 0);
+  });
 
   test(
     'private list requires and attaches the current Sanctum token',
@@ -81,17 +107,19 @@ void main() {
 LostFoundRepository _repository({
   _FakeJsonApi? api,
   _FakeMultipartApi? multipart,
+  _FakeBinaryApi? binary,
   _FakeTokens? tokens,
 }) => LostFoundRepository(
   api: api ?? _FakeJsonApi(),
   multipartApi: multipart ?? _FakeMultipartApi(),
-  binaryApi: _FakeBinaryApi(),
+  binaryApi: binary ?? _FakeBinaryApi(),
   tokenStorage: tokens ?? _FakeTokens('authorized-token'),
 );
 
 class _FakeJsonApi implements JsonApi {
   String path = '';
   String? token;
+  int requestCount = 0;
 
   @override
   Future<Map<String, dynamic>> request({
@@ -100,6 +128,7 @@ class _FakeJsonApi implements JsonApi {
     String? bearerToken,
     Map<String, Object?>? body,
   }) async {
+    requestCount++;
     this.path = path;
     token = bearerToken;
     return {
@@ -129,11 +158,16 @@ class _FakeMultipartApi implements MultipartApi {
 }
 
 class _FakeBinaryApi implements BinaryApi {
+  int requestCount = 0;
+
   @override
   Future<BinaryApiResponse> getBytes({
     required String path,
     String? bearerToken,
-  }) async => BinaryApiResponse(bytes: Uint8List(0), contentType: 'image/jpeg');
+  }) async {
+    requestCount++;
+    return BinaryApiResponse(bytes: Uint8List(0), contentType: 'image/jpeg');
+  }
 }
 
 class _FakeTokens implements TokenStorage {

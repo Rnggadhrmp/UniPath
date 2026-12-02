@@ -218,15 +218,29 @@ class _LostFoundScreenState extends ConsumerState<LostFoundScreen> {
               onRetry: () => ref.invalidate(lostFoundBrowseProvider(filter)),
             ),
             data: (page) => page.items.isEmpty
-                ? const _EmptyMessage(
-                    icon: Icons.search_off_rounded,
-                    title: 'Belum ada barang yang dipublikasikan',
-                    message: 'Coba ubah kata kunci atau filter. Barang tampil setelah ditinjau Admin.',
+                ? _RefreshableEmptyMessage(
+                    onRefresh: () async {
+                      try {
+                        await ref
+                            .refresh(lostFoundBrowseProvider(filter).future)
+                            .then<void>((_) {});
+                      } catch (_) {
+                        // Provider state renders the localized retry message.
+                      }
+                    },
                   )
                 : RefreshIndicator(
-                    onRefresh: () async =>
-                        ref.invalidate(lostFoundBrowseProvider(filter)),
+                    onRefresh: () async {
+                      try {
+                        await ref
+                            .refresh(lostFoundBrowseProvider(filter).future)
+                            .then<void>((_) {});
+                      } catch (_) {
+                        // Provider state renders the localized retry message.
+                      }
+                    },
                     child: ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
                       itemCount:
                           page.items.length +
@@ -1065,6 +1079,35 @@ class _StatusPill extends StatelessWidget {
     constraints: const BoxConstraints(maxWidth: 132),
     child: Chip(
       label: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
+    ),
+  );
+}
+
+class _RefreshableEmptyMessage extends StatelessWidget {
+  const _RefreshableEmptyMessage({required this.onRefresh});
+
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
+        children: [
+          SizedBox(
+            height: constraints.maxHeight > 112
+                ? constraints.maxHeight - 112
+                : 0,
+            child: const _EmptyMessage(
+              icon: Icons.search_off_rounded,
+              title: 'Belum ada barang yang dipublikasikan',
+              message: 'Coba ubah kata kunci atau filter. Barang tampil setelah ditinjau Admin.',
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

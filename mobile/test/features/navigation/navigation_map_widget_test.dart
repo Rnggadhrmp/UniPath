@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unipath/features/navigation/application/navigation_providers.dart';
 import 'package:unipath/features/navigation/domain/navigation_models.dart';
+import 'package:unipath/features/navigation/presentation/map_viewport_geometry.dart';
 import 'package:unipath/features/navigation/presentation/navigation_map_screen.dart';
 
 void main() {
@@ -27,6 +28,65 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('aligns a 4:3 PNG with the overlay after resize and zoom', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      _mapApp(
+        floorplanBytes: base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAYAAAC09K7GAAAAD0lEQVR4nGP4jwYYCAoAAMOnL9EbOor0AAAAAElFTkSuQmCC',
+        ),
+        floorplanContentType: 'image/png',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Image), findsOneWidget);
+    _expectImageAspect(tester, 4 / 3);
+    tester.view.physicalSize = const Size(800, 600);
+    await tester.pumpAndSettle();
+    _expectImageAspect(tester, 4 / 3);
+    await tester.tap(find.byTooltip('Perbesar denah'));
+    await tester.pumpAndSettle();
+    _expectImageAspect(tester, 4 / 3);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'aligns an SVG viewBox when floor dimensions have another ratio',
+    (tester) async {
+      await tester.pumpWidget(
+        _mapApp(
+          floorplanBytes: Uint8List.fromList(
+            utf8.encode(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"></svg>',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _expectImageAspect(tester, 4 / 3);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('shows a safe error for invalid raster bytes', (tester) async {
+    await tester.pumpWidget(
+      _mapApp(
+        floorplanBytes: Uint8List.fromList([1, 2, 3]),
+        floorplanContentType: 'image/png',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Denah tidak dapat ditampilkan.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('route overlay and manual hit target stay aligned after zoom', (
     tester,
@@ -60,14 +120,31 @@ void main() {
   });
 }
 
-Widget _mapApp({String? initialStartNodeId}) => ProviderScope(
+void _expectImageAspect(WidgetTester tester, double aspectRatio) {
+  final viewport = tester.getSize(find.byType(InteractiveViewer));
+  final paint = tester
+      .widgetList<CustomPaint>(find.byType(CustomPaint))
+      .firstWhere(
+        (widget) =>
+            widget.painter.runtimeType.toString() == '_RouteOverlayPainter',
+      );
+  final geometry = (paint.painter as dynamic).geometry as MapViewportGeometry;
+  final expected = MapViewportGeometry.contain(viewport, aspectRatio);
+  expect(geometry.contentRect, expected.contentRect);
+}
+
+Widget _mapApp({
+  String? initialStartNodeId,
+  Uint8List? floorplanBytes,
+  String floorplanContentType = 'image/svg+xml',
+}) => ProviderScope(
   overrides: [
     buildingDetailProvider('1').overrideWith((ref) async => _building),
     navigationGraphProvider('1').overrideWith((ref) async => _graph),
     floorplanProvider(_floor).overrideWith(
       (ref) async => FloorplanAsset(
-        bytes: Uint8List.fromList(utf8.encode(_svg)),
-        contentType: 'image/svg+xml',
+        bytes: floorplanBytes ?? Uint8List.fromList(utf8.encode(_svg)),
+        contentType: floorplanContentType,
       ),
     ),
   ],

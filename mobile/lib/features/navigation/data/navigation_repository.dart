@@ -7,6 +7,13 @@ import '../domain/navigation_models.dart';
 import '../domain/qr_checkpoint.dart';
 
 class NavigationRepository {
+  static const _supportedFloorplanTypes = {
+    'image/svg+xml',
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+  };
+
   const NavigationRepository({required this.api, required this.binaryApi});
 
   final JsonApi api;
@@ -92,14 +99,21 @@ class NavigationRepository {
     final response = await binaryApi.getBytes(
       path: uri.path.substring('/api/v1'.length),
     );
-    if (response.contentType.toLowerCase() != 'image/svg+xml' ||
+    final contentType = response.contentType
+        .split(';')
+        .first
+        .trim()
+        .toLowerCase();
+    if (!_supportedFloorplanTypes.contains(contentType) ||
         response.bytes.isEmpty) {
-      throw const FormatException('Respons denah bukan SVG yang valid.');
+      throw const FormatException(
+        'Respons denah memiliki format yang tidak didukung.',
+      );
     }
 
     return FloorplanAsset(
       bytes: Uint8List.fromList(response.bytes),
-      contentType: response.contentType,
+      contentType: contentType,
     );
   }
 

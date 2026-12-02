@@ -200,41 +200,52 @@ void main() {
     },
   );
 
-  test(
-    'downloads only relative API floorplan path and validates SVG content type',
-    () async {
-      final binary = _FakeBinaryApi();
-      final repository = NavigationRepository(
+  test('downloads only relative API floorplan path and validates supported image types', () async {
+    final binary = _FakeBinaryApi();
+    final repository = NavigationRepository(
+      api: _FakeJsonApi({}),
+      binaryApi: binary,
+    );
+    final floor = NavigationFloor(
+      id: '3',
+      number: 1,
+      label: 'Lantai 1',
+      floorplanUrl: '/api/v1/buildings/12/floors/3/floorplan',
+    );
+
+    final asset = await repository.getFloorplan(floor);
+    expect(binary.paths.single, '/buildings/12/floors/3/floorplan');
+    expect(asset.contentType, 'image/svg+xml');
+    expect(asset.bytes, isNotEmpty);
+
+    for (final contentType in ['image/png', 'image/jpeg', 'image/webp']) {
+      final raster = NavigationRepository(
         api: _FakeJsonApi({}),
-        binaryApi: binary,
+        binaryApi: _FakeBinaryApi(contentType: '$contentType; charset=binary'),
       );
-      final floor = NavigationFloor(
-        id: '3',
-        number: 1,
-        label: 'Lantai 1',
-        floorplanUrl: '/api/v1/buildings/12/floors/3/floorplan',
-      );
+      expect((await raster.getFloorplan(floor)).contentType, contentType);
+    }
 
-      final asset = await repository.getFloorplan(floor);
-      expect(binary.paths.single, '/buildings/12/floors/3/floorplan');
-      expect(asset.contentType, 'image/svg+xml');
-      expect(asset.bytes, isNotEmpty);
+    final unsafe = NavigationFloor(
+      id: '3',
+      number: 1,
+      label: 'Lantai 1',
+      floorplanUrl: 'https://example.invalid/file.svg',
+    );
+    await expectLater(repository.getFloorplan(unsafe), throwsFormatException);
 
-      final unsafe = NavigationFloor(
-        id: '3',
-        number: 1,
-        label: 'Lantai 1',
-        floorplanUrl: 'https://example.invalid/file.svg',
-      );
-      await expectLater(repository.getFloorplan(unsafe), throwsFormatException);
+    final wrongMime = NavigationRepository(
+      api: _FakeJsonApi({}),
+      binaryApi: _FakeBinaryApi(contentType: 'text/html'),
+    );
+    await expectLater(wrongMime.getFloorplan(floor), throwsFormatException);
 
-      final wrongMime = NavigationRepository(
-        api: _FakeJsonApi({}),
-        binaryApi: _FakeBinaryApi(contentType: 'text/html'),
-      );
-      await expectLater(wrongMime.getFloorplan(floor), throwsFormatException);
-    },
-  );
+    final emptyRaster = NavigationRepository(
+      api: _FakeJsonApi({}),
+      binaryApi: _FakeBinaryApi(bytes: Uint8List(0), contentType: 'image/png'),
+    );
+    await expectLater(emptyRaster.getFloorplan(floor), throwsFormatException);
+  });
 
   test('rejects invalid JSON identifiers and unsuccessful envelopes', () async {
     final invalidId = _FakeJsonApi({
@@ -353,9 +364,10 @@ class _FakeJsonApi implements JsonApi {
 }
 
 class _FakeBinaryApi implements BinaryApi {
-  _FakeBinaryApi({this.contentType = 'image/svg+xml'});
+  _FakeBinaryApi({this.contentType = 'image/svg+xml', this.bytes});
 
   final String contentType;
+  final Uint8List? bytes;
   final List<String> paths = [];
 
   @override
@@ -365,7 +377,7 @@ class _FakeBinaryApi implements BinaryApi {
   }) async {
     paths.add(path);
     return BinaryApiResponse(
-      bytes: Uint8List.fromList('<svg/>'.codeUnits),
+      bytes: bytes ?? Uint8List.fromList('<svg/>'.codeUnits),
       contentType: contentType,
     );
   }

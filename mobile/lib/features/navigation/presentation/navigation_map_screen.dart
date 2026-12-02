@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -465,6 +467,13 @@ class _InteractiveFloorplan extends StatefulWidget {
 class _InteractiveFloorplanState extends State<_InteractiveFloorplan> {
   final TransformationController _transformController =
       TransformationController();
+  late double? _imageAspectRatio;
+
+  @override
+  void initState() {
+    super.initState();
+    _imageAspectRatio = _readImageAspectRatio(widget.asset);
+  }
 
   @override
   void didUpdateWidget(covariant _InteractiveFloorplan oldWidget) {
@@ -472,6 +481,148 @@ class _InteractiveFloorplanState extends State<_InteractiveFloorplan> {
     if (oldWidget.floor.id != widget.floor.id) {
       _transformController.value = Matrix4.identity();
     }
+    if (!identical(oldWidget.asset.bytes, widget.asset.bytes) ||
+        oldWidget.asset.contentType != widget.asset.contentType) {
+      _imageAspectRatio = _readImageAspectRatio(widget.asset);
+    }
+  }
+
+  double? _readImageAspectRatio(FloorplanAsset asset) {
+    try {
+      if (asset.contentType == 'image/svg+xml') {
+        final source = utf8.decode(asset.bytes);
+        final root = RegExp(
+          r'<svg\b[^>]*>',
+          caseSensitive: false,
+          dotAll: true,
+        ).firstMatch(source)?.group(0);
+        if (root == null) return null;
+        final width = RegExp(
+          r'''\bwidth\s*=\s*["']([0-9]+(?:\.[0-9]+)?)(?:px)?["']''',
+          caseSensitive: false,
+        ).firstMatch(root)?.group(1);
+        final height = RegExp(
+          r'''\bheight\s*=\s*["']([0-9]+(?:\.[0-9]+)?)(?:px)?["']''',
+          caseSensitive: false,
+        ).firstMatch(root)?.group(1);
+        if (width != null && height != null) {
+          return _validAspectRatio(double.parse(width), double.parse(height));
+        }
+        final viewBox = RegExp(
+          r'''viewBox\s*=\s*["']([^"']+)["']''',
+          caseSensitive: false,
+        ).firstMatch(root)?.group(1);
+        if (viewBox == null) return null;
+        final values = viewBox.trim().split(RegExp(r'[\s,]+'));
+        if (values.length != 4) return null;
+        final viewBoxWidth = double.tryParse(values[2]);
+        final viewBoxHeight = double.tryParse(values[3]);
+        if (viewBoxWidth == null || viewBoxHeight == null) return null;
+        return _validAspectRatio(viewBoxWidth, viewBoxHeight);
+      }
+
+      final bytes = asset.bytes;
+      final data = ByteData.sublistView(bytes);
+      if (asset.contentType == 'image/png') {
+        if (bytes.length < 24 ||
+            bytes[0] != 0x89 ||
+            bytes[1] != 0x50 ||
+            bytes[2] != 0x4e ||
+            bytes[3] != 0x47 ||
+            String.fromCharCodes(bytes.sublist(12, 16)) != 'IHDR') {
+          return null;
+        }
+        return _validAspectRatio(
+          data.getUint32(16, Endian.big),
+          data.getUint32(20, Endian.big),
+        );
+      }
+      if (asset.contentType == 'image/jpeg') {
+        if (bytes.length < 4 || bytes[0] != 0xff || bytes[1] != 0xd8) {
+          return null;
+        }
+        var offset = 2;
+        while (offset + 3 < bytes.length) {
+          if (bytes[offset] != 0xff) return null;
+          while (offset < bytes.length && bytes[offset] == 0xff) {
+            offset++;
+          }
+          if (offset >= bytes.length) return null;
+          final marker = bytes[offset++];
+          if (marker == 0xd9 || marker == 0xda) break;
+          if (marker == 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+            continue;
+          }
+          if (offset + 2 > bytes.length) return null;
+          final length = data.getUint16(offset, Endian.big);
+          if (length < 2 || offset + length > bytes.length) return null;
+          if ({
+                0xc0,
+                0xc1,
+                0xc2,
+                0xc3,
+                0xc5,
+                0xc6,
+                0xc7,
+                0xc9,
+                0xca,
+                0xcb,
+                0xcd,
+                0xce,
+                0xcf,
+              }.contains(marker) &&
+              length >= 7) {
+            return _validAspectRatio(
+              data.getUint16(offset + 5, Endian.big),
+              data.getUint16(offset + 3, Endian.big),
+            );
+          }
+          offset += length;
+        }
+        return null;
+      }
+      if (asset.contentType == 'image/webp') {
+        if (bytes.length < 30 ||
+            String.fromCharCodes(bytes.sublist(0, 4)) != 'RIFF' ||
+            String.fromCharCodes(bytes.sublist(8, 12)) != 'WEBP') {
+          return null;
+        }
+        final chunk = String.fromCharCodes(bytes.sublist(12, 16));
+        if (chunk == 'VP8X') {
+          return _validAspectRatio(
+            1 + bytes[24] + (bytes[25] << 8) + (bytes[26] << 16),
+            1 + bytes[27] + (bytes[28] << 8) + (bytes[29] << 16),
+          );
+        }
+        if (chunk == 'VP8L' && bytes[20] == 0x2f) {
+          return _validAspectRatio(
+            1 + bytes[21] + ((bytes[22] & 0x3f) << 8),
+            1 +
+                (bytes[22] >> 6) +
+                (bytes[23] << 2) +
+                ((bytes[24] & 0x0f) << 10),
+          );
+        }
+        if (chunk == 'VP8 ' &&
+            bytes[23] == 0x9d &&
+            bytes[24] == 0x01 &&
+            bytes[25] == 0x2a) {
+          return _validAspectRatio(
+            data.getUint16(26, Endian.little) & 0x3fff,
+            data.getUint16(28, Endian.little) & 0x3fff,
+          );
+        }
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  double? _validAspectRatio(num width, num height) {
+    if (width <= 0 || height <= 0) return null;
+    final ratio = width / height;
+    return ratio.isFinite && ratio > 0 ? ratio : null;
   }
 
   @override
@@ -502,10 +653,14 @@ class _InteractiveFloorplanState extends State<_InteractiveFloorplan> {
       return const Center(child: Text('Dimensi denah belum tersedia.'));
     }
 
+    final aspectRatio = _imageAspectRatio;
+    if (aspectRatio == null || !aspectRatio.isFinite || aspectRatio <= 0) {
+      return const Center(child: Text('Denah tidak dapat ditampilkan.'));
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final viewport = Size(constraints.maxWidth, constraints.maxHeight);
-        final geometry = MapViewportGeometry.contain(viewport, width / height);
+        final geometry = MapViewportGeometry.contain(viewport, aspectRatio);
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -552,17 +707,11 @@ class _InteractiveFloorplanState extends State<_InteractiveFloorplan> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    SvgPicture.memory(
-                      widget.asset.bytes,
-                      fit: BoxFit.contain,
-                      alignment: Alignment.center,
-                      semanticsLabel: widget.isSimulation
+                    _FloorplanImage(
+                      asset: widget.asset,
+                      label: widget.isSimulation
                           ? 'Denah ${widget.floor.label}, belum diverifikasi di lapangan'
                           : 'Denah ${widget.floor.label}',
-                      errorBuilder: (context, error, stackTrace) =>
-                          const Center(
-                            child: Text('Denah SVG tidak dapat ditampilkan.'),
-                          ),
                     ),
                     CustomPaint(
                       painter: _RouteOverlayPainter(
@@ -645,6 +794,36 @@ class _InteractiveFloorplanState extends State<_InteractiveFloorplan> {
         );
       },
     );
+  }
+}
+
+class _FloorplanImage extends StatelessWidget {
+  const _FloorplanImage({required this.asset, required this.label});
+
+  final FloorplanAsset asset;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = asset.contentType == 'image/svg+xml'
+        ? SvgPicture.memory(
+            asset.bytes,
+            fit: BoxFit.contain,
+            alignment: Alignment.center,
+            semanticsLabel: label,
+            errorBuilder: (context, error, stackTrace) =>
+                const Center(child: Text('Denah tidak dapat ditampilkan.')),
+          )
+        : Image.memory(
+            asset.bytes,
+            fit: BoxFit.contain,
+            alignment: Alignment.center,
+            semanticLabel: label,
+            errorBuilder: (context, error, stackTrace) =>
+                const Center(child: Text('Denah tidak dapat ditampilkan.')),
+          );
+
+    return image;
   }
 }
 

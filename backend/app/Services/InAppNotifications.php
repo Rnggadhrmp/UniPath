@@ -17,6 +17,15 @@ final class InAppNotifications
             'reservation:confirmed' => 'Reservasi disetujui',
             'reservation:rejected' => 'Reservasi ditolak',
             'reservation:cancelled' => 'Reservasi dibatalkan',
+            'lost_found_item:published' => 'Laporan barang dipublikasikan',
+            'lost_found_item:rejected' => 'Laporan barang ditolak',
+            'lost_found_item:archived' => 'Laporan barang diarsipkan',
+            'lost_found_item:resolved' => 'Serah terima barang dikonfirmasi',
+            'lost_found_claim:approved' => 'Klaim barang disetujui',
+            'lost_found_claim:rejected' => 'Klaim barang ditolak',
+            'lost_found_claim:returned' => 'Serah terima barang dikonfirmasi',
+            'lf_claim_owner:claim_pending' => 'Ada klaim untuk barang temuan Anda',
+            'lf_claim_owner:claim_approved' => 'Klaim atas barang temuan Anda disetujui',
             default => null,
         };
     }
@@ -36,7 +45,14 @@ final class InAppNotifications
             'transition_id' => $transition,
             'status' => $status,
             'title' => $title,
-            'message' => $type === 'report' ? 'Buka laporan untuk melihat tindak lanjut.' : 'Buka reservasi untuk melihat rincian pengajuan.',
+            'message' => match ($type) {
+                'report' => 'Buka laporan untuk melihat tindak lanjut.',
+                'reservation' => 'Buka reservasi untuk melihat rincian pengajuan.',
+                'lost_found_item' => 'Buka Pelaporan Barang Hilang dan Temuan untuk melihat pembaruan.',
+                'lost_found_claim' => 'Buka daftar klaim Anda untuk melihat pembaruan.',
+                'lf_claim_owner' => 'Buka laporan barang temuan Anda untuk melihat pembaruan.',
+                default => 'Buka aplikasi untuk melihat pembaruan.',
+            },
             'created_at' => now('UTC'),
         ]], ['resource_type', 'transition_id'], ['transition_id']);
     }

@@ -8,6 +8,7 @@ class MultipartUpload {
     this.bytes,
     this.fileName,
     this.contentType,
+    this.fileFieldName = 'photo',
   });
 
   final String path;
@@ -16,6 +17,7 @@ class MultipartUpload {
   final Uint8List? bytes;
   final String? fileName;
   final String? contentType;
+  final String fileFieldName;
 }
 
 abstract interface class MultipartApi {

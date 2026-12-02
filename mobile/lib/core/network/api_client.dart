@@ -100,7 +100,7 @@ class ApiClient implements JsonApi, BinaryApi, MultipartApi {
         ..add(utf8.encode('--$boundary\r\n'))
         ..add(
           utf8.encode(
-            'Content-Disposition: form-data; name="photo"; filename="$fileName"\r\n',
+            'Content-Disposition: form-data; name="${upload.fileFieldName}"; filename="$fileName"\r\n',
           ),
         )
         ..add(

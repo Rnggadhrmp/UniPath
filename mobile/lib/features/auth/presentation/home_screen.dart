@@ -14,6 +14,7 @@ import '../../search/campus_search_screen.dart';
 import '../../events/application/event_providers.dart';
 import '../../events/presentation/event_screens.dart';
 import '../../classroom_finder/presentation/classroom_finder_screen.dart';
+import '../../lost_found/presentation/lost_found_screens.dart';
 import '../application/auth_controller.dart';
 import '../domain/auth_user.dart';
 import 'auth_messages.dart';
@@ -151,6 +152,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             );
           },
+          onLostFoundTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => LostFoundScreen(
+                requireLogin: () =>
+                    ref.read(authControllerProvider.notifier).continueToLogin(),
+              ),
+            ),
+          ),
           onLoginTap: () =>
               ref.read(authControllerProvider.notifier).continueToLogin(),
         ),
@@ -176,6 +185,7 @@ class _HomeDashboard extends ConsumerWidget {
     required this.onEventsTap,
     required this.onReservationTap,
     required this.onClassFinderTap,
+    required this.onLostFoundTap,
     required this.onLoginTap,
   });
 
@@ -183,7 +193,10 @@ class _HomeDashboard extends ConsumerWidget {
   final Object? authError;
   final Widget? notificationBell;
   final VoidCallback onSearchTap, onNavigationTap, onReportingTap, onEventsTap;
-  final VoidCallback onReservationTap, onClassFinderTap, onLoginTap;
+  final VoidCallback onReservationTap,
+      onClassFinderTap,
+      onLostFoundTap,
+      onLoginTap;
 
   static const _events = (
     category: null as String?,
@@ -203,6 +216,7 @@ class _HomeDashboard extends ConsumerWidget {
       (Icons.calendar_month_outlined, 'Reservasi Ruangan', onReservationTap),
       (Icons.event_available_outlined, 'Kegiatan Kampus', onEventsTap),
       (Icons.build_outlined, 'Pelaporan Kampus', onReportingTap),
+      (Icons.find_in_page_outlined, 'Barang Hilang dan Temuan', onLostFoundTap),
     ];
 
     return SafeArea(

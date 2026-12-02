@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\NavigationController;
 use App\Http\Controllers\Api\V1\FacilityReportController;
 use App\Http\Controllers\Api\V1\EventController as PublicEventController;
+use App\Http\Controllers\Api\V1\LostFoundController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1/auth')->group(function (): void {
@@ -16,6 +17,10 @@ Route::prefix('v1/auth')->group(function (): void {
 });
 
 Route::prefix('v1')->group(function (): void {
+    Route::get('/lost-found/categories', [LostFoundController::class, 'categories'])->name('api.v1.lost-found.categories');
+    Route::get('/lost-found/items/{publicId}', [LostFoundController::class, 'show'])
+        ->whereUuid('publicId')->name('api.v1.lost-found.items.show');
+    Route::get('/lost-found/items', [LostFoundController::class, 'index'])->name('api.v1.lost-found.items.index');
     Route::get('/events/categories', [PublicEventController::class, 'categories'])->name('api.v1.events.categories');
     Route::get('/events/{publicId}/poster', [PublicEventController::class, 'poster'])
         ->whereUuid('publicId')->name('api.v1.events.poster');
@@ -23,6 +28,20 @@ Route::prefix('v1')->group(function (): void {
         ->whereUuid('publicId')->name('api.v1.events.show');
     Route::get('/events', [PublicEventController::class, 'index'])->name('api.v1.events.index');
     Route::middleware(['auth:sanctum', 'account.active', 'role:student,lecturer'])->group(function (): void {
+        Route::get('/lost-found/my/items', [LostFoundController::class, 'myItems'])->name('api.v1.lost-found.my-items.index');
+        Route::post('/lost-found/my/items', [LostFoundController::class, 'storeItem'])
+            ->middleware('throttle:5,1')->name('api.v1.lost-found.my-items.store');
+        Route::get('/lost-found/my/items/{publicId}', [LostFoundController::class, 'showMyItem'])
+            ->whereUuid('publicId')->name('api.v1.lost-found.my-items.show');
+        Route::get('/lost-found/my/items/{publicId}/photo', [LostFoundController::class, 'myItemPhoto'])
+            ->whereUuid('publicId')->name('api.v1.lost-found.my-items.photo');
+        Route::get('/lost-found/my/claims', [LostFoundController::class, 'myClaims'])->name('api.v1.lost-found.my-claims.index');
+        Route::post('/lost-found/items/{publicId}/claims', [LostFoundController::class, 'storeClaim'])
+            ->whereUuid('publicId')->middleware('throttle:5,1')->name('api.v1.lost-found.claims.store');
+        Route::get('/lost-found/my/claims/{publicId}', [LostFoundController::class, 'showMyClaim'])
+            ->whereUuid('publicId')->name('api.v1.lost-found.my-claims.show');
+        Route::get('/lost-found/my/claims/{publicId}/evidence', [LostFoundController::class, 'myClaimEvidence'])
+            ->whereUuid('publicId')->name('api.v1.lost-found.my-claims.evidence');
         Route::get('/notifications', [\App\Http\Controllers\Api\V1\NotificationController::class, 'index']);
         Route::get('/notifications/unread-count', [\App\Http\Controllers\Api\V1\NotificationController::class, 'unread']);
         Route::patch('/notifications/read-all', [\App\Http\Controllers\Api\V1\NotificationController::class, 'readAll']);

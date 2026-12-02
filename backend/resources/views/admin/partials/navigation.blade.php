@@ -35,5 +35,9 @@
             @include('admin.partials.icon', ['name' => 'overview'])
             <span>Pelaporan Kampus</span>
         </a>
+        <a href="{{ route('admin.lost-found.index') }}" @if (request()->routeIs('admin.lost-found.*')) aria-current="{{ request()->routeIs('admin.lost-found.index') ? 'page' : 'location' }}" @endif>
+            @include('admin.partials.icon', ['name' => 'lost-found'])
+            <span>Barang Hilang &amp; Temuan</span>
+        </a>
     </div>
 </nav>

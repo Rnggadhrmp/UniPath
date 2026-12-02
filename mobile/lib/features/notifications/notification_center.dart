@@ -6,6 +6,8 @@ import '../reporting/application/report_providers.dart';
 import '../reporting/presentation/reporting_screens.dart';
 import '../reservations/reservation_repository.dart';
 import '../reservations/reservation_screens.dart';
+import '../lost_found/application/lost_found_providers.dart';
+import '../lost_found/presentation/lost_found_screens.dart';
 import 'notification_repository.dart';
 
 class NotificationCenter extends ConsumerStatefulWidget {
@@ -81,6 +83,17 @@ class _NotificationCenterState extends ConsumerState<NotificationCenter> {
             .refresh(reservationDetail(item.resource).future)
             .then<void>((_) {});
         detail = ReservationDetailScreen(id: item.resource);
+      case 'lost_found_item':
+      case 'lf_claim_owner':
+        await ref
+            .refresh(myLostFoundItemProvider(item.resource).future)
+            .then<void>((_) {});
+        detail = MyLostFoundItemDetailScreen(id: item.resource);
+      case 'lost_found_claim':
+        await ref
+            .refresh(myLostFoundClaimProvider(item.resource).future)
+            .then<void>((_) {});
+        detail = MyLostFoundClaimDetailScreen(id: item.resource);
       default:
         throw const ApiException(
           failure: ApiFailure.unexpected,

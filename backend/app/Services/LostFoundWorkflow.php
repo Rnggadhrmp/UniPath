@@ -1,0 +1,248 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\LostFoundClaim;
+use App\Models\LostFoundClaimHistory;
+use App\Models\LostFoundItem;
+use App\Models\LostFoundItemHistory;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class LostFoundWorkflow
+{
+    private const ITEM_TRANSITIONS = [
+        'submitted' => ['published', 'rejected', 'archived'],
+        'published' => ['archived'],
+        'resolved' => ['archived'],
+        'rejected' => [],
+        'archived' => [],
+    ];
+
+    public static function canTransitionItem(string $from, string $to): bool
+    {
+        return in_array($to, self::ITEM_TRANSITIONS[$from] ?? [], true);
+    }
+
+    /** @return array<string, string> */
+    public static function moderationTargets(string $status): array
+    {
+        return array_intersect_key(LostFoundItem::STATUSES, array_flip(self::ITEM_TRANSITIONS[$status] ?? []));
+    }
+
+    public function submitItem(User $reporter, array $data, ?string $photoPath, ?string $photoMime): LostFoundItem
+    {
+        return DB::transaction(function () use ($reporter, $data, $photoPath, $photoMime): LostFoundItem {
+            $current = User::query()->lockForUpdate()->findOrFail($reporter->id);
+            $this->assertActiveReporter($current);
+
+            $item = LostFoundItem::create([
+                'public_id' => (string) \Illuminate\Support\Str::uuid(),
+                'reporter_user_id' => $current->id,
+                'item_type' => $data['type'],
+                'category' => $data['category'],
+                'title' => trim($data['title']),
+                'description' => trim($data['description']),
+                'location_description' => trim($data['location_description']),
+                'incident_date' => $data['incident_date'],
+                'status' => 'submitted',
+                'photo_path' => $photoPath,
+                'photo_mime_type' => $photoMime,
+            ]);
+            $item->histories()->create([
+                'actor_user_id' => $current->id,
+                'from_status' => null,
+                'to_status' => 'submitted',
+                'changed_at' => now('UTC'),
+            ]);
+
+            return $item;
+        });
+    }
+
+    public function submitClaim(LostFoundItem $item, User $claimant, array $data, ?string $photoPath, ?string $photoMime): LostFoundClaim
+    {
+        return DB::transaction(function () use ($item, $claimant, $data, $photoPath, $photoMime): LostFoundClaim {
+            $lockedItem = LostFoundItem::query()->lockForUpdate()->findOrFail($item->id);
+            $current = User::query()->lockForUpdate()->findOrFail($claimant->id);
+            $this->assertActiveReporter($current);
+
+            if ($lockedItem->item_type !== 'found' || $lockedItem->status !== 'published'
+                || $lockedItem->reporter_user_id === $current->id
+                || $lockedItem->claims()->where('status', 'approved')->exists()) {
+                throw ValidationException::withMessages(['item' => 'Barang temuan ini tidak dapat menerima klaim.']);
+            }
+
+            if ($lockedItem->claims()->where('claimant_user_id', $current->id)->where('status', 'pending')->exists()) {
+                throw ValidationException::withMessages(['item' => 'Anda sudah memiliki klaim yang menunggu tinjauan untuk barang ini.']);
+            }
+
+            $claim = $lockedItem->claims()->create([
+                'public_id' => (string) \Illuminate\Support\Str::uuid(),
+                'claimant_user_id' => $current->id,
+                'evidence_description' => trim($data['evidence_description']),
+                'evidence_photo_path' => $photoPath,
+                'evidence_photo_mime_type' => $photoMime,
+                'status' => 'pending',
+            ]);
+            $history = $claim->histories()->create([
+                'actor_user_id' => $current->id,
+                'from_status' => null,
+                'to_status' => 'pending',
+                'changed_at' => now('UTC'),
+            ]);
+
+            InAppNotifications::record(
+                $lockedItem->reporter_user_id,
+                'lf_claim_owner',
+                $lockedItem->public_id,
+                $history->id,
+                'claim_pending',
+            );
+
+            return $claim;
+        });
+    }
+
+    public function moderateItem(LostFoundItem $item, User $admin, string $target, ?string $reason): LostFoundItem
+    {
+        return DB::transaction(function () use ($item, $admin, $target, $reason): LostFoundItem {
+            $locked = LostFoundItem::query()->lockForUpdate()->findOrFail($item->id);
+            $actor = User::query()->lockForUpdate()->findOrFail($admin->id);
+            $this->assertAdmin($actor);
+
+            if (! self::canTransitionItem($locked->status, $target)) {
+                throw ValidationException::withMessages(['status' => 'Perubahan status barang tidak sesuai alur. Muat ulang halaman.']);
+            }
+            if ($target === 'archived' && $locked->claims()->whereIn('status', ['pending', 'approved'])->exists()) {
+                throw ValidationException::withMessages(['status' => 'Selesaikan atau tinjau klaim yang masih aktif sebelum mengarsipkan barang.']);
+            }
+
+            $from = $locked->status;
+            $locked->status = $target;
+            if (in_array($target, ['published', 'rejected'], true)) {
+                $locked->reviewed_by_user_id = $actor->id;
+                $locked->reviewed_at = now('UTC');
+            }
+            $locked->rejection_reason = $target === 'rejected' ? trim((string) $reason) : null;
+            $locked->save();
+
+            $history = $locked->histories()->create([
+                'actor_user_id' => $actor->id,
+                'from_status' => $from,
+                'to_status' => $target,
+                'note' => $target === 'rejected' ? trim((string) $reason) : ($target === 'archived' ? trim((string) $reason) : null),
+                'changed_at' => now('UTC'),
+            ]);
+            InAppNotifications::record($locked->reporter_user_id, 'lost_found_item', $locked->public_id, $history->id, $target);
+
+            return $locked;
+        });
+    }
+
+    public function decideClaim(LostFoundClaim $claim, User $admin, string $target, ?string $reason): LostFoundClaim
+    {
+        return DB::transaction(function () use ($claim, $admin, $target, $reason): LostFoundClaim {
+            $itemId = $claim->lost_found_item_id;
+            $item = LostFoundItem::query()->lockForUpdate()->findOrFail($itemId);
+            $locked = LostFoundClaim::query()->lockForUpdate()->findOrFail($claim->id);
+            $actor = User::query()->lockForUpdate()->findOrFail($admin->id);
+            $this->assertAdmin($actor);
+
+            if ($locked->status !== 'pending' || ! in_array($target, ['approved', 'rejected'], true)) {
+                throw ValidationException::withMessages(['status' => 'Klaim sudah berubah atau tidak dapat diputuskan. Muat ulang halaman.']);
+            }
+            if ($target === 'approved') {
+                if ($item->item_type !== 'found' || $item->status !== 'published'
+                    || $item->reporter_user_id === $locked->claimant_user_id
+                    || $item->claims()->where('status', 'approved')->where('id', '!=', $locked->id)->exists()) {
+                    throw ValidationException::withMessages(['status' => 'Barang sudah tidak tersedia untuk persetujuan klaim.']);
+                }
+            }
+
+            $from = $locked->status;
+            $locked->status = $target;
+            $locked->reviewed_by_user_id = $actor->id;
+            $locked->reviewed_at = now('UTC');
+            $locked->rejection_reason = $target === 'rejected' ? trim((string) $reason) : null;
+            $locked->save();
+            $history = $locked->histories()->create([
+                'actor_user_id' => $actor->id,
+                'from_status' => $from,
+                'to_status' => $target,
+                'note' => $target === 'rejected' ? trim((string) $reason) : null,
+                'changed_at' => now('UTC'),
+            ]);
+
+            InAppNotifications::record($locked->claimant_user_id, 'lost_found_claim', $locked->public_id, $history->id, $target);
+            if ($target === 'approved') {
+                InAppNotifications::record($item->reporter_user_id, 'lf_claim_owner', $item->public_id, $history->id, 'claim_approved');
+            }
+
+            return $locked;
+        });
+    }
+
+    public function confirmReturn(LostFoundItem $item, User $admin, bool $confirmed, string $note): LostFoundItem
+    {
+        return DB::transaction(function () use ($item, $admin, $confirmed, $note): LostFoundItem {
+            $locked = LostFoundItem::query()->lockForUpdate()->findOrFail($item->id);
+            $actor = User::query()->lockForUpdate()->findOrFail($admin->id);
+            $this->assertAdmin($actor);
+            if (! $confirmed) {
+                throw ValidationException::withMessages(['handover_confirmed' => 'Konfirmasi bahwa serah terima fisik benar-benar telah dilakukan.']);
+            }
+            if ($locked->status !== 'published') {
+                throw ValidationException::withMessages(['item' => 'Barang tidak lagi berada pada status yang dapat diselesaikan.']);
+            }
+            $approved = $locked->claims()->where('status', 'approved')->lockForUpdate()->get();
+            if ($approved->count() !== 1) {
+                throw ValidationException::withMessages(['item' => 'Satu klaim harus disetujui sebelum serah terima dapat dikonfirmasi.']);
+            }
+
+            $from = $locked->status;
+            $locked->status = 'resolved';
+            $locked->resolved_at = now('UTC');
+            $locked->resolution_note = trim($note);
+            $locked->save();
+            $history = $locked->histories()->create([
+                'actor_user_id' => $actor->id,
+                'from_status' => $from,
+                'to_status' => 'resolved',
+                'note' => trim($note),
+                'changed_at' => now('UTC'),
+            ]);
+
+            $claim = $approved->sole();
+            $fromClaim = $claim->status;
+            $claim->status = 'returned';
+            $claim->save();
+            $claimHistory = $claim->histories()->create([
+                'actor_user_id' => $actor->id,
+                'from_status' => $fromClaim,
+                'to_status' => 'returned',
+                'note' => trim($note),
+                'changed_at' => now('UTC'),
+            ]);
+            InAppNotifications::record($locked->reporter_user_id, 'lost_found_item', $locked->public_id, $history->id, 'resolved');
+            InAppNotifications::record($claim->claimant_user_id, 'lost_found_claim', $claim->public_id, $claimHistory->id, 'returned');
+
+            return $locked;
+        });
+    }
+
+    private function assertActiveReporter(User $user): void
+    {
+        if (! $user->is_active || ! in_array($user->role, ['student', 'lecturer'], true)) {
+            abort(403, 'Akun aktif mahasiswa atau dosen diperlukan.');
+        }
+    }
+
+    private function assertAdmin(User $user): void
+    {
+        if (! $user->is_active || $user->role !== 'admin') {
+            abort(403, 'Akses Admin diperlukan.');
+        }
+    }
+}

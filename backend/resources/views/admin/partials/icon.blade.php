@@ -19,6 +19,10 @@
             <rect x="4" y="6" width="16" height="14" rx="2"/>
             <path d="M8 4v4m8-4v4M4 11h16m-11 4h2m2 0h2"/>
             @break
+        @case('lost-found')
+            <path d="M4 8.5 12 4l8 4.5v10l-8 4-8-4v-10Z"/>
+            <path d="m4.5 8.5 7.5 4 7.5-4M12 12.5v9M8 6.2l8 4.3"/>
+            @break
         @case('menu')
             <path d="M4 6h16M4 12h16M4 18h16"/>
             @break

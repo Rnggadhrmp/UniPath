@@ -43,4 +43,6 @@ class User extends Authenticatable
     public function createdClosures(): HasMany { return $this->hasMany(RoomClosure::class, 'created_by_user_id'); }
     public function uploadedReportAttachments(): HasMany { return $this->hasMany(ReportAttachment::class, 'uploaded_by_user_id'); }
     public function reportStatusChanges(): HasMany { return $this->hasMany(ReportStatusHistory::class, 'actor_user_id'); }
+    public function lostFoundItems(): HasMany { return $this->hasMany(LostFoundItem::class, 'reporter_user_id'); }
+    public function lostFoundClaims(): HasMany { return $this->hasMany(LostFoundClaim::class, 'claimant_user_id'); }
 }

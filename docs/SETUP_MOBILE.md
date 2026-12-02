@@ -8,6 +8,38 @@ Panduan ini menggunakan project di `mobile/` dan backend lokal. Jangan gunakan k
 
 Pasang Flutter SDK, Android Studio/Android SDK, Java yang dapat dipakai Gradle, platform/build tools yang dibutuhkan Flutter, serta Android SDK licenses sesuai kebijakan mesin. Hubungkan perangkat hanya jika memang hendak menjalankan aplikasi; untuk tes unit tidak diperlukan perangkat.
 
+## Flavor aplikasi Android
+
+Gradle menyediakan dua flavor yang dipilih secara eksplisit saat menjalankan atau membangun aplikasi:
+
+| Flavor | Application ID | Entrypoint | Tujuan |
+|---|---|---|---|
+| `standard` | `id.ac.unp.unipath` | `lib/main.dart` | Aplikasi UniPath utama. |
+| `pilot` | `id.ac.unp.unipath.pilot` | `lib/pilot_main.dart` | Pilot navigasi satu lantai yang terisolasi; dipasang sebagai aplikasi terpisah. |
+
+Entrypoint tidak dipilih otomatis oleh flavor; sertakan `-t` pada setiap perintah. Flavor `pilot` tidak memakai integrasi Laravel untuk menyimpan anotasi. PNG dipilih melalui galeri dan tidak dibundel di aplikasi; node serta sambungan hanya tersimpan selama layar pilot terbuka. Biaya rute adalah jumlah sambungan konseptual, bukan meter atau jarak fisik terverifikasi.
+
+Jalankan aplikasi utama:
+
+```powershell
+flutter run --flavor standard -t lib/main.dart
+```
+
+Bangun APK debug aplikasi utama:
+
+```powershell
+flutter build apk --debug --flavor standard -t lib/main.dart
+```
+
+Jalankan dan bangun pilot terisolasi:
+
+```powershell
+flutter run --flavor pilot -t lib/pilot_main.dart
+flutter build apk --debug --flavor pilot -t lib/pilot_main.dart
+```
+
+APK debug berada di `mobile/build/app/outputs/flutter-apk/app-standard-debug.apk` dan `mobile/build/app/outputs/flutter-apk/app-pilot-debug.apk`. Kedua ID berbeda sehingga pilot terpasang terpisah dari aplikasi utama.
+
 ## Dependency, analyzer, tes, dan build
 
 Di PowerShell:
@@ -17,16 +49,16 @@ Set-Location D:\laragon\www\UniPath\mobile
 flutter pub get
 flutter analyze --no-pub
 flutter test --no-pub
-flutter build apk --debug
+flutter build apk --debug --flavor standard -t lib/main.dart
 ```
 
 Build APK debug dengan base URL backend yang dipilih:
 
 ```powershell
-flutter build apk --debug --dart-define=API_BASE_URL=http://10.0.2.2/UniPath/backend/public/api/v1
+flutter build apk --debug --flavor standard -t lib/main.dart --dart-define=API_BASE_URL=http://10.0.2.2/UniPath/backend/public/api/v1
 ```
 
-APK berada di `mobile/build/app/outputs/flutter-apk/app-debug.apk`. Folder build adalah artefak lokal dan tidak perlu di-commit. Jangan menimpa APK yang sedang dipakai developer lain tanpa koordinasi.
+Folder build adalah artefak lokal dan tidak perlu di-commit. Jangan menimpa APK yang sedang dipakai developer lain tanpa koordinasi.
 
 ## Memilih alamat API
 
@@ -37,7 +69,7 @@ Kode di `lib/core/config/api_config.dart` menerima compile-time define `API_BASE
 Jalankan Apache/Laragon pada komputer host dan gunakan `10.0.2.2`, bukan `localhost` atau `127.0.0.1` dari dalam emulator:
 
 ```powershell
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2/UniPath/backend/public/api/v1
+flutter run --flavor standard -t lib/main.dart --dart-define=API_BASE_URL=http://10.0.2.2/UniPath/backend/public/api/v1
 ```
 
 ### Perangkat Android fisik melalui USB
@@ -45,9 +77,10 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2/UniPath/backend/public/ap
 Jika Apache lokal mendengarkan di port 80, hubungkan perangkat dengan ADB dan buat reverse tunnel:
 
 ```powershell
+$deviceId = '<ID_PERANGKAT>' # Ganti dengan serial dari adb devices -l
 adb devices -l
 adb reverse tcp:8080 tcp:80
-flutter run -d <ID_PERANGKAT> --dart-define=API_BASE_URL=http://127.0.0.1:8080/UniPath/backend/public/api/v1
+flutter run --flavor standard -t lib/main.dart -d $deviceId --dart-define=API_BASE_URL=http://127.0.0.1:8080/UniPath/backend/public/api/v1
 ```
 
 `127.0.0.1:8080` di perangkat diteruskan ke port 80 host melalui USB. Perintah ini tidak menggantikan autentikasi API.

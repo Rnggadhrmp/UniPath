@@ -52,7 +52,7 @@ $incrementalVariable = 'ORG_GRADLE_PROJECT_kotlin.incremental'
 Set-Item "Env:$strategyVariable" 'in-process'
 Set-Item "Env:$incrementalVariable" 'false'
 try {
-    flutter build apk --debug --no-pub
+    flutter build apk --debug --flavor standard -t lib/main.dart --no-pub
 } finally {
     Remove-Item "Env:$strategyVariable" -ErrorAction SilentlyContinue
     Remove-Item "Env:$incrementalVariable" -ErrorAction SilentlyContinue

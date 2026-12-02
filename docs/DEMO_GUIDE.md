@@ -40,6 +40,8 @@ Jangan menampilkan kata sandi, token, lampiran privat, atau identitas pemohon pa
 
 Gunakan perangkat Android dan build yang telah disiapkan tim. Untuk alur mahasiswa/dosen, minta pemegang akun masuk sendiri di perangkat. Jangan meminta atau menampilkan kredensial di chat, slide, atau rekaman.
 
+Aplikasi umum memakai flavor `standard` (`id.ac.unp.unipath`) dengan entrypoint `lib/main.dart`; perintah build dan run lengkap ada di [Setup aplikasi Android](SETUP_MOBILE.md). Pilot navigasi satu lantai memakai flavor `pilot` (`id.ac.unp.unipath.pilot`) dan merupakan instalasi terpisah untuk uji internal. Pilot meminta PNG dari galeri, menyimpan anotasi hanya selama sesi layar, dan menampilkan biaya sebagai jumlah sambungan konseptual, bukan meter. Denah dan rute pilot belum diverifikasi sebagai kondisi gedung FT UNP.
+
 ### 1. Beranda sebagai tamu
 
 1. Tampilkan beranda dan pintasan layanan.
@@ -128,9 +130,10 @@ Rujuk [Setup backend](SETUP_BACKEND.md) dan [Setup mobile](SETUP_MOBILE.md) untu
 
   ```powershell
   Set-Location D:\laragon\www\UniPath\mobile
+  $deviceId = '<ID_PERANGKAT>' # Ganti dengan serial dari adb devices -l
   adb devices -l
   adb reverse tcp:8080 tcp:80
-  flutter run -d <ID_PERANGKAT> --dart-define=API_BASE_URL=http://127.0.0.1:8080/UniPath/backend/public/api/v1
+  flutter run --flavor standard -t lib/main.dart -d $deviceId --dart-define=API_BASE_URL=http://127.0.0.1:8080/UniPath/backend/public/api/v1
   ```
 
 - Admin pada Laragon host: `http://UniPath.test/backend/public/admin`.

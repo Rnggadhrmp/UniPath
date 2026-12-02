@@ -5,13 +5,17 @@ use App\Http\Controllers\Admin\BuildingController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\FacilityReportController;
+use App\Http\Controllers\Admin\FloorActivationController;
 use App\Http\Controllers\Admin\FloorPlanController;
 use App\Http\Controllers\Admin\GraphEditorController;
 use App\Http\Controllers\Admin\InfrastructureController;
 use App\Http\Controllers\Admin\InterFloorConnectionController;
 use App\Http\Controllers\Admin\LostFoundController;
 use App\Http\Controllers\Admin\QrCheckpointController;
+use App\Http\Controllers\Admin\ReservationController;
 use App\Http\Controllers\Admin\RoomController;
+use App\Http\Controllers\Admin\ScheduleController;
+use App\Http\Controllers\ClassroomAvailabilityController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -24,12 +28,12 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::post('/logout', [AdminSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
 
     Route::middleware(['auth:web', 'admin.web'])->group(function (): void {
-        Route::get('schedules/availability', \App\Http\Controllers\ClassroomAvailabilityController::class)->name('schedules.preview');
-        Route::resource('schedules', \App\Http\Controllers\Admin\ScheduleController::class)->except('show');
+        Route::get('schedules/availability', ClassroomAvailabilityController::class)->name('schedules.preview');
+        Route::resource('schedules', ScheduleController::class)->except('show');
         Route::get('/', DashboardController::class)->name('dashboard');
-        Route::get('/reservations', [\App\Http\Controllers\Admin\ReservationController::class, 'index'])->name('reservations.index');
-        Route::get('/reservations/{reservation}', [\App\Http\Controllers\Admin\ReservationController::class, 'show'])->whereNumber('reservation')->name('reservations.show');
-        Route::patch('/reservations/{reservation}/decision', [\App\Http\Controllers\Admin\ReservationController::class, 'decide'])->whereNumber('reservation')->name('reservations.decide');
+        Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
+        Route::get('/reservations/{reservation}', [ReservationController::class, 'show'])->whereNumber('reservation')->name('reservations.show');
+        Route::patch('/reservations/{reservation}/decision', [ReservationController::class, 'decide'])->whereNumber('reservation')->name('reservations.decide');
         Route::get('/reports', [FacilityReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/{report}', [FacilityReportController::class, 'show'])->whereNumber('report')->name('reports.show');
         Route::post('/reports/{report}/status', [FacilityReportController::class, 'transition'])->whereNumber('report')->name('reports.transition');
@@ -50,6 +54,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/buildings/{building}/publish', [BuildingController::class, 'publish'])->whereNumber('building')->name('buildings.publish');
         Route::post('/buildings/{building}/unpublish', [BuildingController::class, 'unpublish'])->whereNumber('building')->name('buildings.unpublish');
         Route::get('/buildings/{building}', [BuildingController::class, 'show'])->whereNumber('building')->name('buildings.show');
+        Route::get('/buildings/{building}/survey', [BuildingController::class, 'survey'])->whereNumber('building')->name('buildings.survey');
         Route::get('/buildings/{building}/inter-floor-connections', [InterFloorConnectionController::class, 'index'])->whereNumber('building')->name('buildings.inter-floor-connections.index');
         Route::post('/buildings/{building}/inter-floor-connections', [InterFloorConnectionController::class, 'store'])->whereNumber('building')->name('buildings.inter-floor-connections.store');
         Route::patch('/buildings/{building}/inter-floor-connections/{edge}', [InterFloorConnectionController::class, 'update'])->whereNumber(['building', 'edge'])->name('buildings.inter-floor-connections.update');
@@ -68,11 +73,11 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/buildings/{building}/floors', [InfrastructureController::class, 'storeFloor'])->whereNumber('building')->name('buildings.floors.store');
         Route::get('/buildings/{building}/floors/{floor}/edit', [InfrastructureController::class, 'editFloor'])->whereNumber(['building', 'floor'])->name('buildings.floors.edit');
         Route::put('/buildings/{building}/floors/{floor}', [InfrastructureController::class, 'updateFloor'])->whereNumber(['building', 'floor'])->name('buildings.floors.update');
-        Route::patch('/buildings/{building}/floors/{floor}/activation', [\App\Http\Controllers\Admin\FloorActivationController::class, 'update'])->whereNumber(['building', 'floor'])->name('buildings.floors.activation');
+        Route::patch('/buildings/{building}/floors/{floor}/activation', [FloorActivationController::class, 'update'])->whereNumber(['building', 'floor'])->name('buildings.floors.activation');
         Route::get('/buildings/{building}/floors/{floor}/floorplan', [FloorPlanController::class, 'show'])->whereNumber(['building', 'floor'])->name('buildings.floors.floorplan.show');
         Route::post('/buildings/{building}/floors/{floor}/floorplan', [FloorPlanController::class, 'store'])->whereNumber(['building', 'floor'])->name('buildings.floors.floorplan.store');
-        Route::get('/buildings/{building}/floors/{floor}/editor', [GraphEditorController::class, 'show'])->whereNumber(['building','floor'])->name('buildings.floors.editor');
-        Route::post('/buildings/{building}/floors/{floor}/editor', [GraphEditorController::class, 'save'])->whereNumber(['building','floor'])->name('buildings.floors.editor.save');
+        Route::get('/buildings/{building}/floors/{floor}/editor', [GraphEditorController::class, 'show'])->whereNumber(['building', 'floor'])->name('buildings.floors.editor');
+        Route::post('/buildings/{building}/floors/{floor}/editor', [GraphEditorController::class, 'save'])->whereNumber(['building', 'floor'])->name('buildings.floors.editor.save');
         Route::get('/qr-checkpoints', [QrCheckpointController::class, 'index'])->name('qr-checkpoints.index');
     });
 });

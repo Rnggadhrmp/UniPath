@@ -79,14 +79,14 @@ class BuildingController extends Controller
 
     public function create(): View
     {
-        return view('admin.buildings.form', ['building' => new Building()]);
+        return view('admin.buildings.form', ['building' => new Building]);
     }
 
     public function store(SaveBuildingRequest $request): RedirectResponse
     {
         $data = $request->safe()->only(['code', 'name', 'description', 'latitude', 'longitude']);
         $building = DB::transaction(function () use ($data): Building {
-            $building = new Building();
+            $building = new Building;
             $building->fill($data);
             $building->forceFill([
                 'status' => 'draft',
@@ -105,24 +105,54 @@ class BuildingController extends Controller
     public function show(Building $building, FloorPlanStorage $plans, NavigationReadiness $navigation): Response
     {
         try {
-            $building->load(['floors' => function ($query): void {
-                $query->select(['id', 'building_id', 'floor_number', 'label', 'floorplan_path', 'width_m', 'height_m', 'is_active'])
-                    ->withCount([
-                        'rooms as rooms_count',
-                        'rooms as active_rooms_count' => fn ($rooms) => $rooms->where('is_active', true),
-                        'navigationNodes as nodes_count',
-                        'navigationNodes as active_nodes_count' => fn ($nodes) => $nodes->where('is_active', true),
-                    ])
-                    ->orderBy('floor_number');
-            }]);
+            return response()->view('admin.buildings.show', $this->navigationData($building, $plans, $navigation));
+        } catch (QueryException) {
+            return response()->view('admin.data-unavailable', ['section' => 'detail gedung'], 503);
+        }
+    }
 
-            $floorRecords = $building->floors;
-            $floors = $floorRecords->map(function ($floor) use ($plans): array {
-                $plan = $plans->rasterMetadata($floor->floorplan_path);
-                $dimensionsMissing = $floor->width_m === null || $floor->height_m === null;
-                $dimensionsInvalid = ! $dimensionsMissing && ((float) $floor->width_m <= 0 || (float) $floor->height_m <= 0);
+    public function survey(Building $building, FloorPlanStorage $plans, NavigationReadiness $navigation): Response
+    {
+        abort_if($this->isArchived($building), 404);
 
-                return [
+        try {
+            return response()->view('admin.buildings.survey', $this->navigationData($building, $plans, $navigation))
+                ->header('Cache-Control', 'private, no-store');
+        } catch (QueryException) {
+            return response()->view('admin.data-unavailable', ['section' => 'lembar survei gedung'], 503);
+        }
+    }
+
+    private function navigationData(Building $building, FloorPlanStorage $plans, NavigationReadiness $navigation): array
+    {
+        $building->load(['floors' => function ($query): void {
+            $query->select(['id', 'building_id', 'floor_number', 'label', 'floorplan_path', 'width_m', 'height_m', 'is_active'])
+                ->withCount([
+                    'rooms as rooms_count',
+                    'rooms as active_rooms_count' => fn ($rooms) => $rooms->where('is_active', true),
+                    'navigationNodes as nodes_count',
+                    'navigationNodes as active_nodes_count' => fn ($nodes) => $nodes->where('is_active', true),
+                ])
+                ->addSelect([
+                    'local_edges_count' => DB::table('navigation_edges as e')->selectRaw('count(*)')
+                        ->join('navigation_nodes as a', 'a.id', '=', 'e.source_node_id')
+                        ->join('navigation_nodes as b', 'b.id', '=', 'e.target_node_id')
+                        ->whereColumn('a.floor_id', 'floors.id')->whereColumn('b.floor_id', 'a.floor_id')
+                        ->whereNull('a.deleted_at')->whereNull('b.deleted_at'),
+                    'checkpoints_count' => DB::table('qr_checkpoints as qr')->selectRaw('count(*)')
+                        ->join('navigation_nodes as n', 'n.id', '=', 'qr.node_id')
+                        ->whereColumn('n.floor_id', 'floors.id')->whereNull('n.deleted_at'),
+                ])
+                ->orderBy('floor_number');
+        }]);
+
+        $floorRecords = $building->floors;
+        $floors = $floorRecords->map(function ($floor) use ($plans): array {
+            $plan = $plans->rasterMetadata($floor->floorplan_path);
+            $dimensionsMissing = $floor->width_m === null || $floor->height_m === null;
+            $dimensionsInvalid = ! $dimensionsMissing && ((float) $floor->width_m <= 0 || (float) $floor->height_m <= 0);
+
+            return [
                 'id' => $floor->id,
                 'floor_number' => $floor->floor_number,
                 'label' => $floor->label,
@@ -133,22 +163,21 @@ class BuildingController extends Controller
                 'active_rooms_count' => $floor->active_rooms_count,
                 'nodes_count' => $floor->nodes_count,
                 'active_nodes_count' => $floor->active_nodes_count,
+                'local_edges_count' => (int) $floor->local_edges_count,
+                'checkpoints_count' => (int) $floor->checkpoints_count,
                 'floorplan_available' => $plan !== null || $plans->isSupportedByPublicGraph($floor->floorplan_path),
                 'floorplan_private' => $plans->isAdminPrivatePath($floor->floorplan_path),
                 'floorplan_admin_preview' => $plan !== null,
                 'floorplan_invalid' => filled($floor->floorplan_path) && $plan === null && ! $plans->isSupportedByPublicGraph($floor->floorplan_path),
                 'dimensions_missing' => $dimensionsMissing,
                 'dimensions_invalid' => $dimensionsInvalid,
-                ];
-            });
+            ];
+        });
 
-            $isArchived = $this->isArchived($building);
-            $readiness = $this->buildingReadiness($building, $floorRecords, $plans, $navigation);
+        $isArchived = $this->isArchived($building);
+        $readiness = $this->buildingReadiness($building, $floorRecords, $plans, $navigation);
 
-            return response()->view('admin.buildings.show', compact('building', 'floors', 'isArchived', 'readiness'));
-        } catch (QueryException) {
-            return response()->view('admin.data-unavailable', ['section' => 'detail gedung'], 503);
-        }
+        return compact('building', 'floors', 'isArchived', 'readiness');
     }
 
     private function buildingReadiness(Building $building, Collection $floors, FloorPlanStorage $plans, NavigationReadiness $navigation): array

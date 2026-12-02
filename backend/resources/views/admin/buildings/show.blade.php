@@ -12,7 +12,10 @@
 <div class="flex flex-wrap items-start justify-between gap-4">
     <x-admin.page-heading :title="$building->name" :description="$building->code" />
     @unless ($isArchived)
-        <a class="admin-action" href="{{ route('admin.buildings.edit', $building) }}">Edit gedung</a>
+        <div class="flex flex-wrap gap-2">
+            <a class="admin-action" href="{{ route('admin.buildings.edit', $building) }}">Edit gedung</a>
+            <a class="admin-action" href="#building-data-sequence-title">Persiapan survei</a>
+        </div>
     @endunless
 </div>
 
@@ -229,20 +232,42 @@
         </div>
     </section>
 
-    <section class="admin-section mt-5" aria-labelledby="building-data-sequence-title">
-        <h2 id="building-data-sequence-title" class="text-lg font-bold">Urutan pencatatan lapangan</h2>
-        <ol class="mt-3 grid gap-3 text-sm md:grid-cols-3">
-            <li class="admin-panel">
-                <span class="font-semibold">1. Titik dan lantai</span>
-                <p class="admin-filter-help mt-1">Catat koordinat dari titik referensi yang disepakati dan sumber yang dapat dipercaya. Daftarkan hanya lantai yang benar-benar ada; verifikasi koordinat dan publikasi tetap tindakan terpisah.</p>
+    <section class="admin-panel admin-content-panel admin-section" aria-labelledby="building-data-sequence-title">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h2 id="building-data-sequence-title" class="text-lg font-bold">Persiapan survei navigasi</h2>
+                <p class="admin-filter-help mt-1">Gunakan data tersimpan sebagai titik awal. Nama, izin denah, dan kondisi jalur perlu dicocokkan dengan sumber resmi atau pengamatan lapangan.</p>
+            </div>
+            <a class="admin-action" href="{{ route('admin.buildings.survey', $building) }}">Buka lembar survei untuk dicetak</a>
+        </div>
+        <ol class="mt-4 list-decimal space-y-4 pl-5 text-sm">
+            <li>
+                <h3 class="font-semibold">Identitas dan koordinat</h3>
+                <p>{{ $readiness['profile_complete'] ? 'Nama dan kode tercatat.' : 'Nama atau kode belum lengkap.' }} Status koordinat: {{ $readiness['coordinate_label'] }}.</p>
+                <a class="admin-link" href="{{ route('admin.buildings.edit', $building) }}">Periksa profil gedung</a> ·
+                <a class="admin-link" href="#coordinate-management-title">Tinjau verifikasi koordinat</a>
             </li>
-            <li class="admin-panel">
-                <span class="font-semibold">2. Ruang dan denah</span>
-                <p class="admin-filter-help mt-1">Masukkan nama serta kode ruang sesuai pencatatan lapangan, tautkan ke lantai yang benar, lalu unggah denah aktual dengan dimensi terukur dan orientasi yang dapat diperiksa.</p>
+            <li>
+                <h3 class="font-semibold">Lantai, denah, dan ruang</h3>
+                @if ($floors->isEmpty())
+                    <p>Belum ada lantai tercatat. Cocokkan nomor dan label lantai dengan papan penanda, lalu siapkan denah berizin dan inventaris ruang.</p>
+                    <a class="admin-link" href="{{ route('admin.buildings.floors.create', $building) }}">Tambah lantai setelah survei</a>
+                @else
+                    <p>{{ $floors->count() }} lantai dan {{ $readiness['room_count'] }} ruang tercatat. Periksa izin, orientasi dan dimensi denah, serta kecocokan kode ruang dengan papan penanda.</p>
+                    <a class="admin-link" href="#floors-title">Tinjau rincian per lantai</a> ·
+                    <a class="admin-link" href="{{ route('admin.rooms.index', ['building_id' => $building->id]) }}">Tinjau daftar ruang</a>
+                @endif
             </li>
-            <li class="admin-panel">
-                <span class="font-semibold">3. Graf dan checkpoint</span>
-                <p class="admin-filter-help mt-1">Tempatkan node dan ukur koneksi saat lantai nonaktif. Aktifkan lantai setelah meninjau data, lalu terbitkan gedung melalui tindakan terpisah. Catat tangga/lift antarlantai bila memang tersedia. Tambahkan checkpoint QR secara terpisah setelah node tujuan diperiksa.</p>
+            <li>
+                <h3 class="font-semibold">Titik, jalur, dan checkpoint QR</h3>
+                <p>Ukur jarak dari titik ke titik dan catat arah yang dapat dilalui. Jika ada beberapa lantai, periksa akses tangga atau lift. Jika QR diperlukan, cocokkan lokasi fisik dan titik tujuan.</p>
+                <a class="admin-link" href="{{ route('admin.buildings.inter-floor-connections.index', $building) }}">Tinjau koneksi antarlantai</a> ·
+                <a class="admin-link" href="{{ route('admin.qr-checkpoints.index', ['building_id' => $building->id]) }}">Tinjau checkpoint QR</a>
+            </li>
+            <li>
+                <h3 class="font-semibold">Pemeriksaan teknis</h3>
+                <p>{{ $readiness['publishable'] ? 'Persyaratan teknis terpenuhi saat ini.' : 'Persyaratan teknis belum terpenuhi.' }} Status terbit tetap mengikuti tindakan publikasi yang terpisah.</p>
+                <a class="admin-link" href="#graph-prerequisite-title">Lihat penghalang dan cakupan rute</a>
             </li>
         </ol>
     </section>
@@ -276,6 +301,10 @@
                     <div><dt class="text-slate-600">Denah</dt><dd class="mt-1">{{ $floor['floorplan_private'] && $floor['floorplan_admin_preview'] ? 'Tersedia · disajikan setelah publikasi' : ($floor['floorplan_available'] ? ($floor['floorplan_admin_preview'] ? 'Tersedia dan terbaca' : 'Tersedia untuk Graph V2; editor perlu raster') : ($floor['floorplan_invalid'] ? 'Berkas perlu diperiksa' : 'Belum diunggah')) }}</dd></div>
                     <div><dt class="text-slate-600">Ruang</dt><dd class="mt-1 tabular-nums">{{ $floor['active_rooms_count'] }} aktif dari {{ $floor['rooms_count'] }}</dd></div>
                     <div><dt class="text-slate-600">Node graf</dt><dd class="mt-1 tabular-nums">{{ $floor['active_nodes_count'] }} aktif dari {{ $floor['nodes_count'] }}</dd></div>
+                    @unless ($isArchived)
+                        <div><dt class="text-slate-600">Koneksi selantai</dt><dd class="mt-1 tabular-nums">{{ $floor['local_edges_count'] }} tercatat</dd></div>
+                        <div><dt class="text-slate-600">Checkpoint QR</dt><dd class="mt-1 tabular-nums">{{ $floor['checkpoints_count'] }} tercatat</dd></div>
+                    @endunless
                 </dl>
                 <a href="{{ route('admin.buildings.floors.show', ['building' => $building, 'floor' => $floor['id']]) }}" class="admin-link mt-3 inline-flex min-h-11 items-center text-sm">
                     Lihat detail lantai<span class="sr-only"> {{ $floor['label'] ?: $floor['floor_number'] }}</span>

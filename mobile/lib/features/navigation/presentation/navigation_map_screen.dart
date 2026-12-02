@@ -297,7 +297,7 @@ class _NavigationMapContent extends ConsumerWidget {
                   onRetry: onRetry,
                   compact: true,
                 ),
-                data: (asset) => _InteractiveFloorplan(
+                data: (asset) => NavigationFloorplanCanvas(
                   asset: asset,
                   floor: floor,
                   graph: graph,
@@ -439,8 +439,9 @@ class _MapHeader extends StatelessWidget {
   );
 }
 
-class _InteractiveFloorplan extends StatefulWidget {
-  const _InteractiveFloorplan({
+class NavigationFloorplanCanvas extends StatefulWidget {
+  const NavigationFloorplanCanvas({
+    super.key,
     required this.asset,
     required this.floor,
     required this.graph,
@@ -449,6 +450,9 @@ class _InteractiveFloorplan extends StatefulWidget {
     required this.destinationNodeId,
     required this.route,
     required this.onStartSelected,
+    this.onMapTap,
+    this.showAllNodes = false,
+    this.allowMissingDimensions = false,
   });
 
   final FloorplanAsset asset;
@@ -459,12 +463,16 @@ class _InteractiveFloorplan extends StatefulWidget {
   final String destinationNodeId;
   final NavigationRoute? route;
   final ValueChanged<String> onStartSelected;
+  final ValueChanged<Offset>? onMapTap;
+  final bool showAllNodes;
+  final bool allowMissingDimensions;
 
   @override
-  State<_InteractiveFloorplan> createState() => _InteractiveFloorplanState();
+  State<NavigationFloorplanCanvas> createState() =>
+      _NavigationFloorplanCanvasState();
 }
 
-class _InteractiveFloorplanState extends State<_InteractiveFloorplan> {
+class _NavigationFloorplanCanvasState extends State<NavigationFloorplanCanvas> {
   final TransformationController _transformController =
       TransformationController();
   late double? _imageAspectRatio;
@@ -476,7 +484,7 @@ class _InteractiveFloorplanState extends State<_InteractiveFloorplan> {
   }
 
   @override
-  void didUpdateWidget(covariant _InteractiveFloorplan oldWidget) {
+  void didUpdateWidget(covariant NavigationFloorplanCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.floor.id != widget.floor.id) {
       _transformController.value = Matrix4.identity();
@@ -649,7 +657,8 @@ class _InteractiveFloorplanState extends State<_InteractiveFloorplan> {
   Widget build(BuildContext context) {
     final width = widget.floor.widthM;
     final height = widget.floor.heightM;
-    if (width == null || height == null || width <= 0 || height <= 0) {
+    if (!widget.allowMissingDimensions &&
+        (width == null || height == null || width <= 0 || height <= 0)) {
       return const Center(child: Text('Dimensi denah belum tersedia.'));
     }
 
@@ -702,6 +711,10 @@ class _InteractiveFloorplanState extends State<_InteractiveFloorplan> {
                         );
                   if (candidate.isNotEmpty) {
                     widget.onStartSelected(candidate.first.node.id);
+                  } else {
+                    widget.onMapTap?.call(
+                      geometry.normalizedPoint(details.localPosition),
+                    );
                   }
                 },
                 child: Stack(
@@ -721,6 +734,7 @@ class _InteractiveFloorplanState extends State<_InteractiveFloorplan> {
                         startNodeId: widget.startNodeId,
                         destinationNodeId: widget.destinationNodeId,
                         route: widget.route,
+                        showAllNodes: widget.showAllNodes,
                       ),
                       size: viewport,
                     ),
@@ -863,6 +877,7 @@ class _RouteOverlayPainter extends CustomPainter {
     required this.startNodeId,
     required this.destinationNodeId,
     required this.route,
+    this.showAllNodes = false,
   });
 
   final NavigationGraph graph;
@@ -871,6 +886,7 @@ class _RouteOverlayPainter extends CustomPainter {
   final String? startNodeId;
   final String destinationNodeId;
   final NavigationRoute? route;
+  final bool showAllNodes;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -881,6 +897,20 @@ class _RouteOverlayPainter extends CustomPainter {
       ..strokeWidth = 5
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
+
+    if (showAllNodes) {
+      for (final node in graph.nodes.where(
+        (node) => node.active && node.floorId == floorId,
+      )) {
+        _drawMarker(
+          canvas,
+          geometry.mapPoint(node.x, node.y),
+          node.id,
+          AppColors.brandDeep,
+          false,
+        );
+      }
+    }
 
     if (route != null) {
       for (var index = 0; index < route!.edgePath.length; index++) {
@@ -987,6 +1017,7 @@ class _RouteOverlayPainter extends CustomPainter {
       oldDelegate.startNodeId != startNodeId ||
       oldDelegate.destinationNodeId != destinationNodeId ||
       oldDelegate.route != route ||
+      oldDelegate.showAllNodes != showAllNodes ||
       oldDelegate.geometry.contentRect != geometry.contentRect;
 }
 

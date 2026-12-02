@@ -14,11 +14,18 @@ function init(root) {
         objects.set(key,{kind,row});
         picker.add(new Option(kind==='node'?row.code:code(row.source_node_id)+(row.is_bidirectional?' ↔ ':' → ')+code(row.target_node_id)+' · '+row.distance_meters+' m',key));
     }
-    let kind,row,pan=true,zoom=1,baseline,dirty=false,busy=false,stale=false,gesture;
+    let kind,row,pan=true,zoom=1,baseline,dirty=false,busy=false,stale=false,gesture,endpoint;
     const snapshot=()=>JSON.stringify([...new FormData(form)]);
     const discard=()=>!dirty || confirm('Buang perubahan lokal pada objek ini?');
+    function report(message) {
+        feedback.textContent = stale ? 'Graf berubah. Salin perubahan lokal lalu muat ulang halaman.' : message;
+    }
     function controls(){
         get('[data-pan]').setAttribute('aria-pressed',String(pan));
+        get('[data-inspect]').setAttribute('aria-pressed', String(!pan && !endpoint));
+        for (const button of root.querySelectorAll('[data-endpoint]')) {
+            button.setAttribute('aria-pressed', String(!pan && endpoint === button.dataset.endpoint));
+        }
         for(const b of root.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed',String(!pan && !row && kind===b.dataset.mode));
         svg.style.touchAction=pan?'pan-x pan-y':'none';
         svg.style.cursor=pan?'grab':'crosshair';
@@ -29,7 +36,7 @@ function init(root) {
         if(field('room_id').disabled) field('room_id').value='';
     }
     function select(type,object=null){
-        form.reset(); kind=type; row=object;
+        form.reset(); kind=type; row=object; endpoint=null;
         picker.value=row?kind+':'+row.id:'';
         field('kind').value=kind;field('id').value=row?.id??'';
         for(const group of form.querySelectorAll('fieldset')){
@@ -54,7 +61,7 @@ function init(root) {
     function refresh(){
         dirty=snapshot()!==baseline;
         const error=edgeError();
-        feedback.textContent=stale?'Graf berubah. Salin perubahan lokal lalu muat ulang halaman.':error || (dirty?'Ada perubahan lokal yang belum disimpan.':'Tidak ada perubahan lokal.');
+        report(error || (dirty?'Ada perubahan lokal yang belum disimpan.':'Tidak ada perubahan lokal.'));
         get('[data-save]').disabled=!dirty||stale||!!error;
         get('[data-reset]').disabled=!dirty;
         draw();
@@ -67,7 +74,8 @@ function init(root) {
     function draw(){
         const dots=get('[data-nodes]'),lines=get('[data-edges]');
         dots.replaceChildren();lines.replaceChildren();
-        const unit=box.width/(svg.getBoundingClientRect().width||500);
+        const matrix = svg.getScreenCTM();
+        const unit = 1 / (matrix && Math.hypot(matrix.a, matrix.b) || 1);
         const pts=new Map(nodes.map(n=>[String(n.id),[n.x_normalized*box.width,n.y_normalized*box.height]]));
         const id=String(row?.id??'new'), x=field('x_normalized'),y=field('y_normalized');
         if(kind==='node' && x.value && y.value && x.validity.valid && y.validity.valid)pts.set(id,[x.valueAsNumber*box.width,y.valueAsNumber*box.height]);
@@ -90,26 +98,56 @@ function init(root) {
         }
         for(const [key,[cx,cy]] of pts){
             const active=kind==='node'?key===id:key===a||key===b;
-            shape(dots,'circle',{cx,cy,r:(active?9:7)*unit,fill:active?'#a34400':'#4338ca',stroke:'white','stroke-width':2,'vector-effect':'non-scaling-stroke'},'node:'+key);
+            const object = objects.get('node:'+key)?.row;
+            const type = kind==='node' && key===id ? field('node_type').value : object?.node_type;
+            const radius = (active?9:7)*unit;
+            const attrs = {fill:active?'#a34400':'#4338ca',stroke:'white','stroke-width':2,'vector-effect':'non-scaling-stroke'};
+            const shapeKey = 'node:'+key;
+            let marker;
+            if (type === 'stairs') {
+                marker = shape(dots, 'polygon', {...attrs, points:`${cx},${cy-radius} ${cx-radius},${cy+radius} ${cx+radius},${cy+radius}`}, shapeKey);
+            } else if (type === 'lift') {
+                marker = shape(dots, 'rect', {...attrs, x:cx-radius, y:cy-radius, width:2*radius, height:2*radius}, shapeKey);
+            } else {
+                marker = shape(dots, 'circle', {...attrs,cx,cy,r:radius}, shapeKey);
+            }
+            const title = document.createElementNS(svg.namespaceURI, 'title');
+            title.textContent = kind==='node' && key===id ? field('code').value || 'Titik baru' : object?.code ?? '';
+            marker.append(title);
         }
         get('[data-connection]').textContent=kind==='edge'?('Asal '+code(a)+' · Tujuan '+code(b)+' · '+({'0':'Satu arah','1':'Dua arah'}[field('is_bidirectional').value]??'Pilih arah')+' · '+(field('distance_meters').value||'…')+' m'):'';
     }
-    const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
-    function place(x,y){
+    function point(e) {
+        const matrix = svg.getScreenCTM();
+        if (!matrix) return null;
+        const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+        return Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null;
+    }
+    function place(x,y,clamp=false){
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        if (!clamp && (x<0 || x>box.width || y<0 || y>box.height)) {
+            report('Pilih posisi di dalam gambar denah.');
+            return;
+        }
         const norm=(v,size)=>Math.max(0,Math.min(1,v/size)).toFixed(6);
         field('x_normalized').value=norm(x,box.width);field('y_normalized').value=norm(y,box.height);refresh();
     }
     svg.onpointerdown=e=>{
         if(busy||!e.isPrimary||e.button!==0||(pan&&e.pointerType!=='mouse'))return;
         const key=e.target.dataset.key,obj=objects.get(key);
-        if(!pan && kind==='edge' && !row && obj?.kind==='node'){
+        if(!pan && kind==='edge' && (endpoint || !row) && obj?.kind==='node'){
             const first=field('source_node_id'),last=field('target_node_id');
-            if(first.value && last.value){feedback.textContent='Ubah asal atau tujuan pada panel properti.';return;}
-            if(first.value===String(obj.row.id)){feedback.textContent='Pilih titik tujuan berbeda.';return;}
-            (first.value?last:first).value=obj.row.id;refresh();return;
+            if(!endpoint && first.value && last.value){report('Pilih asal atau tujuan untuk mengganti titik.');return;}
+            const selected=endpoint ? field(endpoint) : first.value ? last : first;
+            const other=selected===first ? last : first;
+            if(other.value===String(obj.row.id)){report('Pilih dua titik berbeda.');return;}
+            selected.value=obj.row.id;endpoint=null;controls();refresh();return;
         }
+        if (!pan && endpoint) return;
+        const start = point(e);
+        if (!start) return;
         if(!pan && obj && obj.row!==row){if(!discard())return;select(obj.kind,obj.row);}
-        gesture={id:e.pointerId,start:point(e),sx:e.clientX,sy:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop,
+        gesture={id:e.pointerId,start,sx:e.clientX,sy:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop,
             node:key?.startsWith('node:'),empty:!key,x:field('x_normalized').valueAsNumber*box.width,y:field('y_normalized').valueAsNumber*box.height};
         svg.setPointerCapture(e.pointerId);
     };
@@ -119,14 +157,22 @@ function init(root) {
         if(!gesture.moved && Math.hypot(dx,dy)<4)return;
         gesture.moved=true;
         if(pan){viewport.scrollTo(gesture.left-dx,gesture.top-dy);return;}
-        if(kind==='node'&&gesture.node){const p=point(e);place(gesture.x+p.x-gesture.start.x,gesture.y+p.y-gesture.start.y);}
+        if(kind==='node'&&gesture.node){const p=point(e);if(p)place(gesture.x+p.x-gesture.start.x,gesture.y+p.y-gesture.start.y,true);}
     };
     svg.onpointerup=e=>{
-        if(gesture?.id===e.pointerId && !pan && !row && kind==='node' && gesture.empty && !gesture.moved){const p=point(e);place(p.x,p.y);}
+        if(gesture?.id===e.pointerId && !pan && !row && kind==='node' && gesture.empty && !gesture.moved){const p=point(e);if(p)place(p.x,p.y);}
         gesture=null;
     };
     svg.onpointercancel=svg.onlostpointercapture=()=>{gesture=null;};
     get('[data-pan]').onclick=()=>{pan=true;controls();};
+    get('[data-inspect]').onclick=()=>{pan=false;endpoint=null;controls();};
+    for (const button of root.querySelectorAll('[data-endpoint]')) {
+        button.onclick=()=>{
+            endpoint=endpoint===button.dataset.endpoint && !pan ? null : button.dataset.endpoint;
+            pan=false;controls();refresh();
+            if (endpoint) report(endpoint==='source_node_id' ? 'Pilih titik asal pada denah.' : 'Pilih titik tujuan pada denah.');
+        };
+    }
     for(const b of root.querySelectorAll('[data-mode]')) b.onclick=()=>{if(discard()){pan=false;select(b.dataset.mode);}};
     for(const b of root.querySelectorAll('[data-zoom]')) b.onclick=()=>{zoom=Math.max(1,Math.min(4,zoom*Number(b.dataset.zoom)));svg.style.width=zoom*100+'%';draw();};
     picker.onchange=()=>{if(discard()){const obj=objects.get(picker.value);pan=false;select(obj?.kind??'node',obj?.row);}else picker.value=row?kind+':'+row.id:'';};
@@ -142,7 +188,7 @@ function init(root) {
             const json=await res.json();
             if(!res.ok||!json.message)throw Error(Object.values(json.errors??{}).flat().join(' ')||'Penyimpanan gagal. Periksa isian dan sesi admin.');
             dirty=false;location.reload();
-        }catch(err){feedback.textContent=err instanceof SyntaxError||err instanceof TypeError?'Hasil penyimpanan belum terkonfirmasi. Perubahan lokal masih tersedia.':err.message;}
+        }catch(err){report(err instanceof SyntaxError||err instanceof TypeError?'Hasil penyimpanan belum terkonfirmasi. Perubahan lokal masih tersedia.':err.message);}
         finally{busy=false;root.inert=false;}
     };
     select('node');new ResizeObserver(draw).observe(viewport);

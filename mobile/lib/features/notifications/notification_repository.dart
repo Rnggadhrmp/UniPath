@@ -13,15 +13,29 @@ class CampusNotification {
       resource = row['resource_id'] as String,
       title = row['title'] as String,
       message = row['message'] as String,
-      timestamp = DateTime.parse(
-        "${row['created_at'].toString().replaceFirst(' ', 'T')}Z",
-      ),
+      timestamp = parseNotificationTimestamp(row['created_at']),
       read = row['read_at'] != null;
 
   final String id, type, resource, title, message;
   final DateTime timestamp;
   final bool read;
 }
+
+DateTime parseNotificationTimestamp(Object? value) {
+  if (value is! String || value.trim().isEmpty) {
+    throw const FormatException('Waktu notifikasi tidak tersedia.');
+  }
+
+  final normalized = value.trim().replaceFirst(' ', 'T');
+  final hasTimezone = RegExp(
+    r'(?:Z|[+-]\d{2}:?\d{2})$',
+    caseSensitive: false,
+  ).hasMatch(normalized);
+  return DateTime.parse(hasTimezone ? normalized : '${normalized}Z').toUtc();
+}
+
+DateTime notificationTimeInJakarta(DateTime instant) =>
+    instant.toUtc().add(const Duration(hours: 7));
 
 class NotificationRepository {
   NotificationRepository(this.api, this.tokens);

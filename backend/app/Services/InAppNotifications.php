@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\NotificationTimestamp;
 use Illuminate\Support\Facades\DB;
 
 final class InAppNotifications
@@ -53,7 +54,9 @@ final class InAppNotifications
                 'lf_claim_owner' => 'Buka laporan barang temuan Anda untuk melihat pembaruan.',
                 default => 'Buka aplikasi untuk melihat pembaruan.',
             },
-            'created_at' => now('UTC'),
+            // Convert the UTC instant to this session's wall time before MySQL
+            // TIMESTAMP applies its inverse conversion on storage.
+            'created_at' => NotificationTimestamp::utcNowExpression(DB::connection()->getDriverName()),
         ]], ['resource_type', 'transition_id'], ['transition_id']);
     }
 }

@@ -29,4 +29,35 @@ void main() {
     );
     expect(markAll.onPressed, isNull);
   });
+
+  testWidgets('Pusat Notifikasi menampilkan instant UTC sebagai waktu WIB', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          notificationPageProvider(null).overrideWith(
+            (ref) async => (
+              items: [
+                CampusNotification({
+                  'id': '1',
+                  'resource_type': 'report',
+                  'resource_id': 'report-1',
+                  'title': 'Laporan diverifikasi',
+                  'message': 'Buka laporan untuk melihat tindak lanjut.',
+                  'created_at': '2026-12-02T18:30:00Z',
+                  'read_at': null,
+                }),
+              ],
+              next: null,
+            ),
+          ),
+        ],
+        child: const MaterialApp(home: NotificationCenter()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Thu, Dec 3 · 01:30 WIB'), findsOneWidget);
+  });
 }

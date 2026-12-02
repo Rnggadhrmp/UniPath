@@ -106,7 +106,7 @@ class _NotificationCenterState extends ConsumerState<NotificationCenter> {
   });
 
   String _date(BuildContext context, DateTime instant) {
-    final date = instant.toUtc().add(const Duration(hours: 7));
+    final date = notificationTimeInJakarta(instant);
     final locale = MaterialLocalizations.of(context);
     return '${locale.formatMediumDate(date)} · '
         '${locale.formatTimeOfDay(TimeOfDay.fromDateTime(date), alwaysUse24HourFormat: true)} WIB';

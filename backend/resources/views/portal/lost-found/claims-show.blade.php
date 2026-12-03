@@ -1,0 +1,39 @@
+@extends('layouts.portal')
+
+@section('title', 'Detail klaim saya · UniPath')
+
+@section('content')
+    <article class="shell events-page report-page">
+        <a class="event-action" href="{{ route('portal.lost-found.claims') }}">
+            <span aria-hidden="true">←</span> Kembali ke klaim saya
+        </a>
+        <header class="events-heading">
+            <p class="eyebrow">Lost &amp; Found pribadi</p>
+            <h1>Detail klaim</h1>
+            <span class="event-status">{{ \App\Models\LostFoundClaim::STATUSES[$claim->status] ?? 'Status tidak tersedia' }}</span>
+        </header>
+        <dl class="event-facts">
+            <dt>Referensi klaim</dt>
+            <dd>{{ $claim->public_id }}</dd>
+            <dt>Diajukan</dt>
+            <dd>@include('portal.reports.date', ['date' => $claim->created_at])</dd>
+            @if ($claim->reviewed_at)
+                <dt>Terakhir ditinjau</dt>
+                <dd>@include('portal.reports.date', ['date' => $claim->reviewed_at])</dd>
+            @elseif ($claim->updated_at && $claim->created_at && $claim->updated_at->gt($claim->created_at))
+                <dt>Terakhir diperbarui</dt>
+                <dd>@include('portal.reports.date', ['date' => $claim->updated_at])</dd>
+            @endif
+            <dt>Referensi barang</dt>
+            <dd>{{ $claim->item?->public_id ?? 'Informasi barang tidak tersedia.' }}</dd>
+            @if ($claim->item)
+                <dt>Nama barang</dt>
+                <dd>{{ $claim->item->title }}</dd>
+            @endif
+        </dl>
+        <nav class="event-filters" aria-label="Layanan Lost &amp; Found pribadi">
+            <a href="{{ route('portal.lost-found.mine') }}">Laporan Saya</a>
+            <a href="{{ route('portal.lost-found.claims') }}" aria-current="page">Klaim Saya</a>
+        </nav>
+    </article>
+@endsection

@@ -8,6 +8,10 @@
             <p class="eyebrow">Lost &amp; Found pribadi</p>
             <h1>Laporan Lost &amp; Found saya</h1>
             <p class="intro">Riwayat barang hilang dan temuan yang Anda laporkan. Laporan di halaman ini bersifat pribadi.</p>
+            <nav class="event-filters" aria-label="Layanan Lost &amp; Found pribadi">
+                <a href="{{ route('portal.lost-found.mine') }}" aria-current="page">Laporan Saya</a>
+                <a href="{{ route('portal.lost-found.claims') }}">Klaim Saya</a>
+            </nav>
             <a class="event-action" href="{{ route('portal.lost-found.index') }}">Lihat daftar Lost &amp; Found publik</a>
         </header>
 

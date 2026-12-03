@@ -19,6 +19,7 @@ use App\Http\Controllers\ClassroomAvailabilityController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\StudentClassroomController;
 use App\Http\Controllers\StudentFacilityReportController;
+use App\Http\Controllers\StudentLostFoundClaimController;
 use App\Http\Controllers\StudentLostFoundReportController;
 use App\Http\Controllers\StudentReservationController;
 use App\Http\Controllers\StudentSessionController;
@@ -43,6 +44,8 @@ Route::middleware(EnsureStudentPortalSession::class)->group(function (): void {
     Route::get('/riwayat-reservasi/{reference}', [StudentReservationController::class, 'show'])->name('portal.reservations.show');
     Route::get('/akun/barang-hilang', [StudentLostFoundReportController::class, 'index'])->name('portal.lost-found.mine');
     Route::get('/akun/barang-hilang/{publicId}', [StudentLostFoundReportController::class, 'show'])->name('portal.lost-found.mine.show');
+    Route::get('/akun/klaim-barang-hilang', [StudentLostFoundClaimController::class, 'index'])->name('portal.lost-found.claims');
+    Route::get('/akun/klaim-barang-hilang/{publicId}', [StudentLostFoundClaimController::class, 'show'])->name('portal.lost-found.claims.show');
 });
 Route::post('/keluar', [StudentSessionController::class, 'destroy'])->middleware('auth:web')->name('portal.logout');
 

@@ -3,11 +3,11 @@
 namespace App\Services;
 
 use App\Models\LostFoundClaim;
-use App\Models\LostFoundClaimHistory;
 use App\Models\LostFoundItem;
-use App\Models\LostFoundItemHistory;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class LostFoundWorkflow
@@ -31,16 +31,33 @@ final class LostFoundWorkflow
         return array_intersect_key(LostFoundItem::STATUSES, array_flip(self::ITEM_TRANSITIONS[$status] ?? []));
     }
 
-    public function submitItem(User $reporter, array $data, ?string $photoPath, ?string $photoMime): LostFoundItem
+    /**
+     * Persist an item and its initial history atomically. The optional portal UUID comes from
+     * a verified form token. Locking the account serializes same-owner submissions on InnoDB,
+     * and the unique item UUID independently prevents a second insertion.
+     */
+    public function submitItem(User $reporter, array $data, ?string $photoPath, ?string $photoMime, ?string $portalSubmissionId = null): LostFoundItem
     {
-        return DB::transaction(function () use ($reporter, $data, $photoPath, $photoMime): LostFoundItem {
+        return DB::transaction(function () use ($reporter, $data, $photoPath, $photoMime, $portalSubmissionId): LostFoundItem {
             $current = User::query()->lockForUpdate()->findOrFail($reporter->id);
-            $this->assertActiveReporter($current);
+            if ($portalSubmissionId !== null) {
+                throw_unless($current->role === 'student' && $current->is_active, AuthorizationException::class);
+
+                // The first consistent read follows the account lock. Avoid locking the item here:
+                // claim and moderation workflows acquire the item before the acting account.
+                $existing = $current->lostFoundItems()->where('public_id', $portalSubmissionId)
+                    ->where('item_type', 'lost')->first();
+                if ($existing !== null) {
+                    return $existing;
+                }
+            } else {
+                $this->assertActiveReporter($current);
+            }
 
             $item = LostFoundItem::create([
-                'public_id' => (string) \Illuminate\Support\Str::uuid(),
+                'public_id' => $portalSubmissionId ?? (string) Str::uuid(),
                 'reporter_user_id' => $current->id,
-                'item_type' => $data['type'],
+                'item_type' => $portalSubmissionId === null ? $data['type'] : 'lost',
                 'category' => $data['category'],
                 'title' => trim($data['title']),
                 'description' => trim($data['description']),
@@ -79,7 +96,7 @@ final class LostFoundWorkflow
             }
 
             $claim = $lockedItem->claims()->create([
-                'public_id' => (string) \Illuminate\Support\Str::uuid(),
+                'public_id' => (string) Str::uuid(),
                 'claimant_user_id' => $current->id,
                 'evidence_description' => trim($data['evidence_description']),
                 'evidence_photo_path' => $photoPath,

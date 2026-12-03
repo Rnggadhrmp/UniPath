@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\ClassroomAvailabilityController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\StudentSessionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', PortalController::class)->name('portal.home');
@@ -26,13 +27,17 @@ Route::get('/lokasi', [PortalController::class, 'locations'])->name('portal.loca
 Route::get('/lokasi/{code}', [PortalController::class, 'location'])->name('portal.locations.show');
 Route::get('/barang-hilang', [PortalController::class, 'lostFoundItems'])->name('portal.lost-found.index');
 Route::get('/barang-hilang/{publicId}', [PortalController::class, 'lostFoundItem'])->name('portal.lost-found.show');
+Route::get('/masuk', [StudentSessionController::class, 'create'])->name('portal.login');
+Route::post('/masuk', [StudentSessionController::class, 'store'])->middleware('throttle:student-web-login')->name('portal.login.store');
+Route::get('/akun', [StudentSessionController::class, 'account'])->middleware('auth:web')->name('portal.account');
+Route::post('/keluar', [StudentSessionController::class, 'destroy'])->middleware('auth:web')->name('portal.logout');
 
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/login', [AdminSessionController::class, 'create'])->name('login');
     Route::post('/login', [AdminSessionController::class, 'store'])->middleware('throttle:admin-login')->name('login.store');
     Route::post('/logout', [AdminSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
 
-    Route::middleware(['auth:web', 'admin.web'])->group(function (): void {
+    Route::middleware(['auth:web', 'admin.web', 'can:use-admin-web-session'])->group(function (): void {
         Route::get('schedules/availability', ClassroomAvailabilityController::class)->name('schedules.preview');
         Route::resource('schedules', ScheduleController::class)->except('show');
         Route::get('/', DashboardController::class)->name('dashboard');

@@ -5,7 +5,19 @@
     <li><a href="{{ route('portal.events.index') }}" @if (request()->routeIs('portal.events.*')) aria-current="{{ request()->routeIs('portal.events.index') ? 'page' : 'location' }}" @endif>Agenda</a></li>
     <li><a href="{{ route('portal.lost-found.index') }}" @if (request()->routeIs('portal.lost-found.*')) aria-current="{{ request()->routeIs('portal.lost-found.index') ? 'page' : 'location' }}" @endif>Barang hilang</a></li>
     <li><a href="{{ route('portal.home') }}#android">Aplikasi Android</a></li>
-    @if ($canAccessAdmin)
+    @if (! $isStudentSession && ($canAccessAdmin ?? ($portalUser?->is_active && $portalUser->role === 'admin')))
         <li><a href="{{ route('admin.dashboard') }}">Panel Admin</a></li>
+    @elseif (! $portalUser)
+        <li><a href="{{ route('portal.login') }}" @if (request()->routeIs('portal.login')) aria-current="page" @endif>Masuk</a></li>
+    @elseif ($isStudentSession)
+        @if ($portalUser->is_active && $portalUser->role === 'student')
+            <li><a href="{{ route('portal.account') }}" @if (request()->routeIs('portal.account')) aria-current="page" @endif>Akun saya</a></li>
+        @endif
+        <li>
+            <form method="post" action="{{ route('portal.logout') }}">
+                @csrf
+                <button class="portal-nav-button" type="submit">Keluar</button>
+            </form>
+        </li>
     @endif
 </ul>

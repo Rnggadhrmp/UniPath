@@ -9,6 +9,8 @@
     @vite(['resources/css/portal.css', 'resources/js/portal.js'])
 </head>
 <body>
+    @php($portalUser = auth('web')->user())
+    @php($isStudentSession = session()->get(\App\Http\Controllers\StudentSessionController::SESSION_KEY) === true)
     <a class="skip-link" href="#konten">Lewati ke konten utama</a>
     <header class="site-header">
         <div class="shell header-inner">
@@ -25,7 +27,7 @@
                     @include('portal.navigation')
                 </nav>
             </details>
-            @if ($hasActiveSession)
+            @if ($hasActiveSession ?? $portalUser?->is_active)
                 <span class="session-status">Sesi web aktif</span>
             @endif
         </div>

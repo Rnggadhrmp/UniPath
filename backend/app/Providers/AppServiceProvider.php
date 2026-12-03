@@ -2,8 +2,11 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\StudentSessionController;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // A role change must not turn a student login into an admin session.
+        Gate::define('use-admin-web-session', static fn (User $user): bool => $user->role === 'admin'
+            && $user->is_active && request()->session()->get(StudentSessionController::SESSION_KEY) !== true);
+
         RateLimiter::for('auth-login', function (Request $request): Limit {
             $identity = mb_strtolower(trim((string) $request->input('login_id', '')));
             $ipAddress = (string) $request->ip();
@@ -39,6 +46,21 @@ class AppServiceProvider extends ServiceProvider
             return [
                 Limit::perMinute(5)->by('admin-ip:'.$key((string) $request->ip())),
                 Limit::perMinute(5)->by('admin-identity:'.$key($identity)),
+            ];
+        });
+
+        RateLimiter::for('student-web-login', function (Request $request): array {
+            $loginId = $request->input('login_id');
+            $identity = is_string($loginId) ? mb_strtolower(trim($loginId)) : '';
+            $key = static fn (string $value): string => hash_hmac('sha256', $value, (string) config('app.key'));
+            $limited = static fn (Request $request, array $headers) => response()->view('portal.auth.unavailable', [
+                'title' => 'Terlalu banyak percobaan masuk',
+                'message' => 'Tunggu sebentar sebelum mencoba masuk kembali.',
+            ], 429, $headers)->header('Cache-Control', 'private, no-store');
+
+            return [
+                Limit::perMinute(10)->by('student-ip:'.$key((string) $request->ip()))->response($limited),
+                Limit::perMinute(5)->by('student-identity:'.$key($identity))->response($limited),
             ];
         });
 

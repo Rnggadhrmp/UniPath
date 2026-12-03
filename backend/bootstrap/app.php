@@ -9,6 +9,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -19,7 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo(fn (Request $request): string => route('admin.login'));
+        $middleware->redirectGuestsTo(fn (Request $request): string => route(
+            $request->routeIs('portal.account', 'portal.logout') ? 'portal.login' : 'admin.login',
+        ));
         $middleware->alias([
             'role' => RequireRole::class,
             'account.active' => EnsureActiveAccount::class,
@@ -28,6 +31,17 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $isApi = static fn (Request $request): bool => $request->is('api/v1/*');
+
+        $exceptions->render(function (HttpExceptionInterface $exception, Request $request) {
+            if ($exception->getStatusCode() !== 419 || ! $request->routeIs('portal.login.store', 'portal.logout')) {
+                return null;
+            }
+
+            return response()->view('portal.auth.unavailable', [
+                'title' => 'Sesi formulir sudah berakhir',
+                'message' => 'Buka kembali halaman portal dan coba lagi.',
+            ], 419)->header('Cache-Control', 'private, no-store');
+        });
 
         $exceptions->render(function (ValidationException $exception, Request $request) use ($isApi) {
             if (! $isApi($request)) {

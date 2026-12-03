@@ -1,0 +1,274 @@
+<?php
+
+namespace Tests\Feature\Web;
+
+use App\Http\Controllers\StudentSessionController;
+use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+class StudentSessionTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        $this->app->bind(PreventRequestForgery::class, static fn ($app) => new class($app, $app['encrypter']) extends PreventRequestForgery
+        {
+            protected function runningUnitTests(): bool
+            {
+                return false;
+            }
+        });
+        self::createAccountSchema();
+    }
+
+    public static function createAccountSchema(): void
+    {
+        Schema::create('users', function (Blueprint $table): void {
+            $table->id();
+            $table->string('login_id')->unique();
+            $table->string('name');
+            $table->string('password');
+            $table->string('role');
+            $table->boolean('is_active');
+            $table->string('email')->nullable();
+            $table->string('phone')->nullable();
+            $table->rememberToken();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+        Schema::create('student_profiles', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('study_program_id')->nullable();
+            $table->unsignedBigInteger('class_id')->nullable();
+        });
+        foreach (['study_programs', 'classes'] as $name) {
+            Schema::create($name, function (Blueprint $table): void {
+                $table->id();
+                $table->string('name');
+                $table->softDeletes();
+            });
+        }
+    }
+
+    public function test_guest_can_browse_public_pages_and_is_sent_to_student_login_for_account(): void
+    {
+        PortalLocationsTest::createDirectorySchema();
+        PortalLostFoundTest::createLostFoundSchema();
+        $this->createEventsTable();
+
+        foreach (['portal.home', 'portal.events.index', 'portal.locations.index', 'portal.lost-found.index'] as $name) {
+            $this->get(route($name))->assertOk()->assertSee(route('portal.login'))->assertDontSee('Akun saya');
+        }
+        $this->get('/akun')->assertRedirect(route('portal.login'));
+        $this->get('/masuk')->assertOk()->assertSee('Masuk untuk membuka halaman akun Anda.')
+            ->assertSee('autocomplete="current-password"', false);
+        $this->get('/admin')->assertRedirect(route('admin.login'));
+    }
+
+    public function test_active_student_logs_in_with_rotated_session_and_sees_only_their_profile(): void
+    {
+        $student = $this->user('NIM-UJI-AKTIF', ['name' => '<em>Mahasiswa uji</em>']);
+        $programId = DB::table('study_programs')->insertGetId(['name' => 'Program uji']);
+        $classId = DB::table('classes')->insertGetId(['name' => 'Kelas uji']);
+        DB::table('student_profiles')->insert(['user_id' => $student->id, 'study_program_id' => $programId, 'class_id' => $classId]);
+
+        $this->get('/masuk')->assertOk();
+        $oldId = session()->getId();
+        $oldCsrf = session()->token();
+
+        $this->withSession(['url.intended' => 'https://contoh.invalid/luar'])
+            ->post('/masuk?return=https://contoh.invalid/luar', $this->credentials($student->login_id, $oldCsrf))
+            ->assertRedirect(route('portal.account'))->assertSessionMissing('url.intended');
+        $this->assertAuthenticatedAs($student, 'web');
+        $this->assertNotSame($oldId, session()->getId());
+        $this->assertNotSame($oldCsrf, session()->token());
+        $this->assertTrue(session(StudentSessionController::SESSION_KEY));
+
+        $other = $this->user('NIM-UJI-LAIN', ['name' => 'Penanda profil lain']);
+        $this->get('/akun?user_id='.$other->id)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
+            ->assertSee($student->name)->assertDontSee($student->name, false)
+            ->assertSee('Program uji')->assertSee('Kelas uji')->assertSee('Akun saya')
+            ->assertSee(route('portal.logout'))->assertDontSee('Panel Admin')->assertDontSee($other->name)
+            ->assertDontSee($student->login_id)->assertDontSee($student->email)
+            ->assertDontSee($student->phone)->assertDontSee($student->password)->assertDontSee('access_token');
+        $this->get('/masuk')->assertRedirect(route('portal.account'));
+        $this->get('/admin')->assertForbidden()->assertSee('Halaman ini khusus admin');
+    }
+
+    public function test_invalid_and_ineligible_credentials_use_the_same_message(): void
+    {
+        $this->user('UJI-AKTIF');
+        $this->user('UJI-NONAKTIF', ['is_active' => false]);
+        $this->user('UJI-ADMIN', ['role' => 'admin']);
+        $this->user('UJI-DOSEN', ['role' => 'lecturer']);
+        $this->user('UJI-TERHAPUS')->delete();
+        $this->get('/masuk');
+
+        foreach (['UJI-AKTIF', 'UJI-NONAKTIF', 'UJI-ADMIN', 'UJI-DOSEN', 'UJI-TERHAPUS', 'UJI-TIDAK-ADA'] as $id) {
+            $password = $id === 'UJI-AKTIF' ? 'sandi-salah-uji' : 'sandi-fixture-uji';
+            $this->from('https://contoh.invalid/luar')->post('/masuk', $this->credentials($id, session()->token(), $password) + ['rahasia' => 'abaikan'])
+                ->assertRedirect(route('portal.login'))
+                ->assertSessionHasErrors(['credentials' => 'NIM atau kata sandi tidak sesuai.'])
+                ->assertSessionHas('_old_input', ['login_id' => $id]);
+            $this->assertGuest('web');
+        }
+    }
+
+    public function test_validation_flashes_only_the_account_identifier(): void
+    {
+        $this->get('/masuk');
+        $this->post('/masuk', $this->credentials('UJI-VALIDASI', session()->token(), str_repeat('x', 73)))
+            ->assertRedirect(route('portal.login'))->assertSessionHasErrors(['password' => 'Kata sandi paling banyak 72 karakter.'])
+            ->assertSessionHas('_old_input', ['login_id' => 'UJI-VALIDASI']);
+        $this->withCookie(config('session.cookie'), session()->getId())->get('/masuk')
+            ->assertOk()->assertSee('value="UJI-VALIDASI"', false)
+            ->assertSee('aria-describedby="password-error"', false)->assertDontSee(str_repeat('x', 73));
+    }
+
+    public function test_login_and_logout_require_csrf_and_logout_invalidates_the_session(): void
+    {
+        $student = $this->user('UJI-CSRF');
+        $this->get('/masuk')->assertOk();
+        $this->post('/masuk', ['login_id' => $student->login_id, 'password' => 'sandi-fixture-uji'])
+            ->assertStatus(419)->assertSee('Sesi formulir sudah berakhir');
+        $this->assertGuest('web');
+        $this->post('/masuk', $this->credentials($student->login_id, session()->token()))->assertRedirect(route('portal.account'));
+        $oldId = session()->getId();
+        $oldCsrf = session()->token();
+
+        $this->get('/keluar')->assertMethodNotAllowed();
+        $this->post('/keluar', ['_token' => 'token-tidak-sesuai'])->assertStatus(419);
+        $this->assertAuthenticatedAs($student, 'web');
+        $this->withSession(['private-marker' => 'ada'])->post('/keluar', ['_token' => $oldCsrf])
+            ->assertRedirect(route('portal.login'))->assertSessionMissing('private-marker');
+        $this->assertGuest('web');
+        $this->assertNotSame($oldId, session()->getId());
+        $this->assertNotSame($oldCsrf, session()->token());
+        $this->get('/akun')->assertRedirect(route('portal.login'));
+    }
+
+    public function test_deactivated_student_loses_access_and_the_session_on_the_next_account_request(): void
+    {
+        $student = $this->user('UJI-DINONAKTIFKAN');
+        $this->get('/masuk')->assertOk();
+        $this->post('/masuk', $this->credentials($student->login_id, session()->token()))->assertRedirect(route('portal.account'));
+        $this->get('/akun')->assertOk();
+        $sessionId = session()->getId();
+
+        DB::table('users')->where('id', $student->id)->update(['is_active' => false]);
+        Auth::forgetGuards();
+        $this->withCookie(config('session.cookie'), $sessionId)->get('/akun')
+            ->assertForbidden()->assertSee('Akun mahasiswa tidak dapat diakses')->assertDontSee($student->name)
+            ->assertSessionMissing(StudentSessionController::SESSION_KEY);
+        $this->assertGuest('web');
+        $this->assertNotSame($sessionId, session()->getId());
+        $this->get('/akun')->assertRedirect(route('portal.login'));
+    }
+
+    public function test_role_change_does_not_give_a_student_session_access_to_admin_or_keep_student_access(): void
+    {
+        $student = $this->user('UJI-PERUBAHAN-PERAN');
+        $this->get('/masuk')->assertOk();
+        $this->post('/masuk', $this->credentials($student->login_id, session()->token()))->assertRedirect(route('portal.account'));
+        $sessionId = session()->getId();
+
+        DB::table('users')->where('id', $student->id)->update(['role' => 'admin']);
+        Auth::forgetGuards();
+        $this->withCookie(config('session.cookie'), $sessionId)->get('/admin')->assertForbidden();
+        $this->assertSame('admin', Auth::guard('web')->user()->role);
+        $this->get('/akun')->assertForbidden()->assertDontSee('Panel Admin')
+            ->assertSessionMissing(StudentSessionController::SESSION_KEY);
+        $this->assertGuest('web');
+        $this->get('/admin')->assertRedirect(route('admin.login'));
+    }
+
+    public function test_admin_can_still_log_in_and_access_admin_but_not_student_account(): void
+    {
+        $admin = $this->user('UJI-ADMIN-PORTAL', ['role' => 'admin']);
+        PortalLocationsTest::createDirectorySchema();
+        Schema::table('buildings', fn (Blueprint $table) => $table->integer('graph_version')->default(1));
+        foreach (['qr_checkpoints', 'reservations', 'facility_reports'] as $name) {
+            Schema::create($name, function (Blueprint $table): void {
+                $table->id();
+                $table->string('status')->nullable();
+                $table->unsignedBigInteger('node_id')->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->softDeletes();
+            });
+        }
+        $this->createEventsTable();
+
+        $this->get('/admin/login')->assertOk();
+        $this->post('/admin/login', $this->credentials($admin->login_id, session()->token()))->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($admin, 'web');
+        $this->get('/admin')->assertOk();
+        $this->get('/masuk')->assertRedirect(route('admin.dashboard'));
+        $this->get('/akun')->assertForbidden()->assertDontSee($admin->name)->assertSee('Panel Admin');
+        $this->post('/keluar', ['_token' => session()->token()])->assertForbidden();
+        $this->assertAuthenticatedAs($admin, 'web');
+    }
+
+    public function test_login_attempts_are_limited_across_ips_for_the_same_normalized_identity(): void
+    {
+        $this->get('/masuk');
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post('/masuk', $this->credentials('UJI-BATAS', session()->token()))->assertRedirect(route('portal.login'));
+        }
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.10'])
+            ->post('/masuk', $this->credentials('  uji-batas  ', session()->token()))
+            ->assertTooManyRequests()->assertSee('Terlalu banyak percobaan masuk')->assertHeader('Retry-After');
+        $this->assertGuest('web');
+    }
+
+    public function test_login_attempts_for_different_nims_share_the_ip_limit_until_it_expires(): void
+    {
+        $this->get('/masuk');
+        for ($attempt = 1; $attempt <= 10; $attempt++) {
+            $this->post('/masuk', $this->credentials('UJI-NIM-'.$attempt, session()->token()))->assertRedirect(route('portal.login'));
+        }
+
+        $this->post('/masuk', $this->credentials('UJI-NIM-LAIN', session()->token()))
+            ->assertTooManyRequests()->assertSee('Tunggu sebentar sebelum mencoba masuk kembali.');
+        $this->assertGuest('web');
+        $this->travel(61)->seconds();
+        $this->post('/masuk', $this->credentials('UJI-NIM-LAIN', session()->token()))->assertRedirect(route('portal.login'));
+    }
+
+    private function createEventsTable(): void
+    {
+        Schema::create('events', function (Blueprint $table): void {
+            $table->id();
+            $table->string('status');
+            $table->string('title');
+            $table->string('category');
+            $table->string('location')->nullable();
+            $table->dateTime('starts_at');
+            $table->dateTime('ends_at');
+        });
+    }
+
+    private function user(string $loginId, array $attributes = []): User
+    {
+        return User::create($attributes + [
+            'login_id' => $loginId,
+            'name' => 'Nama pribadi fixture',
+            'password' => 'sandi-fixture-uji',
+            'role' => 'student',
+            'is_active' => true,
+            'email' => 'privat@example.test',
+            'phone' => '0800000000',
+        ]);
+    }
+
+    private function credentials(string $loginId, string $token, string $password = 'sandi-fixture-uji'): array
+    {
+        return ['login_id' => $loginId, 'password' => $password, '_token' => $token];
+    }
+}

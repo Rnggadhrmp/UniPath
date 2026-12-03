@@ -4,16 +4,23 @@ namespace App\Http\Controllers;
 
 use App\Models\Building;
 use App\Models\Event;
+use App\Models\LostFoundItem;
 use App\Services\NavigationReadiness;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PortalController extends Controller
 {
+    private const PUBLIC_LOST_FOUND_FIELDS = [
+        'public_id', 'item_type', 'category', 'title', 'location_description', 'incident_date',
+    ];
+
     public function __invoke(Request $request): Response
     {
         try {
@@ -162,6 +169,72 @@ class PortalController extends Controller
         return $location
             ? $this->page($request, 'portal.locations.show', $location)
             : $this->page($request, 'portal.locations.unavailable', [], 404);
+    }
+
+    public function lostFoundItems(Request $request): Response
+    {
+        $validator = Validator::make($request->query(), [
+            'q' => ['nullable', 'string', 'max:80'],
+            'type' => ['nullable', 'string', Rule::in(array_keys(LostFoundItem::TYPES))],
+            'category' => ['nullable', 'string', Rule::in(array_keys(LostFoundItem::CATEGORIES))],
+        ], [
+            'q.string' => 'Kata kunci harus berupa teks.',
+            'q.max' => 'Kata kunci paling banyak 80 karakter.',
+            'type.string' => 'Pilih satu jenis barang.',
+            'type.in' => 'Jenis barang yang dipilih tidak tersedia.',
+            'category.string' => 'Pilih satu kategori barang.',
+            'category.in' => 'Kategori yang dipilih tidak tersedia.',
+        ]);
+
+        if ($validator->fails()) {
+            return $this->page($request, 'portal.lost-found.index', [
+                'items' => null, 'filters' => [], 'filterErrors' => $validator->errors(),
+            ], 422);
+        }
+
+        $filters = array_filter($validator->validated(), fn ($value) => $value !== null && $value !== '');
+
+        try {
+            $query = LostFoundItem::query()->publiclyAvailable();
+            if (isset($filters['q'])) {
+                $pattern = '%'.strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+                $query->whereRaw("(title LIKE ? ESCAPE '!' OR description LIKE ? ESCAPE '!' OR location_description LIKE ? ESCAPE '!')", array_fill(0, 3, $pattern));
+            }
+            if (isset($filters['type'])) {
+                $query->where('item_type', $filters['type']);
+            }
+            if (isset($filters['category'])) {
+                $query->where('category', $filters['category']);
+            }
+            $items = $query->orderByDesc('created_at')->orderByDesc('id')
+                ->simplePaginate(8, self::PUBLIC_LOST_FOUND_FIELDS)->appends($filters);
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return $this->page($request, 'portal.lost-found.index', ['items' => null, 'filters' => $filters], 503);
+        }
+
+        return $this->page($request, 'portal.lost-found.index', compact('items', 'filters'));
+    }
+
+    public function lostFoundItem(Request $request, string $publicId): Response
+    {
+        if (! Str::isUuid($publicId)) {
+            return $this->page($request, 'portal.lost-found.unavailable', [], 404);
+        }
+
+        try {
+            $item = LostFoundItem::query()->publiclyAvailable()->where('public_id', $publicId)
+                ->first([...self::PUBLIC_LOST_FOUND_FIELDS, 'description']);
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return $this->page($request, 'portal.lost-found.unavailable', ['serviceUnavailable' => true], 503);
+        }
+
+        return $item
+            ? $this->page($request, 'portal.lost-found.show', ['item' => $item])
+            : $this->page($request, 'portal.lost-found.unavailable', [], 404);
     }
 
     private function page(Request $request, string $view, array $data = [], int $status = 200): Response

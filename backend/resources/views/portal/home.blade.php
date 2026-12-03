@@ -39,9 +39,15 @@
                 </span>
                 <span class="service-arrow" aria-hidden="true">↗</span>
             </a>
+            <a class="featured-service" href="{{ route('portal.lost-found.index') }}">
+                <span>
+                    <strong>Barang hilang dan temuan</strong>
+                    <span>Telusuri laporan barang yang sudah dipublikasikan.</span>
+                </span>
+                <span class="service-arrow" aria-hidden="true">↗</span>
+            </a>
             <h3 class="directory-heading">Layanan di aplikasi Android</h3>
             <ul class="directory">
-                <li><article><h4>Barang hilang dan temuan</h4><p>Telusuri barang temuan dan ajukan klaim.</p></article></li>
                 <li><article><h4>Laporan fasilitas</h4><p>Laporkan kendala fasilitas dan pantau tindak lanjut.</p></article></li>
                 <li><article><h4>Informasi dan reservasi ruangan</h4><p>Periksa ketersediaan ruang dan ajukan reservasi.</p></article></li>
                 <li><article><h4>Notifikasi</h4><p>Lihat pembaruan terkait layanan yang kamu gunakan.</p></article></li>

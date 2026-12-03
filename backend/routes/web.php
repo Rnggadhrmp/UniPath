@@ -24,6 +24,8 @@ Route::get('/acara', [PortalController::class, 'events'])->name('portal.events.i
 Route::get('/acara/{publicId}', [PortalController::class, 'event'])->name('portal.events.show');
 Route::get('/lokasi', [PortalController::class, 'locations'])->name('portal.locations.index');
 Route::get('/lokasi/{code}', [PortalController::class, 'location'])->name('portal.locations.show');
+Route::get('/barang-hilang', [PortalController::class, 'lostFoundItems'])->name('portal.lost-found.index');
+Route::get('/barang-hilang/{publicId}', [PortalController::class, 'lostFoundItem'])->name('portal.lost-found.show');
 
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/login', [AdminSessionController::class, 'create'])->name('login');

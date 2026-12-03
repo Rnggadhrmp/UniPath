@@ -210,6 +210,29 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 .location-note { border-top: 2px solid var(--accent); background: var(--accent-soft); padding: 1rem; }
 .location-note h2 { font-size: 1.125rem; margin: 0 0 .5rem; }
 
+.lost-found-search { display: grid; gap: .875rem; }
+.lost-found-search input, .lost-found-search select { width: 100%; }
+.lost-found-search select {
+    min-height: 2.75rem;
+    padding: .5rem .75rem;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--muted);
+    border-radius: .375rem;
+    font: inherit;
+}
+.lost-found-keyword p, .lost-found-list article > p:not(.eyebrow) { color: var(--muted); }
+.lost-found-keyword p { margin-top: .25rem; font-size: .875rem; }
+.lost-found-filters, .lost-found-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: .75rem;
+}
+.lost-found-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+.lost-found-list li { border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: var(--radius); padding: 1rem; background: var(--surface); }
+.lost-found-list h3 { margin-block: .25rem; font-size: 1.2rem; line-height: 1.3; }
+.lost-found-list h3 a { display: inline-block; min-height: 2.75rem; padding-block: .375rem; }
+
 @media (min-width: 45rem) {
     .hero-inner { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
     .event-list .event-row, .event-detail-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }

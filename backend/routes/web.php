@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', PortalController::class)->name('portal.home');
 Route::get('/acara', [PortalController::class, 'events'])->name('portal.events.index');
 Route::get('/acara/{publicId}', [PortalController::class, 'event'])->name('portal.events.show');
+Route::get('/lokasi', [PortalController::class, 'locations'])->name('portal.locations.index');
+Route::get('/lokasi/{code}', [PortalController::class, 'location'])->name('portal.locations.show');
 
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/login', [AdminSessionController::class, 'create'])->name('login');

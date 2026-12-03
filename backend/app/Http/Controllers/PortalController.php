@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Building;
 use App\Models\Event;
+use App\Services\NavigationReadiness;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -88,6 +91,77 @@ class PortalController extends Controller
             'hasPoster' => $hasPoster,
             'now' => now('UTC'),
         ]);
+    }
+
+    public function locations(Request $request): Response
+    {
+        $input = $request->query('q', '');
+        $term = is_string($input) ? trim($input) : '';
+        if (! is_string($input) || mb_strlen($term) > 120) {
+            return $this->page($request, 'portal.locations.index', [
+                'buildings' => null, 'term' => '', 'invalidSearch' => true,
+            ], 422);
+        }
+
+        try {
+            $query = Building::query()->publicNavigationReady();
+            if ($term !== '') {
+                $pattern = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+                $query->whereRaw("(name LIKE ? ESCAPE '!' OR code LIKE ? ESCAPE '!')", [$pattern, $pattern]);
+            }
+
+            $buildings = $query->orderBy('name')->orderBy('id')->simplePaginate(8, ['code', 'name']);
+            if ($term !== '') {
+                $buildings->appends(['q' => $term]);
+            }
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return $this->page($request, 'portal.locations.index', [
+                'buildings' => null, 'term' => $term,
+            ], 503);
+        }
+
+        return $this->page($request, 'portal.locations.index', compact('buildings', 'term'));
+    }
+
+    public function location(Request $request, string $code, NavigationReadiness $readiness): Response
+    {
+        if (strlen($code) > 30 || ! preg_match('/\A[A-Z0-9]+(?:-[A-Z0-9]+)*\z/', $code)) {
+            return $this->page($request, 'portal.locations.unavailable', [], 404);
+        }
+
+        try {
+            $location = DB::transaction(function () use ($code, $readiness): ?array {
+                $building = Building::query()->publicNavigationReady()->where('code', $code)
+                    ->first(['id', 'code', 'name', 'description']);
+                if (! $building) {
+                    return null;
+                }
+
+                $publication = $readiness->inspect($building);
+                $rooms = $publication['publication_issues'] === []
+                    ? $publication['nodes']->filter(fn ($node) => isset($publication['coverage']['reachable_node_ids'][$node->id]))
+                        ->pluck('room')->unique('id')->sortBy([['name', 'asc'], ['code', 'asc']])->groupBy('floor_id')
+                    : collect();
+
+                return [
+                    'building' => $building->only(['code', 'name', 'description']),
+                    'floors' => $publication['floors']->map(fn ($floor): array => [
+                        'label' => $floor->label ?: 'Lantai '.$floor->floor_number,
+                        'rooms' => $rooms->get($floor->id, collect())->map->only(['name', 'code']),
+                    ]),
+                ];
+            });
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return $this->page($request, 'portal.locations.unavailable', ['serviceUnavailable' => true], 503);
+        }
+
+        return $location
+            ? $this->page($request, 'portal.locations.show', $location)
+            : $this->page($request, 'portal.locations.unavailable', [], 404);
     }
 
     private function page(Request $request, string $view, array $data = [], int $status = 200): Response

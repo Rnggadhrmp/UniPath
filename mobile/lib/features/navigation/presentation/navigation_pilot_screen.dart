@@ -501,6 +501,62 @@ class _NavigationPilotScreenState extends State<NavigationPilotScreen> {
     _message = 'Sambungan dihapus dari graf sesi.';
   });
 
+  Future<void> _deleteSelectedNode() async {
+    final nodeId = _selectedNodeId;
+    if (nodeId == null) return;
+    if (!await _confirm(
+      title: 'Hapus titik $nodeId?',
+      message: 'Titik ini dan semua sambungan terkait akan dihapus dari sesi. Graf tersimpan tidak berubah sampai Anda menyimpannya.',
+      confirmLabel: 'Hapus titik',
+    )) {
+      return;
+    }
+    setState(() {
+      _nodes.removeWhere((node) => node.id == nodeId);
+      _edges.removeWhere(
+        (edge) => edge.source == nodeId || edge.target == nodeId,
+      );
+      if (_startId == nodeId) _startId = null;
+      if (_destinationId == nodeId) _destinationId = null;
+      if (_edgeSourceId == nodeId) _edgeSourceId = null;
+      if (_edgeTargetId == nodeId) _edgeTargetId = null;
+      _selectedNodeId = null;
+      _pendingPosition = null;
+      _name.clear();
+      _x.clear();
+      _y.clear();
+      _xError = null;
+      _yError = null;
+      _nameError = null;
+      _isDirty = true;
+      _message =
+          'Titik $nodeId dan sambungan terkait dihapus dari sesi; graf tersimpan belum berubah.';
+    });
+  }
+
+  String _edgePreview() {
+    final source = _nodes.where((node) => node.id == _edgeSourceId).firstOrNull;
+    final target = _nodes.where((node) => node.id == _edgeTargetId).firstOrNull;
+    if (source == null || target == null) {
+      return 'Pilih dua titik valid untuk melihat pratinjau sambungan.';
+    }
+    if (source.id == target.id) {
+      return 'Pratinjau ditolak: titik awal dan akhir harus berbeda.';
+    }
+    if (_edges.any(
+      (edge) =>
+          (edge.source == source.id && edge.target == target.id) ||
+          (edge.source == target.id &&
+              edge.target == source.id &&
+              (edge.bidirectional || _bidirectional)),
+    )) {
+      return 'Pratinjau ditolak: sambungan tersebut sudah ada.';
+    }
+    final arrow = _bidirectional ? '↔' : '→';
+    final direction = _bidirectional ? 'dua arah' : 'satu arah';
+    return 'Pratinjau sambungan: ${source.id} $arrow ${target.id} · $direction · 1 langkah konseptual.';
+  }
+
   NavigationGraph get _graph => NavigationGraph(
     buildingId: 'pilot-local',
     graphVersion: 0,
@@ -553,6 +609,7 @@ class _NavigationPilotScreenState extends State<NavigationPilotScreen> {
                     startNodeId: _startId,
                     destinationNodeId: _destinationId ?? '',
                     route: route,
+                    selectedNodeId: _selectedNodeId,
                     allowMissingDimensions: true,
                     showAllNodes: true,
                     onStartSelected: _selectNode,
@@ -643,13 +700,18 @@ class _NavigationPilotScreenState extends State<NavigationPilotScreen> {
         ),
         DropdownButtonFormField<String>(
           key: ValueKey('pilot-edit-node-${_selectedNodeId ?? 'new'}'),
+          isExpanded: true,
           initialValue: _selectedNodeId,
           decoration: const InputDecoration(labelText: 'Titik untuk disunting'),
           items: _nodes
               .map(
                 (node) => DropdownMenuItem(
                   value: node.id,
-                  child: Text('${node.id} · ${node.name ?? 'Persimpangan'}'),
+                  child: Text(
+                    '${node.id} · ${node.name ?? 'Persimpangan'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               )
               .toList(),
@@ -663,7 +725,7 @@ class _NavigationPilotScreenState extends State<NavigationPilotScreen> {
           key: const Key('pilot-label'),
           controller: _name,
           decoration: InputDecoration(
-            labelText: 'Label pada denah; boleh kosong untuk persimpangan',
+            labelText: 'Label titik (opsional untuk simpang/koridor)',
             errorText: _nameError,
             errorMaxLines: 2,
           ),
@@ -677,12 +739,20 @@ class _NavigationPilotScreenState extends State<NavigationPilotScreen> {
         ),
         DropdownButtonFormField<String>(
           key: ValueKey(_nodeType),
+          isExpanded: true,
           initialValue: _nodeType,
           decoration: const InputDecoration(labelText: 'Jenis titik'),
           items: const [
             DropdownMenuItem(value: 'area', child: Text('Area')),
             DropdownMenuItem(value: 'entrance', child: Text('Pintu masuk')),
-            DropdownMenuItem(value: 'junction', child: Text('Persimpangan')),
+            DropdownMenuItem(
+              value: 'junction',
+              child: Text(
+                'Simpang / koridor',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
             DropdownMenuItem(value: 'stairs', child: Text('Tangga')),
             DropdownMenuItem(value: 'lift', child: Text('Lift')),
           ],
@@ -733,13 +803,26 @@ class _NavigationPilotScreenState extends State<NavigationPilotScreen> {
           onPressed: _image == null ? null : _saveNode,
           child: const Text('Simpan titik lokal'),
         ),
+        if (_selectedNodeId != null)
+          TextButton.icon(
+            key: const Key('pilot-delete-node'),
+            onPressed: _deleteSelectedNode,
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Hapus titik dari sesi'),
+          ),
         const Divider(),
         Text(
           'Sambungan (${_edges.length})',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         const Text(
-          'Tempatkan titik pada simpang, koridor, dan pintu yang terlihat. Garis sambungan tidak mengenali dinding.',
+          'Tempatkan titik pada pintu, koridor, dan persimpangan. Hubungkan hanya jalur yang terlihat dapat dilalui.',
+        ),
+        const Text(
+          'Ketukan denah hanya menyiapkan posisi; titik dan sambungan tetap harus disimpan atau ditambahkan manual. Jalur ini belum diverifikasi di lapangan.',
+        ),
+        const Text(
+          'Peta: lingkaran = titik; belah ketupat = waypoint; garis tipis = sambungan; garis tebal = rute.',
         ),
         _nodePicker(
           'Dari',
@@ -756,6 +839,11 @@ class _NavigationPilotScreenState extends State<NavigationPilotScreen> {
           title: const Text('Dua arah'),
           value: _bidirectional,
           onChanged: (value) => setState(() => _bidirectional = value),
+        ),
+        Text(
+          _edgePreview(),
+          key: const Key('pilot-edge-preview'),
+          style: Theme.of(context).textTheme.bodySmall,
         ),
         FilledButton.tonal(
           key: const Key('pilot-add-edge'),
@@ -815,13 +903,18 @@ class _NavigationPilotScreenState extends State<NavigationPilotScreen> {
     ValueChanged<String?> changed,
   ) => DropdownButtonFormField<String>(
     key: Key('pilot-picker-$label-$value'),
+    isExpanded: true,
     initialValue: value,
     decoration: InputDecoration(labelText: label),
     items: _nodes
         .map(
           (node) => DropdownMenuItem(
             value: node.id,
-            child: Text('${node.id} · ${node.name ?? 'Persimpangan'}'),
+            child: Text(
+              '${node.id} · ${node.name ?? 'Persimpangan'}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         )
         .toList(),

@@ -451,6 +451,7 @@ class NavigationFloorplanCanvas extends StatefulWidget {
     required this.route,
     required this.onStartSelected,
     this.onMapTap,
+    this.selectedNodeId,
     this.showAllNodes = false,
     this.allowMissingDimensions = false,
   });
@@ -464,6 +465,7 @@ class NavigationFloorplanCanvas extends StatefulWidget {
   final NavigationRoute? route;
   final ValueChanged<String> onStartSelected;
   final ValueChanged<Offset>? onMapTap;
+  final String? selectedNodeId;
   final bool showAllNodes;
   final bool allowMissingDimensions;
 
@@ -734,6 +736,7 @@ class _NavigationFloorplanCanvasState extends State<NavigationFloorplanCanvas> {
                         startNodeId: widget.startNodeId,
                         destinationNodeId: widget.destinationNodeId,
                         route: widget.route,
+                        selectedNodeId: widget.selectedNodeId,
                         showAllNodes: widget.showAllNodes,
                       ),
                       size: viewport,
@@ -877,6 +880,7 @@ class _RouteOverlayPainter extends CustomPainter {
     required this.startNodeId,
     required this.destinationNodeId,
     required this.route,
+    this.selectedNodeId,
     this.showAllNodes = false,
   });
 
@@ -886,6 +890,7 @@ class _RouteOverlayPainter extends CustomPainter {
   final String? startNodeId;
   final String destinationNodeId;
   final NavigationRoute? route;
+  final String? selectedNodeId;
   final bool showAllNodes;
 
   @override
@@ -899,16 +904,28 @@ class _RouteOverlayPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     if (showAllNodes) {
-      for (final node in graph.nodes.where(
-        (node) => node.active && node.floorId == floorId,
-      )) {
-        _drawMarker(
-          canvas,
-          geometry.mapPoint(node.x, node.y),
-          node.id,
-          AppColors.brandDeep,
-          false,
-        );
+      final authoredEdgePaint = Paint()
+        ..color = AppColors.textMuted
+        ..strokeWidth = 2.5
+        ..strokeCap = StrokeCap.round;
+      for (final edge in graph.edges.where((edge) => edge.active)) {
+        final source = nodes[edge.source];
+        final target = nodes[edge.target];
+        if (source == null ||
+            target == null ||
+            !source.active ||
+            !target.active ||
+            source.floorId != floorId ||
+            target.floorId != floorId) {
+          continue;
+        }
+        final from = geometry.mapPoint(source.x, source.y);
+        final to = geometry.mapPoint(target.x, target.y);
+        canvas.drawLine(from, to, authoredEdgePaint);
+        _drawArrow(canvas, from, to, authoredEdgePaint.color);
+        if (edge.bidirectional) {
+          _drawArrow(canvas, to, from, authoredEdgePaint.color);
+        }
       }
     }
 
@@ -931,6 +948,21 @@ class _RouteOverlayPainter extends CustomPainter {
       }
     }
 
+    if (showAllNodes) {
+      for (final node in graph.nodes.where(
+        (node) => node.active && node.floorId == floorId,
+      )) {
+        _drawMarker(
+          canvas,
+          geometry.mapPoint(node.x, node.y),
+          node.id,
+          node.type == 'junction' ? AppColors.info : AppColors.brandDeep,
+          node.type == 'junction',
+          selected: node.id == selectedNodeId,
+        );
+      }
+    }
+
     final start = startNodeId == null ? null : nodes[startNodeId];
     if (start?.floorId == floorId) {
       _drawMarker(
@@ -939,6 +971,7 @@ class _RouteOverlayPainter extends CustomPainter {
         'A',
         AppColors.routeStart,
         false,
+        selected: start.id == selectedNodeId,
       );
     }
     final destination = nodes[destinationNodeId];
@@ -949,6 +982,7 @@ class _RouteOverlayPainter extends CustomPainter {
         'B',
         AppColors.routeDestination,
         true,
+        selected: destination.id == selectedNodeId,
       );
     }
   }
@@ -973,10 +1007,21 @@ class _RouteOverlayPainter extends CustomPainter {
     Offset center,
     String label,
     Color color,
-    bool diamond,
-  ) {
+    bool diamond, {
+    bool selected = false,
+  }) {
     final markerPaint = Paint()..color = color;
     final haloPaint = Paint()..color = Colors.white;
+    if (selected) {
+      canvas.drawCircle(
+        center,
+        22,
+        Paint()
+          ..color = AppColors.warning
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
+    }
     if (diamond) {
       final halo = Path()
         ..moveTo(center.dx, center.dy - 17)
@@ -1017,6 +1062,7 @@ class _RouteOverlayPainter extends CustomPainter {
       oldDelegate.startNodeId != startNodeId ||
       oldDelegate.destinationNodeId != destinationNodeId ||
       oldDelegate.route != route ||
+      oldDelegate.selectedNodeId != selectedNodeId ||
       oldDelegate.showAllNodes != showAllNodes ||
       oldDelegate.geometry.contentRect != geometry.contentRect;
 }

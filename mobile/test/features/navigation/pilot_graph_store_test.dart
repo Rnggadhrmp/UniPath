@@ -68,6 +68,66 @@ void main() {
     );
   });
 
+  test('corridor route follows explicit directed waypoints only', () {
+    final snapshot = _corridorSnapshot();
+    final service = const DijkstraService();
+    final graph = _graph(snapshot);
+
+    final route = service.findRoute(
+      graph,
+      startNodeId: 'A',
+      destinationNodeId: 'B',
+    );
+    expect(route.nodePath, ['A', 'J1', 'B']);
+    expect(route.edgePath, ['S1', 'S2']);
+    expect(route.totalWeight, 2);
+    expect(
+      snapshot.edges.any((edge) => edge.source == 'A' && edge.target == 'B'),
+      isFalse,
+    );
+    expect(
+      () => service.findRoute(graph, startNodeId: 'B', destinationNodeId: 'A'),
+      throwsA(
+        isA<RouteException>().having(
+          (error) => error.failure,
+          'failure',
+          RouteFailure.unreachable,
+        ),
+      ),
+    );
+    expect(
+      () => service.findRoute(graph, startNodeId: 'A', destinationNodeId: 'D'),
+      throwsA(isA<RouteException>()),
+    );
+
+    final withoutOneEdge = _graph(
+      _corridorSnapshot(edges: snapshot.edges.take(1).toList()),
+    );
+    expect(
+      () => service.findRoute(
+        withoutOneEdge,
+        startNodeId: 'A',
+        destinationNodeId: 'B',
+      ),
+      throwsA(isA<RouteException>()),
+    );
+
+    final withoutWaypoint = _corridorSnapshot(
+      nodes: snapshot.nodes.where((node) => node.id != 'J1').toList(),
+      edges: snapshot.edges
+          .where((edge) => edge.source != 'J1' && edge.target != 'J1')
+          .toList(),
+    );
+    expect(
+      () => service.findRoute(
+        _graph(withoutWaypoint),
+        startNodeId: 'A',
+        destinationNodeId: 'B',
+      ),
+      throwsA(isA<RouteException>()),
+    );
+  });
+
   test('empty graph can be saved, loaded, and deleted', () async {
     await store.save(_snapshot(nodes: const [], edges: const []));
     expect(await store.hasSavedGraph(), isTrue);
@@ -224,6 +284,40 @@ NavigationNode _node(String id, double x) => NavigationNode(
   type: 'area',
   x: x,
   y: .5,
+  active: true,
+);
+
+PilotGraphSnapshot _corridorSnapshot({
+  List<NavigationNode>? nodes,
+  List<NavigationEdge>? edges,
+}) => PilotGraphSnapshot(
+  imageSha256: 'c' * 64,
+  nodes:
+      nodes ??
+      [
+        _node('A', .1),
+        const NavigationNode(
+          id: 'J1',
+          floorId: 'pilot-floor',
+          name: null,
+          type: 'junction',
+          x: .5,
+          y: .5,
+          active: true,
+        ),
+        _node('B', .9),
+        _node('D', .5),
+      ],
+  edges: edges ?? [_edge('S1', 'A', 'J1'), _edge('S2', 'J1', 'B')],
+);
+
+NavigationEdge _edge(String id, String source, String target) => NavigationEdge(
+  id: id,
+  source: source,
+  target: target,
+  distanceMeters: 1,
+  connectionType: 'corridor',
+  bidirectional: false,
   active: true,
 );
 

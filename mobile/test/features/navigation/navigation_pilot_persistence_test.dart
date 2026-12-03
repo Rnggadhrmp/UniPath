@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -30,8 +31,9 @@ void main() {
     List<int>? bytes,
     bool withoutImage = false,
     Future<Uint8List?> Function()? imageBytesPicker,
+    Size size = const Size(800, 900),
   }) async {
-    tester.view.physicalSize = const Size(800, 900);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -154,6 +156,214 @@ void main() {
       find.textContaining('Graf dimuat; identitas PNG cocok.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+    'loaded corridor route keeps its waypoint sequence in preview and overlay',
+    (tester) async {
+      final corridorImage = Uint8List.fromList(_syntheticPng);
+      final imageSha256 = PilotGraphSnapshot.fingerprint(corridorImage);
+      store.snapshot = _corridorSnapshot(imageSha256: imageSha256);
+      await pumpPilot(tester, bytes: corridorImage, size: const Size(320, 640));
+
+      final load = find.byKey(const Key('pilot-load-graph'));
+      await scrollTo(tester, load);
+      await tester.tap(load);
+      await tester.pumpAndSettle();
+
+      CustomPaint routePaint() => tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .firstWhere(
+            (item) =>
+                item.painter.runtimeType.toString() == '_RouteOverlayPainter',
+          );
+      dynamic painter = routePaint().painter;
+      expect(painter.route, isNull);
+      expect(painter.showAllNodes, isTrue);
+      expect(painter.graph.edges, hasLength(2));
+
+      Future<void> choose(String label, String nodeId) async {
+        final picker = find.byKey(Key('pilot-picker-$label-null'));
+        await scrollTo(tester, picker);
+        await tester.tap(picker);
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('$nodeId ·').last);
+        await tester.pumpAndSettle();
+      }
+
+      await choose('Dari', 'D');
+      await choose('Ke', 'A');
+      await scrollTo(tester, find.byKey(const Key('pilot-edge-preview')));
+      expect(
+        find.text(
+          'Pratinjau sambungan: D ↔ A · dua arah · 1 langkah konseptual.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Dua arah'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Pratinjau sambungan: D → A · satu arah · 1 langkah konseptual.',
+        ),
+        findsOneWidget,
+      );
+      painter = routePaint().painter;
+      expect(painter.graph.edges, hasLength(2));
+      final addEdge = find.byKey(const Key('pilot-add-edge'));
+      await scrollTo(tester, addEdge);
+      await tester.tap(addEdge);
+      await tester.pumpAndSettle();
+      painter = routePaint().painter;
+      final addedEdge = painter.graph.edges.singleWhere(
+        (edge) => edge.source == 'D' && edge.target == 'A',
+      );
+      expect(addedEdge.bidirectional, isFalse);
+      await scrollTo(tester, find.text('Sambungan (3)'));
+      expect(find.text('Sambungan (3)'), findsOneWidget);
+      await scrollTo(tester, find.byKey(const Key('pilot-edge-preview')));
+      expect(
+        find.text('Pratinjau ditolak: sambungan tersebut sudah ada.'),
+        findsOneWidget,
+      );
+
+      await choose('Titik awal', 'A');
+      await choose('Tujuan', 'B');
+      final routeLabel = find.textContaining(
+        'Rute konseptual: A → J1 → B · 2 sambungan',
+      );
+      await scrollTo(tester, routeLabel);
+      expect(routeLabel, findsOneWidget);
+
+      painter = routePaint().painter;
+      expect(painter.route.nodePath, ['A', 'J1', 'B']);
+      expect(painter.route.edgePath, ['S1', 'S2']);
+
+      final viewportFinder = find.byType(InteractiveViewer);
+      final viewport = tester.getRect(viewportFinder);
+      final geometry = painter.geometry;
+      await tester.tap(find.byTooltip('Perbesar denah'));
+      await tester.pumpAndSettle();
+      await tester.drag(viewportFinder, const Offset(-22, -18));
+      await tester.pumpAndSettle();
+
+      final viewer = tester.widget<InteractiveViewer>(viewportFinder);
+      final scenePoint = geometry.mapPoint(.5, .5);
+      final transformed = MatrixUtils.transformPoint(
+        viewer.transformationController!.value,
+        scenePoint,
+      );
+      await tester.tapAt(viewport.topLeft + transformed);
+      await tester.pumpAndSettle();
+      painter = routePaint().painter;
+      expect(painter.selectedNodeId, 'J1');
+      expect(painter.route.nodePath, ['A', 'J1', 'B']);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('deleting a corridor waypoint removes its incident edges only', (
+    tester,
+  ) async {
+    final corridorImage = Uint8List.fromList(_syntheticPng);
+    store.snapshot = _corridorSnapshot(
+      imageSha256: PilotGraphSnapshot.fingerprint(corridorImage),
+    );
+    await pumpPilot(tester, bytes: corridorImage);
+    final load = find.byKey(const Key('pilot-load-graph'));
+    await scrollTo(tester, load);
+    await tester.tap(load);
+    await tester.pumpAndSettle();
+
+    final editor = find.byKey(const ValueKey('pilot-edit-node-new'));
+    await scrollTo(tester, editor);
+    await tester.tap(editor);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('J1 · Persimpangan').last);
+    await tester.pumpAndSettle();
+
+    final delete = find.byKey(const Key('pilot-delete-node'));
+    await scrollTo(tester, delete);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    expect(find.text('Hapus titik J1?'), findsOneWidget);
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    await scrollTo(tester, find.text('Titik (4)'));
+    expect(find.text('Titik (4)'), findsOneWidget);
+    await scrollTo(tester, find.text('Sambungan (2)'));
+    expect(find.text('Sambungan (2)'), findsOneWidget);
+    expect(store.snapshot!.nodes, hasLength(4));
+    expect(store.snapshot!.edges, hasLength(2));
+
+    await scrollTo(tester, delete);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus titik'));
+    await tester.pumpAndSettle();
+
+    await scrollTo(tester, find.text('Titik (3)'));
+    expect(find.text('Titik (3)'), findsOneWidget);
+    await scrollTo(tester, find.text('Sambungan (0)'));
+    expect(find.text('Sambungan (0)'), findsOneWidget);
+    expect(store.snapshot!.nodes, hasLength(4));
+    expect(store.snapshot!.edges, hasLength(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('deleting selected route start clears route selection safely', (
+    tester,
+  ) async {
+    final corridorImage = Uint8List.fromList(_syntheticPng);
+    store.snapshot = _corridorSnapshot(
+      imageSha256: PilotGraphSnapshot.fingerprint(corridorImage),
+    );
+    await pumpPilot(tester, bytes: corridorImage);
+    final load = find.byKey(const Key('pilot-load-graph'));
+    await scrollTo(tester, load);
+    await tester.tap(load);
+    await tester.pumpAndSettle();
+
+    Future<void> choose(String label, String nodeId) async {
+      final picker = find.byKey(Key('pilot-picker-$label-null'));
+      await scrollTo(tester, picker);
+      await tester.tap(picker);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('$nodeId ·').last);
+      await tester.pumpAndSettle();
+    }
+
+    await choose('Titik awal', 'A');
+    await choose('Tujuan', 'B');
+    final route = find.textContaining('Rute konseptual: A → J1 → B');
+    await scrollTo(tester, route);
+    expect(route, findsOneWidget);
+
+    final editor = find.byKey(const ValueKey('pilot-edit-node-new'));
+    await scrollTo(tester, editor);
+    await tester.tap(editor);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('A · Pintu depan').last);
+    await tester.pumpAndSettle();
+
+    final delete = find.byKey(const Key('pilot-delete-node'));
+    await scrollTo(tester, delete);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    expect(find.text('Hapus titik A?'), findsOneWidget);
+    await tester.tap(find.text('Hapus titik'));
+    await tester.pumpAndSettle();
+
+    await scrollTo(tester, find.text('Titik (3)'));
+    expect(find.text('Titik (3)'), findsOneWidget);
+    await scrollTo(tester, find.text('Sambungan (1)'));
+    expect(find.text('Sambungan (1)'), findsOneWidget);
+    await scrollTo(tester, find.text('Pilih titik awal dan tujuan.'));
+    expect(find.text('Pilih titik awal dan tujuan.'), findsOneWidget);
+    expect(find.textContaining('Rute konseptual: A → J1 → B'), findsNothing);
+    expect(store.snapshot!.nodes, hasLength(4));
+    expect(store.snapshot!.edges, hasLength(2));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('snapshot for another PNG is refused', (tester) async {
@@ -351,4 +561,39 @@ NavigationNode _node(String id, String name, double x) => NavigationNode(
   x: x,
   y: .5,
   active: true,
+);
+
+PilotGraphSnapshot _corridorSnapshot({required String imageSha256}) =>
+    PilotGraphSnapshot(
+      imageSha256: imageSha256,
+      nodes: [
+        _node('A', 'Pintu depan', .12),
+        const NavigationNode(
+          id: 'J1',
+          floorId: 'pilot-floor',
+          name: null,
+          type: 'junction',
+          x: .5,
+          y: .5,
+          active: true,
+        ),
+        _node('B', 'Pintu belakang', .88),
+        _node('D', 'Ruang terpisah', .5),
+      ],
+      edges: [_corridorEdge('S1', 'A', 'J1'), _corridorEdge('S2', 'J1', 'B')],
+    );
+
+NavigationEdge _corridorEdge(String id, String source, String target) =>
+    NavigationEdge(
+      id: id,
+      source: source,
+      target: target,
+      distanceMeters: 1,
+      connectionType: 'corridor',
+      bidirectional: false,
+      active: true,
+    );
+
+final _syntheticPng = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAYAAAC09K7GAAAAD0lEQVR4nGP4jwYYCAoAAMOnL9EbOor0AAAAAElFTkSuQmCC',
 );

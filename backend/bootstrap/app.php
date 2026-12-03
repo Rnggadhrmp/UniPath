@@ -33,7 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $isApi = static fn (Request $request): bool => $request->is('api/v1/*');
 
         $exceptions->render(function (HttpExceptionInterface $exception, Request $request) {
-            if ($exception->getStatusCode() !== 419 || ! $request->routeIs('portal.login.store', 'portal.logout', 'portal.notifications.read', 'portal.notifications.read-all', 'portal.lost-found.lost.store')) {
+            if ($exception->getStatusCode() !== 419 || ! $request->routeIs('portal.login.store', 'portal.logout', 'portal.notifications.read', 'portal.notifications.read-all', 'portal.lost-found.lost.store', 'portal.lost-found.found.store')) {
                 return null;
             }
 

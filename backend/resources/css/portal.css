@@ -286,6 +286,8 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 .portal-auth-form input[aria-invalid], .lost-item-form [aria-invalid] { border-color: #9c2230; }
 .portal-auth-form .button { justify-self: start; margin-top: 0; border: 0; cursor: pointer; font: inherit; font-weight: 800; }
 .portal-auth-error { margin-top: .375rem; color: #9c2230; }
+.report-submission-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
+.report-submission-links .button { margin-top: 0; }
 .lost-item-form { grid-template-columns: minmax(0, 1fr); }
 .lost-item-form textarea { display: block; resize: vertical; }
 .lost-item-guidance, .lost-item-help { color: var(--muted); }

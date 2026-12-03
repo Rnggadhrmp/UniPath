@@ -12,7 +12,10 @@
                 <a href="{{ route('portal.lost-found.mine') }}" aria-current="page">Laporan Saya</a>
                 <a href="{{ route('portal.lost-found.claims') }}">Klaim Saya</a>
             </nav>
-            <a class="button" href="{{ route('portal.lost-found.lost.create') }}">Laporkan Barang Hilang</a>
+            <div class="report-submission-links">
+                <a class="button" href="{{ route('portal.lost-found.lost.create') }}">Laporkan Barang Hilang</a>
+                <a class="button" href="{{ route('portal.lost-found.found.create') }}">Laporkan Barang Ditemukan</a>
+            </div>
             <a class="event-action" href="{{ route('portal.lost-found.index') }}">Lihat daftar Lost &amp; Found publik</a>
         </header>
 

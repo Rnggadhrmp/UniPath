@@ -16,8 +16,11 @@
             <h1>{{ $item->title }}</h1>
             <span class="event-status">{{ \App\Models\LostFoundItem::STATUSES[$item->status] ?? 'Status tidak tersedia' }}</span>
         </header>
-        @if (session('submittedLostItem') === $item->public_id)
-            <p class="agenda-message" role="status">Laporan barang hilang telah diterima. Status laporan dapat dilihat di halaman ini.</p>
+        @if (session('submittedLostFoundItem') === $item->public_id)
+            <p class="agenda-message" role="status">
+                {{ $item->item_type === 'found' ? 'Laporan barang temuan telah diterima.' : 'Laporan barang hilang telah diterima.' }}
+                Status laporan dapat dilihat di halaman ini.
+            </p>
         @endif
         <dl class="event-facts">
             <dt>Tanggal kejadian</dt>

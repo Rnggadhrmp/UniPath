@@ -1,26 +1,31 @@
 @extends('layouts.portal')
 
-@section('title', 'Laporkan Barang Hilang · UniPath')
+@php
+    $isFound = $reportType === 'found';
+    $heading = $isFound ? 'Laporkan Barang Ditemukan' : 'Laporkan Barang Hilang';
+@endphp
+
+@section('title', $heading.' · UniPath')
 
 @section('content')
     @php
         $fields = [
             'category' => ['label' => 'Kategori barang', 'type' => 'select'],
             'title' => ['label' => 'Nama barang', 'type' => 'text', 'min' => 4, 'max' => 160],
-            'incident_date' => ['label' => 'Tanggal kejadian', 'type' => 'date', 'help' => 'Gunakan tanggal setempat (WIB). Tanggal tidak boleh melebihi hari ini.'],
-            'location_description' => ['label' => 'Perkiraan lokasi', 'type' => 'text', 'min' => 3, 'max' => 255, 'help' => 'Sebutkan area umum tempat barang terakhir terlihat.'],
-            'description' => ['label' => 'Deskripsi barang', 'type' => 'textarea', 'min' => 10, 'max' => 5000, 'help' => 'Jelaskan ciri umum seperti warna atau bahan. Simpan ciri pembuktian khusus untuk verifikasi.'],
+            'incident_date' => ['label' => 'Tanggal kejadian', 'type' => 'date', 'help' => $isFound ? 'Isi tanggal saat barang ditemukan dalam WIB. Tanggal tidak boleh melebihi hari ini.' : 'Gunakan tanggal setempat (WIB). Tanggal tidak boleh melebihi hari ini.'],
+            'location_description' => ['label' => 'Perkiraan lokasi', 'type' => 'text', 'min' => 3, 'max' => 255, 'help' => $isFound ? 'Sebutkan area umum tempat barang ditemukan.' : 'Sebutkan area umum tempat barang terakhir terlihat.'],
+            'description' => ['label' => 'Deskripsi barang', 'type' => 'textarea', 'min' => 10, 'max' => 5000, 'help' => $isFound ? 'Jelaskan ciri umum seperti warna atau bahan.' : 'Jelaskan ciri umum seperti warna atau bahan. Simpan ciri pembuktian khusus untuk verifikasi.'],
         ];
     @endphp
     <section class="shell events-page portal-auth-page" aria-labelledby="judul-laporan">
         <a class="event-action" href="{{ route('portal.lost-found.mine') }}"><span aria-hidden="true">←</span> Kembali ke laporan saya</a>
         <header class="events-heading">
             <p class="eyebrow">Lost &amp; Found pribadi</p>
-            <h1 id="judul-laporan">Laporkan Barang Hilang</h1>
-            <p class="intro">Admin akan meninjau laporan sebelum isinya dapat tampil di daftar publik.</p>
+            <h1 id="judul-laporan">{{ $heading }}</h1>
+            <p class="intro">{{ $isFound ? 'Nama barang, deskripsi, dan perkiraan lokasi dapat tampil di daftar publik setelah Admin meninjau dan memublikasikan laporan.' : 'Admin akan meninjau laporan sebelum isinya dapat tampil di daftar publik.' }}</p>
         </header>
 
-        <form class="portal-auth-form lost-item-form" method="post" action="{{ route('portal.lost-found.lost.store') }}" data-lost-item-form>
+        <form class="portal-auth-form lost-item-form" method="post" action="{{ route('portal.lost-found.'.$reportType.'.store') }}" data-lost-item-form>
             @csrf
             <input type="hidden" name="_submission" value="{{ $token }}">
             @if ($issues->any() || $error)
@@ -42,7 +47,11 @@
 
             <div class="lost-item-guidance">
                 <p>Semua kolom wajib diisi.</p>
-                <p>Hindari nomor telepon, kontak pribadi, dan informasi identitas sensitif pada laporan.</p>
+                @if ($isFound)
+                    <p id="laporan-privasi">Jangan cantumkan nomor telepon, kontak pribadi, nomor seri, kata sandi, PIN, nomor identitas, atau pengenal sensitif lainnya. Simpan ciri yang hanya diketahui pemilik untuk verifikasi secara privat.</p>
+                @else
+                    <p>Hindari nomor telepon, kontak pribadi, dan informasi identitas sensitif pada laporan.</p>
+                @endif
             </div>
 
             @foreach ($fields as $name => $field)
@@ -50,7 +59,8 @@
                     $id = 'laporan-'.$name;
                     $value = $values[$name] ?? '';
                     $invalid = $issues->has($name);
-                    $describedBy = trim((isset($field['help']) ? $id.'-bantuan ' : '').($invalid ? $id.'-error' : ''));
+                    $privacyHelp = $isFound && $name === 'description' ? 'laporan-privasi ' : '';
+                    $describedBy = trim((isset($field['help']) ? $id.'-bantuan ' : '').$privacyHelp.($invalid ? $id.'-error' : ''));
                 @endphp
                 <div>
                     <label for="{{ $id }}">{{ $field['label'] }} <span aria-hidden="true">*</span></label>

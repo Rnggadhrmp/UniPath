@@ -22,17 +22,18 @@ use Illuminate\Support\MessageBag;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Validator as FormValidator;
 
-final class StudentLostItemSubmissionController extends Controller
+final class StudentLostFoundSubmissionController extends Controller
 {
-    private const TOKEN_PURPOSE = 'student-lost-item';
+    // Both types share the existing per-student counter, including during deployment.
+    private const RATE_LIMIT_PREFIX = 'student-lost-item:';
 
-    public function create(Request $request): Response
+    public function create(Request $request, string $reportType): Response
     {
-        return $this->form($this->issueToken((string) $request->user('web')->id));
+        return $this->form($reportType, $this->issueToken((string) $request->user('web')->id, $reportType));
     }
 
-    /** Only the student session and the verified form token can supply owner and submission identity. */
-    public function store(Request $request, LostFoundWorkflow $workflow): Response|RedirectResponse
+    /** The session supplies the owner and the static route default supplies the report type. */
+    public function store(Request $request, LostFoundWorkflow $workflow, string $reportType): Response|RedirectResponse
     {
         $body = $request->request->all();
         $csrf = $body['_token'] ?? null;
@@ -46,11 +47,12 @@ final class StudentLostItemSubmissionController extends Controller
         $rules = LostFoundItemText::rules();
         $fields = array_intersect_key($body, $rules);
         $token = $body['_submission'] ?? null;
-        $submissionId = $this->submissionId($token, $studentId);
+        $submissionId = $this->submissionId($token, $studentId, $reportType);
+        $formToken = $submissionId === null ? $this->issueToken($studentId, $reportType) : $token;
 
-        $limiterKey = self::TOKEN_PURPOSE.':'.$studentId;
+        $limiterKey = self::RATE_LIMIT_PREFIX.$studentId;
         if (RateLimiter::hit($limiterKey, 60) > 5) {
-            return $this->form($submissionId === null ? $this->issueToken($studentId) : $token, $fields, status: 429,
+            return $this->form($reportType, $formToken, $fields, status: 429,
                 error: 'Terlalu banyak percobaan. Tunggu sebentar, lalu kirim kembali.')
                 ->header('Retry-After', (string) RateLimiter::availableIn($limiterKey));
         }
@@ -73,34 +75,34 @@ final class StudentLostItemSubmissionController extends Controller
         });
 
         if ($validator->fails()) {
-            return $this->form($submissionId === null ? $this->issueToken($studentId) : $token, $fields, $validator->errors(), 422);
+            return $this->form($reportType, $formToken, $fields, $validator->errors(), 422);
         }
 
         try {
-            $item = $workflow->submitItem($student, $validator->validated(), null, null, portalSubmissionId: $submissionId);
+            $item = $workflow->submitItem($student, $validator->validated() + ['type' => $reportType], null, null, portalSubmissionId: $submissionId);
         } catch (AuthorizationException|ModelNotFoundException) {
             EnsureStudentPortalSession::revoke($request);
 
             return EnsureStudentPortalSession::unavailable();
         } catch (QueryException $exception) {
             // SQL exception messages can contain the student's report text or other bound values.
-            Log::warning('Pengajuan barang hilang melalui Student Web gagal disimpan.', ['sqlstate' => $exception->getCode()]);
+            Log::warning('Pengajuan Lost & Found melalui Student Web gagal disimpan.', ['sqlstate' => $exception->getCode()]);
 
-            return $this->form($token, $fields, status: 503,
+            return $this->form($reportType, $token, $fields, status: 503,
                 error: 'Penyimpanan laporan belum dapat dikonfirmasi. Coba kirim kembali dari formulir ini.');
         }
 
         return redirect()->route('portal.lost-found.mine.show', $item->public_id, 303)
-            ->with('submittedLostItem', $item->public_id);
+            ->with('submittedLostFoundItem', $item->public_id);
     }
 
-    /** The encrypted token binds a random UUID to one student, operation, and validity window. */
-    private function issueToken(string $studentId): string
+    /** The token binds the UUID to the student, the type-specific submission purpose, and expiration. */
+    private function issueToken(string $studentId, string $reportType): string
     {
-        return Crypt::encryptString(implode('|', [self::TOKEN_PURPOSE, $studentId, Str::uuid(), now()->addHours(2)->timestamp]));
+        return Crypt::encryptString(implode('|', [$this->purpose($reportType), $studentId, Str::uuid(), now()->addHours(2)->timestamp]));
     }
 
-    private function submissionId(mixed $token, string $studentId): ?string
+    private function submissionId(mixed $token, string $studentId, string $reportType): ?string
     {
         if (! is_string($token) || strlen($token) > 2048) {
             return null;
@@ -118,17 +120,23 @@ final class StudentLostItemSubmissionController extends Controller
 
         [$purpose, $owner, $uuid, $expires] = $parts;
 
-        return $purpose === self::TOKEN_PURPOSE && $owner === $studentId && Str::isUuid($uuid)
+        return $purpose === $this->purpose($reportType) && $owner === $studentId && Str::isUuid($uuid)
             && ctype_digit($expires) && (int) $expires > now()->timestamp ? $uuid : null;
     }
 
+    private function purpose(string $reportType): string
+    {
+        return 'student-'.$reportType.'-item';
+    }
+
     /** Redisplay bounded field values only, without flashing user-provided data to the session. */
-    private function form(string $token, array $fields = [], ?MessageBag $issues = null, int $status = 200, ?string $error = null): Response
+    private function form(string $reportType, string $token, array $fields = [], ?MessageBag $issues = null, int $status = 200, ?string $error = null): Response
     {
         $values = array_filter($fields, static fn ($value) => is_string($value) && mb_strlen($value) <= 5000);
 
         return response()->view('portal.lost-found.submit', [
             'token' => $token,
+            'reportType' => $reportType,
             'values' => $values,
             'issues' => $issues ?? new MessageBag,
             'error' => $error,

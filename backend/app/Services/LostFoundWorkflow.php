@@ -33,8 +33,8 @@ final class LostFoundWorkflow
 
     /**
      * Persist an item and its initial history atomically. The optional portal UUID comes from
-     * a verified form token. Locking the account serializes same-owner submissions on InnoDB,
-     * and the unique item UUID independently prevents a second insertion.
+     * a verified token for the route's report type. Locking the account serializes same-owner
+     * submissions on InnoDB, and the unique item UUID independently prevents a second insertion.
      */
     public function submitItem(User $reporter, array $data, ?string $photoPath, ?string $photoMime, ?string $portalSubmissionId = null): LostFoundItem
     {
@@ -46,7 +46,7 @@ final class LostFoundWorkflow
                 // The first consistent read follows the account lock. Avoid locking the item here:
                 // claim and moderation workflows acquire the item before the acting account.
                 $existing = $current->lostFoundItems()->where('public_id', $portalSubmissionId)
-                    ->where('item_type', 'lost')->first();
+                    ->where('item_type', $data['type'])->first();
                 if ($existing !== null) {
                     return $existing;
                 }
@@ -57,7 +57,7 @@ final class LostFoundWorkflow
             $item = LostFoundItem::create([
                 'public_id' => $portalSubmissionId ?? (string) Str::uuid(),
                 'reporter_user_id' => $current->id,
-                'item_type' => $portalSubmissionId === null ? $data['type'] : 'lost',
+                'item_type' => $data['type'],
                 'category' => $data['category'],
                 'title' => trim($data['title']),
                 'description' => trim($data['description']),

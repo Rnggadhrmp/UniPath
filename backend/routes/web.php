@@ -21,7 +21,7 @@ use App\Http\Controllers\StudentClassroomController;
 use App\Http\Controllers\StudentFacilityReportController;
 use App\Http\Controllers\StudentLostFoundClaimController;
 use App\Http\Controllers\StudentLostFoundReportController;
-use App\Http\Controllers\StudentLostItemSubmissionController;
+use App\Http\Controllers\StudentLostFoundSubmissionController;
 use App\Http\Controllers\StudentNotificationController;
 use App\Http\Controllers\StudentReservationController;
 use App\Http\Controllers\StudentSessionController;
@@ -48,8 +48,14 @@ Route::middleware(EnsureStudentPortalSession::class)->group(function (): void {
     Route::get('/riwayat-reservasi', [StudentReservationController::class, 'index'])->name('portal.reservations.index');
     Route::get('/riwayat-reservasi/{reference}', [StudentReservationController::class, 'show'])->name('portal.reservations.show');
     Route::get('/akun/barang-hilang', [StudentLostFoundReportController::class, 'index'])->name('portal.lost-found.mine');
-    Route::get('/akun/barang-hilang/laporan/baru', [StudentLostItemSubmissionController::class, 'create'])->name('portal.lost-found.lost.create');
-    Route::post('/akun/barang-hilang/laporan', [StudentLostItemSubmissionController::class, 'store'])->name('portal.lost-found.lost.store');
+    Route::get('/akun/barang-hilang/laporan/baru', [StudentLostFoundSubmissionController::class, 'create'])
+        ->defaults('reportType', 'lost')->name('portal.lost-found.lost.create');
+    Route::post('/akun/barang-hilang/laporan', [StudentLostFoundSubmissionController::class, 'store'])
+        ->defaults('reportType', 'lost')->name('portal.lost-found.lost.store');
+    Route::get('/akun/barang-temuan/laporan/baru', [StudentLostFoundSubmissionController::class, 'create'])
+        ->defaults('reportType', 'found')->name('portal.lost-found.found.create');
+    Route::post('/akun/barang-temuan/laporan', [StudentLostFoundSubmissionController::class, 'store'])
+        ->defaults('reportType', 'found')->name('portal.lost-found.found.store');
     Route::get('/akun/barang-hilang/{publicId}', [StudentLostFoundReportController::class, 'show'])->name('portal.lost-found.mine.show');
     Route::get('/akun/klaim-barang-hilang', [StudentLostFoundClaimController::class, 'index'])->name('portal.lost-found.claims');
     Route::get('/akun/klaim-barang-hilang/{publicId}', [StudentLostFoundClaimController::class, 'show'])->name('portal.lost-found.claims.show');

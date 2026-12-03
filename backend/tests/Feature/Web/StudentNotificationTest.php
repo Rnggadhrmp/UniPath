@@ -6,11 +6,13 @@ use App\Http\Controllers\StudentSessionController;
 use App\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -175,6 +177,7 @@ final class StudentNotificationTest extends TestCase
         $this->assertSame(8, substr_count($response->getContent(), 'Rincian tidak tersedia'));
         $this->assertSame(['in_app_notifications' => 2, 'lost_found_items' => 1, 'lost_found_claims' => 1,
             'reservations' => 1, 'facility_reports' => 1], array_count_values($queries));
+        $this->get('/riwayat-laporan/'.$report)->assertOk();
         $this->assertSame($before, $snapshot());
 
         DB::table('facility_reports')->where('public_id', $report)->update(['reporter_user_id' => $other->id]);
@@ -191,6 +194,132 @@ final class StudentNotificationTest extends TestCase
             ->assertHeaderContains('Cache-Control', 'private')->assertHeaderContains('Cache-Control', 'no-store')
             ->assertDontSee('SQLSTATE');
         $this->get('/akun')->assertOk()->assertSee(self::PATH)->assertDontSee('Notifikasi, 0 belum dibaca');
+    }
+
+    public function test_web_read_actions_require_csrf_and_the_student_session(): void
+    {
+        $this->app->bind(PreventRequestForgery::class, static fn ($app) => new class($app, $app['encrypter']) extends PreventRequestForgery
+        {
+            protected function runningUnitTests(): bool
+            {
+                return false;
+            }
+        });
+        $student = $this->user('UJI-A');
+        $id = $this->notification($student, 'report', '19', 'verified');
+        $paths = [self::PATH.'/'.$id.'/baca', self::PATH.'/baca-semua'];
+        $this->withSession(['_token' => 'token-fixture']);
+        foreach ($paths as $path) {
+            $this->post($path, ['_token' => 'token-fixture'])->assertRedirect(route('portal.login'));
+            $this->get($path)->assertMethodNotAllowed();
+        }
+        $admin = $this->user('UJI-ADMIN', 'admin');
+        $this->actingAs($admin, 'web');
+        foreach ($paths as $path) {
+            $this->post($path, ['_token' => 'token-fixture'])->assertForbidden()->assertHeaderContains('Cache-Control', 'no-store');
+        }
+        $this->assertAuthenticatedAs($admin, 'web');
+        $this->signInStudent($student);
+        foreach ($paths as $path) {
+            $this->post($path)->assertStatus(419)->assertHeaderContains('Cache-Control', 'no-store');
+            $this->post($path, ['_token' => 'salah'])->assertStatus(419);
+            $this->post($path, [], ['Sec-Fetch-Site' => 'same-origin'])->assertStatus(419)
+                ->assertHeaderContains('Cache-Control', 'no-store');
+            $this->post($path, ['_token' => 'token-sesi-lain'], ['Sec-Fetch-Site' => 'same-origin'])->assertStatus(419);
+        }
+        $this->assertDatabaseHas('in_app_notifications', ['id' => $id, 'read_at' => null]);
+        $this->post($paths[0], ['_token' => 'token-fixture'])->assertStatus(303);
+        $this->assertNotNull(DB::table('in_app_notifications')->where('id', $id)->value('read_at'));
+    }
+
+    #[DataProvider('invalidAccountChanges')]
+    public function test_invalidated_students_cannot_update_read_state(array $change): void
+    {
+        $student = $this->user('UJI-A');
+        $id = $this->notification($student, 'report', '19', 'verified');
+        $this->post('/masuk', ['login_id' => $student->login_id, 'password' => 'sandi-uji-notifikasi'])
+            ->assertRedirect(route('portal.account'));
+        $sessionId = session()->getId();
+        DB::table('users')->where('id', $student->id)->update($change);
+        Auth::forgetGuards();
+        $this->withCookie(config('session.cookie'), $sessionId)->post(self::PATH.'/baca-semua')
+            ->assertForbidden()->assertSessionMissing(StudentSessionController::SESSION_KEY);
+        $this->assertDatabaseHas('in_app_notifications', ['id' => $id, 'read_at' => null]);
+    }
+
+    public function test_read_actions_preserve_payload_cursor_and_first_read_time_with_api_sync(): void
+    {
+        $student = $this->user('UJI-A');
+        $other = $this->user('UJI-B');
+        $foreign = $this->notification($other, 'report', '19', 'verified');
+        $oldest = $this->notification($student, 'report', '19', 'verified');
+        for ($i = 0; $i < 21; $i++) {
+            $this->notification($student, 'report', '19', 'verified');
+        }
+        $this->signInStudent($student);
+        $snapshot = fn () => DB::table('in_app_notifications')->select('id', 'user_id', 'resource_id', 'resource_type', 'status',
+            'transition_id', 'title', 'message', 'created_at')->orderBy('id')->get()->toJson();
+        $before = $snapshot();
+        $denied = $this->postReadAction(self::PATH.'/'.$foreign.'/baca', ['user_id' => $other->id])->assertNotFound();
+        foreach (['invalida', '01', '18446744073709551616', '88888'] as $id) {
+            $this->assertSame($denied->getContent(), $this->postReadAction(self::PATH.'/'.$id.'/baca')->assertNotFound()->getContent());
+        }
+
+        Sanctum::actingAs($student);
+        $api = '/api/v1/notifications';
+        $this->patchJson($api.'/'.$oldest.'/read')->assertOk();
+        $original = DB::table('in_app_notifications')->where('id', $oldest)->value('read_at');
+        $this->assertNotNull($original);
+        $pageTwo = $this->get($this->get(self::PATH)->assertSee('21 notifikasi belum dibaca')->viewData('nextUrl'))
+            ->assertSee('Sudah dibaca');
+        $cursor = $pageTwo->viewData('returnCursor');
+        $second = $oldest + 1;
+        $individual = self::PATH.'/'.$second.'/baca';
+        $this->postReadAction($individual, ['cursor' => $cursor, 'return_url' => 'https://example.test/', 'user_id' => $other->id])
+            ->assertStatus(303)->assertRedirect(route('portal.notifications.index', ['cursor' => $cursor]))
+            ->assertHeaderContains('Cache-Control', 'no-store');
+        $this->get(route('portal.notifications.index', ['cursor' => $cursor]))->assertSee('20 notifikasi belum dibaca')
+            ->assertSee('Notifikasi ditandai sudah dibaca.')->assertDontSee('Tandai dibaca:');
+        $this->getJson($api.'/unread-count')->assertJsonPath('data.unread_count', 20);
+        $readTime = DB::table('in_app_notifications')->where('id', $second)->value('read_at');
+        $this->assertNotNull($readTime);
+        $this->postReadAction($individual, ['cursor' => ['salah']])->assertRedirect(route('portal.notifications.index'));
+        $this->assertDatabaseHas('in_app_notifications', ['id' => $second, 'read_at' => $readTime]);
+
+        $bulk = self::PATH.'/baca-semua';
+        $this->postReadAction($bulk, ['user_id' => $other->id, 'cursor' => $cursor])->assertStatus(303)
+            ->assertRedirect(route('portal.notifications.index', ['cursor' => $cursor]));
+        $this->get(self::PATH)->assertSee('Semua notifikasi ditandai sudah dibaca.')->assertSee('0 notifikasi belum dibaca')
+            ->assertDontSee('Tandai semua dibaca');
+        $after = DB::table('in_app_notifications')->orderBy('id')->pluck('read_at', 'id')->all();
+        $this->postReadAction($bulk)->assertRedirect(route('portal.notifications.index'))
+            ->assertSessionHas('notificationReadFeedback', 'Tidak ada notifikasi yang belum dibaca.');
+        $this->assertSame($after, DB::table('in_app_notifications')->orderBy('id')->pluck('read_at', 'id')->all());
+        $this->assertDatabaseHas('in_app_notifications', ['id' => $oldest, 'read_at' => $original]);
+        $this->assertDatabaseHas('in_app_notifications', ['id' => $foreign, 'read_at' => null]);
+        $this->getJson($api.'/unread-count')->assertJsonPath('data.unread_count', 0);
+        $this->assertSame($before, $snapshot());
+
+        $newArrival = $this->notification($student, 'report', '19', 'verified');
+        $this->get(self::PATH)->assertSee('1 notifikasi belum dibaca');
+        $this->assertDatabaseHas('in_app_notifications', ['id' => $newArrival, 'read_at' => null]);
+        $this->postReadAction($bulk)->assertStatus(303);
+        $this->getJson($api.'/unread-count')->assertJsonPath('data.unread_count', 0);
+        $this->assertDatabaseHas('in_app_notifications', ['id' => $oldest, 'read_at' => $original]);
+    }
+
+    public function test_read_storage_failure_returns_private_error_without_success_or_write(): void
+    {
+        $student = $this->user('UJI-A');
+        $id = $this->notification($student, 'report', '19', 'verified');
+        $this->signInStudent($student);
+        DB::unprepared("CREATE TRIGGER qa_read_error BEFORE UPDATE OF read_at ON in_app_notifications BEGIN SELECT RAISE(ABORT, 'fixture unavailable'); END");
+        foreach ([self::PATH.'/'.$id.'/baca', self::PATH.'/baca-semua'] as $path) {
+            $this->postReadAction($path)->assertServiceUnavailable()->assertHeaderContains('Cache-Control', 'no-store')
+                ->assertSee('Status baca belum bisa diperbarui.')->assertDontSee('ditandai sudah dibaca')
+                ->assertSessionMissing('notificationReadFeedback')->assertDontSee('fixture unavailable');
+        }
+        $this->assertDatabaseHas('in_app_notifications', ['id' => $id, 'read_at' => null]);
     }
 
     #[DataProvider('notificationApiRoles')]
@@ -241,6 +370,11 @@ final class StudentNotificationTest extends TestCase
     private function signInStudent(User $student): void
     {
         $this->actingAs($student, 'web')->withSession([StudentSessionController::SESSION_KEY => true]);
+    }
+
+    private function postReadAction(string $path, array $data = []): TestResponse
+    {
+        return $this->post($path, $data + ['_token' => session()->token()]);
     }
 
     private function notification(User $recipient, string $type, string $reference, string $status, array $fields = []): int

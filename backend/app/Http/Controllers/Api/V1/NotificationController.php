@@ -37,20 +37,14 @@ final class NotificationController
 
     public function read(Request $request, string $id): JsonResponse
     {
-        $item = $this->own($request)->where('id', $id);
-        abort_unless($item->exists(), 404, 'Notifikasi tidak ditemukan.');
-        $item->whereNull('read_at')->update([
-            'read_at' => NotificationTimestamp::utcNowExpression(DB::connection()->getDriverName()),
-        ]);
+        abort_unless(InAppNotifications::markRead($request->user()->id, $id), 404, 'Notifikasi tidak ditemukan.');
 
         return response()->json(['success' => true, 'message' => 'Notifikasi ditandai sudah dibaca.']);
     }
 
     public function readAll(Request $request): JsonResponse
     {
-        $this->own($request)->whereNull('read_at')->update([
-            'read_at' => NotificationTimestamp::utcNowExpression(DB::connection()->getDriverName()),
-        ]);
+        InAppNotifications::markAllRead($request->user()->id);
 
         return response()->json(['success' => true, 'message' => 'Semua notifikasi ditandai sudah dibaca.']);
     }

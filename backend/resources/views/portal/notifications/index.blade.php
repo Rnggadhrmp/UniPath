@@ -8,8 +8,21 @@
             <h1>Notifikasi</h1>
             @isset($notificationUnreadCount)
                 <p class="intro">{{ $notificationUnreadCount }} notifikasi belum dibaca</p>
+                @if ($notificationUnreadCount > 0 && ! isset($error))
+                    <form class="notification-read-all" method="post" action="{{ route('portal.notifications.read-all') }}">
+                        @csrf
+                        @if ($returnCursor)
+                            <input type="hidden" name="cursor" value="{{ $returnCursor }}">
+                        @endif
+                        <button class="button" type="submit">Tandai semua dibaca</button>
+                    </form>
+                @endif
             @endisset
         </header>
+
+        @if (! isset($error) && session('notificationReadFeedback'))
+            <p class="agenda-message" role="status">{{ session('notificationReadFeedback') }}</p>
+        @endif
 
         @isset($error)
             <p class="agenda-message">{{ $error }}</p>
@@ -42,7 +55,18 @@
                                 <p>Rincian tidak tersedia</p>
                             @endif
                         </div>
-                        <span class="event-status">{{ $notification['unread'] ? 'Belum dibaca' : 'Sudah dibaca' }}</span>
+                        <div class="notification-read-state">
+                            <span class="event-status">{{ $notification['unread'] ? 'Belum dibaca' : 'Sudah dibaca' }}</span>
+                            @if ($notification['readAction'])
+                                <form method="post" action="{{ $notification['readAction'] }}">
+                                    @csrf
+                                    @if ($returnCursor)
+                                        <input type="hidden" name="cursor" value="{{ $returnCursor }}">
+                                    @endif
+                                    <button class="notification-read-button" type="submit" aria-label="Tandai dibaca: {{ $notification['title'] }}">Tandai dibaca</button>
+                                </form>
+                            @endif
+                        </div>
                     </li>
                 @endforeach
             </ul>

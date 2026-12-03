@@ -13,6 +13,30 @@ final class InAppNotifications
         return DB::table('in_app_notifications')->where('user_id', $userId);
     }
 
+    public static function markRead(int $userId, string $id): bool
+    {
+        $notification = self::forRecipient($userId)->where('id', $id);
+        if (! $notification->exists()) {
+            return false;
+        }
+
+        self::markUnreadQuery($notification);
+
+        return true;
+    }
+
+    public static function markAllRead(int $userId): int
+    {
+        return self::markUnreadQuery(self::forRecipient($userId));
+    }
+
+    private static function markUnreadQuery(Builder $query): int
+    {
+        return $query->whereNull('read_at')->update([
+            'read_at' => NotificationTimestamp::utcNowExpression($query->getConnection()->getDriverName()),
+        ]);
+    }
+
     public static function message(string $type): string
     {
         return match ($type) {

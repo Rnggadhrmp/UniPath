@@ -39,6 +39,8 @@ Route::post('/masuk', [StudentSessionController::class, 'store'])->middleware('t
 Route::middleware(EnsureStudentPortalSession::class)->group(function (): void {
     Route::get('/akun', [StudentSessionController::class, 'account'])->name('portal.account');
     Route::get('/akun/notifikasi', StudentNotificationController::class)->name('portal.notifications.index');
+    Route::post('/akun/notifikasi/baca-semua', [StudentNotificationController::class, 'readAll'])->name('portal.notifications.read-all');
+    Route::post('/akun/notifikasi/{id}/baca', [StudentNotificationController::class, 'read'])->name('portal.notifications.read');
     Route::get('/cari-ruang', StudentClassroomController::class)->name('portal.classrooms.index');
     Route::get('/riwayat-laporan', [StudentFacilityReportController::class, 'index'])->name('portal.reports.index');
     Route::get('/riwayat-laporan/{publicId}', [StudentFacilityReportController::class, 'show'])->name('portal.reports.show');

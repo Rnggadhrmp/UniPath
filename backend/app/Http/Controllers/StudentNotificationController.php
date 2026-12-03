@@ -7,9 +7,11 @@ use App\Services\StudentNotificationDestinations;
 use App\Support\NotificationTimestamp;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Pagination\Cursor;
+use Illuminate\Session\TokenMismatchException;
 use InvalidArgumentException;
 
 final class StudentNotificationController
@@ -57,6 +59,7 @@ final class StudentNotificationController
                 'message' => $title === null ? 'Ada pembaruan untuk akun Anda.' : InAppNotifications::message($row->resource_type),
                 'category' => self::CATEGORIES[$row->resource_type] ?? null,
                 'unread' => (bool) $row->unread,
+                'readAction' => $row->unread ? route('portal.notifications.read', ['id' => $row->id], absolute: false) : null,
                 'date' => $this->date($row->created_at),
                 'url' => $links[$row->id] ?? null,
             ];
@@ -68,7 +71,56 @@ final class StudentNotificationController
             'previousUrl' => $page->previousPageUrl(),
             'nextUrl' => $page->nextPageUrl(),
             'onFirstPage' => $cursor === null,
+            'returnCursor' => $cursor?->encode(),
         ]);
+    }
+
+    public function read(Request $request, string $id): Response|RedirectResponse
+    {
+        return $this->updateReadState($request, $id);
+    }
+
+    public function readAll(Request $request): Response|RedirectResponse
+    {
+        return $this->updateReadState($request, null);
+    }
+
+    private function updateReadState(Request $request, ?string $id): Response|RedirectResponse
+    {
+        // Require the form token even when Laravel has already accepted the request's origin.
+        $token = $request->request->all()['_token'] ?? null;
+        if (! is_string($token) || ! hash_equals($request->session()->token() ?? '', $token) || $token === '') {
+            throw new TokenMismatchException;
+        }
+
+        $userId = $request->user('web')->id;
+
+        try {
+            if ($id === null) {
+                $count = InAppNotifications::markAllRead($userId);
+                $message = $count > 0 ? 'Semua notifikasi ditandai sudah dibaca.' : 'Tidak ada notifikasi yang belum dibaca.';
+            } elseif (! $this->validId($id) || ! InAppNotifications::markRead($userId, $id)) {
+                return response()->view('portal.notifications.index', ['error' => 'Notifikasi tidak ditemukan.'], 404);
+            } else {
+                $message = 'Notifikasi ditandai sudah dibaca.';
+            }
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return response()->view('portal.notifications.index', [
+                'error' => 'Status baca belum bisa diperbarui. Silakan coba lagi.',
+                'notificationUnreadCount' => null,
+            ], 503);
+        }
+
+        try {
+            $cursor = $this->cursor($request->input('cursor'));
+        } catch (InvalidArgumentException) {
+            $cursor = null;
+        }
+
+        return redirect()->route('portal.notifications.index', $cursor ? ['cursor' => $cursor->encode()] : [], 303)
+            ->with('notificationReadFeedback', $message);
     }
 
     private function cursor(mixed $encoded): ?Cursor
@@ -86,12 +138,17 @@ final class StudentNotificationController
         $id = $parameters['id'] ?? null;
         if (count($parameters) !== 2 || ! is_bool($parameters['_pointsToNextItems'] ?? null)
             || (! is_int($id) && ! is_string($id))
-            || ! preg_match('/\A[1-9][0-9]{0,19}\z/', (string) $id)
-            || (strlen((string) $id) === 20 && strcmp((string) $id, '18446744073709551615') > 0)) {
+            || ! $this->validId((string) $id)) {
             throw new InvalidArgumentException;
         }
 
         return $cursor;
+    }
+
+    private function validId(string $id): bool
+    {
+        return preg_match('/\A[1-9][0-9]{0,19}\z/', $id) === 1
+            && (strlen($id) < 20 || strcmp($id, '18446744073709551615') <= 0);
     }
 
     private function date(?string $projected): ?CarbonImmutable

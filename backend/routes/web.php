@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\ClassroomAvailabilityController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\StudentClassroomController;
+use App\Http\Controllers\StudentFacilityReportController;
 use App\Http\Controllers\StudentSessionController;
 use App\Http\Middleware\EnsureStudentPortalSession;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +35,8 @@ Route::post('/masuk', [StudentSessionController::class, 'store'])->middleware('t
 Route::middleware(EnsureStudentPortalSession::class)->group(function (): void {
     Route::get('/akun', [StudentSessionController::class, 'account'])->name('portal.account');
     Route::get('/cari-ruang', StudentClassroomController::class)->name('portal.classrooms.index');
+    Route::get('/riwayat-laporan', [StudentFacilityReportController::class, 'index'])->name('portal.reports.index');
+    Route::get('/riwayat-laporan/{publicId}', [StudentFacilityReportController::class, 'show'])->name('portal.reports.show');
 });
 Route::post('/keluar', [StudentSessionController::class, 'destroy'])->middleware('auth:web')->name('portal.logout');
 

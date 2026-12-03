@@ -12,6 +12,7 @@
     @elseif ($isStudentSession)
         @if ($portalUser->is_active && $portalUser->role === 'student')
             <li><a href="{{ route('portal.classrooms.index') }}" @if (request()->routeIs('portal.classrooms.index')) aria-current="page" @endif>Cari ruang</a></li>
+            <li><a href="{{ route('portal.reports.index') }}" @if (request()->routeIs('portal.reports.*')) aria-current="{{ request()->routeIs('portal.reports.index') ? 'page' : 'location' }}" @endif>Riwayat laporan</a></li>
             <li><a href="{{ route('portal.account') }}" @if (request()->routeIs('portal.account')) aria-current="page" @endif>Akun saya</a></li>
         @endif
         <li>

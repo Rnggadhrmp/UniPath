@@ -53,10 +53,14 @@ class FacilityReportController extends Controller
             }]);
     }
 
+    /**
+     * The Admin route authorizes the actor. Validate the requested status, then lock the report
+     * and persist its permitted transition, history, and in-app notification atomically.
+     */
     public function transition(Request $request, FacilityReport $report)
     {
         $data = $request->validate([
-            'status' => ['required', Rule::in(array_keys(self::LABELS))],
+            'status' => ['required', Rule::in(array_keys(ReportWorkflow::LABELS))],
             'note' => 'nullable|string|max:2000',
             'reason' => 'required_if:status,rejected|nullable|string|min:5|max:2000',
             'resolution_note' => 'required_if:status,completed|nullable|string|min:5|max:2000',

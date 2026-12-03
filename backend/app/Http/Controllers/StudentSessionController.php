@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\EnsureStudentPortalSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -16,19 +17,19 @@ class StudentSessionController extends Controller
     {
         $user = $request->user('web');
 
-        if ($this->hasStudentSession($request) && ! $this->isActiveStudent($request)) {
-            $this->invalidateStudentSession($request);
+        if (EnsureStudentPortalSession::marked($request) && ! EnsureStudentPortalSession::activeStudent($request)) {
+            EnsureStudentPortalSession::revoke($request);
 
-            return $this->unavailable();
+            return EnsureStudentPortalSession::unavailable();
         }
 
         if ($user) {
             if (! $user->is_active) {
-                return $this->unavailable();
+                return EnsureStudentPortalSession::unavailable();
             }
 
             return redirect()->route(match ($user->role) {
-                'student' => $this->hasStudentSession($request) ? 'portal.account' : 'portal.home',
+                'student' => EnsureStudentPortalSession::marked($request) ? 'portal.account' : 'portal.home',
                 'admin' => 'admin.dashboard',
                 default => 'portal.home',
             });
@@ -81,14 +82,6 @@ class StudentSessionController extends Controller
 
     public function account(Request $request): Response
     {
-        if (! $this->hasStudentSession($request) || ! $this->isActiveStudent($request)) {
-            if ($this->hasStudentSession($request)) {
-                $this->invalidateStudentSession($request);
-            }
-
-            return $this->unavailable();
-        }
-
         $user = $request->user('web');
         $user->loadMissing(['studentProfile.studyProgram', 'studentProfile.campusClass']);
 
@@ -96,44 +89,17 @@ class StudentSessionController extends Controller
             'name' => $user->name,
             'program' => $user->studentProfile?->studyProgram?->name,
             'className' => $user->studentProfile?->campusClass?->name,
-        ])->header('Cache-Control', 'private, no-store');
+        ]);
     }
 
     public function destroy(Request $request): Response|RedirectResponse
     {
-        if (! $this->hasStudentSession($request)) {
-            return $this->unavailable();
+        if (! EnsureStudentPortalSession::marked($request)) {
+            return EnsureStudentPortalSession::unavailable();
         }
 
-        $this->invalidateStudentSession($request);
+        EnsureStudentPortalSession::revoke($request);
 
         return redirect()->route('portal.login');
-    }
-
-    private function hasStudentSession(Request $request): bool
-    {
-        return $request->session()->get(self::SESSION_KEY) === true;
-    }
-
-    private function isActiveStudent(Request $request): bool
-    {
-        $user = $request->user('web');
-
-        return $user?->role === 'student' && $user->is_active;
-    }
-
-    private function invalidateStudentSession(Request $request): void
-    {
-        Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-    }
-
-    private function unavailable(): Response
-    {
-        return response()->view('portal.auth.unavailable', [
-            'title' => 'Akun mahasiswa tidak dapat diakses',
-            'message' => 'Halaman ini tersedia untuk mahasiswa dengan akun UniPath yang aktif.',
-        ], 403)->header('Cache-Control', 'private, no-store');
     }
 }

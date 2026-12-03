@@ -17,7 +17,9 @@ use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\ClassroomAvailabilityController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\StudentClassroomController;
 use App\Http\Controllers\StudentSessionController;
+use App\Http\Middleware\EnsureStudentPortalSession;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', PortalController::class)->name('portal.home');
@@ -29,7 +31,10 @@ Route::get('/barang-hilang', [PortalController::class, 'lostFoundItems'])->name(
 Route::get('/barang-hilang/{publicId}', [PortalController::class, 'lostFoundItem'])->name('portal.lost-found.show');
 Route::get('/masuk', [StudentSessionController::class, 'create'])->name('portal.login');
 Route::post('/masuk', [StudentSessionController::class, 'store'])->middleware('throttle:student-web-login')->name('portal.login.store');
-Route::get('/akun', [StudentSessionController::class, 'account'])->middleware('auth:web')->name('portal.account');
+Route::middleware(EnsureStudentPortalSession::class)->group(function (): void {
+    Route::get('/akun', [StudentSessionController::class, 'account'])->name('portal.account');
+    Route::get('/cari-ruang', StudentClassroomController::class)->name('portal.classrooms.index');
+});
 Route::post('/keluar', [StudentSessionController::class, 'destroy'])->middleware('auth:web')->name('portal.logout');
 
 Route::prefix('admin')->name('admin.')->group(function (): void {

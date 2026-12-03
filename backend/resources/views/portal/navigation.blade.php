@@ -11,6 +11,7 @@
         <li><a href="{{ route('portal.login') }}" @if (request()->routeIs('portal.login')) aria-current="page" @endif>Masuk</a></li>
     @elseif ($isStudentSession)
         @if ($portalUser->is_active && $portalUser->role === 'student')
+            <li><a href="{{ route('portal.classrooms.index') }}" @if (request()->routeIs('portal.classrooms.index')) aria-current="page" @endif>Cari ruang</a></li>
             <li><a href="{{ route('portal.account') }}" @if (request()->routeIs('portal.account')) aria-current="page" @endif>Akun saya</a></li>
         @endif
         <li>

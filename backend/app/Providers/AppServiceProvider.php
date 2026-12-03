@@ -3,12 +3,17 @@
 namespace App\Providers;
 
 use App\Http\Controllers\StudentSessionController;
+use App\Http\Middleware\EnsureStudentPortalSession;
 use App\Models\User;
+use App\Services\InAppNotifications;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\View as BladeView;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -25,6 +30,22 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        View::composer('layouts.portal', static function (BladeView $view): void {
+            $request = request();
+            if (array_key_exists('notificationUnreadCount', $view->getData())
+                || ! EnsureStudentPortalSession::marked($request)
+                || ! EnsureStudentPortalSession::activeStudent($request)) {
+                return;
+            }
+
+            try {
+                $count = InAppNotifications::forRecipient($request->user('web')->id)->whereNull('read_at')->count();
+                $view->with('notificationUnreadCount', $count);
+            } catch (QueryException) {
+                // The navigation remains usable when the notification store is unavailable.
+            }
+        });
+
         // A role change must not turn a student login into an admin session.
         Gate::define('use-admin-web-session', static fn (User $user): bool => $user->role === 'admin'
             && $user->is_active && request()->session()->get(StudentSessionController::SESSION_KEY) !== true);

@@ -16,6 +16,15 @@
             <li><a href="{{ route('portal.reservations.index') }}" @if (request()->routeIs('portal.reservations.*')) aria-current="{{ request()->routeIs('portal.reservations.index') ? 'page' : 'location' }}" @endif>Riwayat reservasi</a></li>
             <li><a href="{{ route('portal.lost-found.mine') }}" @if (request()->routeIs('portal.lost-found.mine*')) aria-current="{{ request()->routeIs('portal.lost-found.mine') ? 'page' : 'location' }}" @endif>Laporan barang saya</a></li>
             <li><a href="{{ route('portal.account') }}" @if (request()->routeIs('portal.account')) aria-current="page" @endif>Akun saya</a></li>
+            <li>
+                <a href="{{ route('portal.notifications.index') }}" @if (request()->routeIs('portal.notifications.index')) aria-current="page" @endif
+                    @isset($notificationUnreadCount) aria-label="Notifikasi, {{ $notificationUnreadCount }} belum dibaca" @endisset>
+                    Notifikasi
+                    @isset($notificationUnreadCount)
+                        <span class="event-status" aria-hidden="true">{{ $notificationUnreadCount }}</span>
+                    @endisset
+                </a>
+            </li>
         @endif
         <li>
             <form method="post" action="{{ route('portal.logout') }}">

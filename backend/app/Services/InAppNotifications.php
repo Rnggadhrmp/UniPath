@@ -3,10 +3,28 @@
 namespace App\Services;
 
 use App\Support\NotificationTimestamp;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 final class InAppNotifications
 {
+    public static function forRecipient(int $userId): Builder
+    {
+        return DB::table('in_app_notifications')->where('user_id', $userId);
+    }
+
+    public static function message(string $type): string
+    {
+        return match ($type) {
+            'report' => 'Buka laporan untuk melihat tindak lanjut.',
+            'reservation' => 'Buka reservasi untuk melihat rincian pengajuan.',
+            'lost_found_item' => 'Buka Pelaporan Barang Hilang dan Temuan untuk melihat pembaruan.',
+            'lost_found_claim' => 'Buka daftar klaim Anda untuk melihat pembaruan.',
+            'lf_claim_owner' => 'Buka laporan barang temuan Anda untuk melihat pembaruan.',
+            default => 'Buka aplikasi untuk melihat pembaruan.',
+        };
+    }
+
     public static function title(string $type, string $status): ?string
     {
         return match ("$type:$status") {
@@ -46,14 +64,7 @@ final class InAppNotifications
             'transition_id' => $transition,
             'status' => $status,
             'title' => $title,
-            'message' => match ($type) {
-                'report' => 'Buka laporan untuk melihat tindak lanjut.',
-                'reservation' => 'Buka reservasi untuk melihat rincian pengajuan.',
-                'lost_found_item' => 'Buka Pelaporan Barang Hilang dan Temuan untuk melihat pembaruan.',
-                'lost_found_claim' => 'Buka daftar klaim Anda untuk melihat pembaruan.',
-                'lf_claim_owner' => 'Buka laporan barang temuan Anda untuk melihat pembaruan.',
-                default => 'Buka aplikasi untuk melihat pembaruan.',
-            },
+            'message' => self::message($type),
             // Convert the UTC instant to this session's wall time before MySQL
             // TIMESTAMP applies its inverse conversion on storage.
             'created_at' => NotificationTimestamp::utcNowExpression(DB::connection()->getDriverName()),

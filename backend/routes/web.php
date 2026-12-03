@@ -21,6 +21,7 @@ use App\Http\Controllers\StudentClassroomController;
 use App\Http\Controllers\StudentFacilityReportController;
 use App\Http\Controllers\StudentLostFoundClaimController;
 use App\Http\Controllers\StudentLostFoundReportController;
+use App\Http\Controllers\StudentNotificationController;
 use App\Http\Controllers\StudentReservationController;
 use App\Http\Controllers\StudentSessionController;
 use App\Http\Middleware\EnsureStudentPortalSession;
@@ -37,6 +38,7 @@ Route::get('/masuk', [StudentSessionController::class, 'create'])->name('portal.
 Route::post('/masuk', [StudentSessionController::class, 'store'])->middleware('throttle:student-web-login')->name('portal.login.store');
 Route::middleware(EnsureStudentPortalSession::class)->group(function (): void {
     Route::get('/akun', [StudentSessionController::class, 'account'])->name('portal.account');
+    Route::get('/akun/notifikasi', StudentNotificationController::class)->name('portal.notifications.index');
     Route::get('/cari-ruang', StudentClassroomController::class)->name('portal.classrooms.index');
     Route::get('/riwayat-laporan', [StudentFacilityReportController::class, 'index'])->name('portal.reports.index');
     Route::get('/riwayat-laporan/{publicId}', [StudentFacilityReportController::class, 'show'])->name('portal.reports.show');

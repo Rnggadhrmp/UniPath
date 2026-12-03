@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Services\InAppNotifications;
 use App\Support\NotificationTimestamp;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -12,7 +13,7 @@ final class NotificationController
 {
     private function own(Request $request): Builder
     {
-        return DB::table('in_app_notifications')->where('user_id', $request->user()->id);
+        return InAppNotifications::forRecipient($request->user()->id);
     }
 
     public function index(Request $request): JsonResponse

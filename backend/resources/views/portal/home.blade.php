@@ -25,7 +25,7 @@
         <section id="layanan" aria-labelledby="judul-layanan">
             <p class="eyebrow">Direktori</p>
             <h2 id="judul-layanan">Layanan kampus</h2>
-            <a class="featured-service" href="#agenda">
+            <a class="featured-service" href="{{ route('portal.events.index') }}">
                 <span>
                     <strong>Acara dan kalender</strong>
                     <span>Lihat kegiatan kampus yang sudah diterbitkan.</span>
@@ -53,19 +53,10 @@
             @else
                 <ul class="event-list">
                     @foreach ($events as $event)
-                        @php
-                            $start = $event->starts_at->setTimezone(\App\Models\Event::TIMEZONE)->locale('id');
-                            $end = $event->ends_at->setTimezone(\App\Models\Event::TIMEZONE)->locale('id');
-                        @endphp
                         <li>
                             <p class="event-category">{{ $event->category }}</p>
                             <h3>{{ $event->title }}</h3>
-                            <p>
-                                <time datetime="{{ $start->toIso8601String() }}">{{ $start->translatedFormat('j M Y, H.i') }}</time>
-                                –
-                                <time datetime="{{ $end->toIso8601String() }}">{{ $end->translatedFormat($start->isSameDay($end) ? 'H.i' : 'j M Y, H.i') }}</time>
-                                WIB
-                            </p>
+                            <p>@include('portal.events.time')</p>
                             @if ($event->location)
                                 <p>{{ $event->location }}</p>
                             @endif
@@ -73,6 +64,7 @@
                     @endforeach
                 </ul>
             @endif
+            <a class="event-action" href="{{ route('portal.events.index') }}">Lihat daftar acara <span aria-hidden="true">↗</span></a>
         </section>
     </div>
 @endsection

@@ -11,25 +11,27 @@
 <body>
     @php($portalUser = auth('web')->user())
     @php($isStudentSession = session()->get(\App\Http\Controllers\StudentSessionController::SESSION_KEY) === true)
+    @php($hasStudentNavigation = $isStudentSession && $portalUser?->role === 'student' && $portalUser->is_active && ! $portalUser->trashed())
     <a class="skip-link" href="#konten">Lewati ke konten utama</a>
-    <header class="site-header">
+    <header class="site-header" data-portal-header>
         <div class="shell header-inner">
             <a class="brand" href="{{ route('portal.home') }}" aria-label="UniPath, beranda">
                 <img src="{{ asset('favicon.svg') }}" width="40" height="40" alt="">
                 <span>UniPath <small>FT UNP</small></span>
             </a>
-            <nav class="desktop-nav" aria-label="Navigasi utama">
+            <nav id="portal-navigation" class="portal-navigation" aria-label="Navigasi utama">
                 @include('portal.navigation')
             </nav>
-            <details class="mobile-nav">
-                <summary>Menu</summary>
-                <nav aria-label="Navigasi utama">
-                    @include('portal.navigation')
-                </nav>
-            </details>
-            @if ($hasActiveSession ?? $portalUser?->is_active)
-                <span class="session-status">Sesi web aktif</span>
+            @if ($hasStudentNavigation)
+                <a class="portal-notifications" href="{{ route('portal.notifications.index') }}" @if (request()->routeIs('portal.notifications.index')) aria-current="page" @endif
+                    @isset($notificationUnreadCount) aria-label="Notifikasi, {{ $notificationUnreadCount }} belum dibaca" @endisset>
+                    Notifikasi
+                    @isset($notificationUnreadCount)
+                        <span class="event-status" aria-hidden="true">{{ $notificationUnreadCount > 99 ? '99+' : $notificationUnreadCount }}</span>
+                    @endisset
+                </a>
             @endif
+            <button class="portal-menu-toggle" type="button" aria-controls="portal-navigation" aria-expanded="false" data-portal-menu-toggle hidden>Menu</button>
         </div>
     </header>
     <main id="konten" tabindex="-1">

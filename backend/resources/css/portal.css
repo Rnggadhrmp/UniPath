@@ -43,12 +43,12 @@ a { color: var(--accent); text-underline-offset: .22em; }
 }
 .skip-link:focus { translate: 0; }
 .site-header, .site-footer { background: var(--surface); }
-.site-header { border-bottom: 1px solid var(--line); }
+.site-header { position: relative; z-index: 1; border-bottom: 1px solid var(--line); }
 .header-inner {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: .5rem 1rem;
+    gap: .5rem;
     padding-block: .75rem;
 }
 .brand {
@@ -61,13 +61,42 @@ a { color: var(--accent); text-underline-offset: .22em; }
     font-weight: 800;
     line-height: 1.2;
     text-decoration: none;
+    white-space: nowrap;
 }
 .brand img { flex: none; }
 .brand small { display: block; margin-top: .2rem; font-size: .75rem; color: var(--muted); }
-.session-status { color: var(--muted); font-size: .875rem; }
-.desktop-nav { display: none; }
-.mobile-nav { display: contents; }
-.mobile-nav[open] nav { grid-column: 1 / -1; border-top: 1px solid var(--line); }
+.portal-navigation { grid-column: 1 / -1; grid-row: 2; }
+.portal-campus-links { display: flex; flex-direction: column; }
+.portal-nav-group { position: relative; }
+.portal-nav-group > summary { list-style: none; justify-content: space-between; }
+.portal-nav-group > summary::-webkit-details-marker { display: none; }
+.portal-nav-group[open] > summary::after { rotate: 225deg; }
+.portal-nav-group[open] > summary, .portal-nav-group > .portal-nav-current { color: var(--accent); background: var(--accent-soft); }
+.portal-nav-panel { padding: .375rem; }
+.portal-nav-panel a, .portal-nav-panel button { width: 100%; }
+.portal-notifications, .portal-menu-toggle {
+    display: inline-flex;
+    grid-row: 1;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-height: 2.75rem;
+    padding: 0 .65rem;
+    border: 1px solid transparent;
+    border-radius: .375rem;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 750;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.portal-notifications { grid-column: 2; }
+.portal-notifications .event-status { padding: .12rem .35rem; font-size: .75rem; line-height: 1.4; }
+.portal-notifications:hover, .portal-notifications[aria-current] { color: var(--accent); background: var(--accent-soft); }
+.portal-menu-toggle { grid-column: 3; border-color: var(--line); cursor: pointer; }
+.portal-menu-toggle[hidden] { display: none; }
+.portal-menu-toggle[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); }
 nav a, summary, .site-footer a {
     display: flex;
     align-items: center;
@@ -79,7 +108,61 @@ nav a, summary { color: var(--ink); padding-inline: .75rem; text-decoration: non
 nav a:hover, nav a[aria-current], summary:hover { color: var(--accent); background: var(--accent-soft); border-radius: .375rem; }
 summary { cursor: pointer; border: 1px solid var(--line); border-radius: .375rem; }
 summary::after { content: ''; inline-size: .5rem; block-size: .5rem; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; }
-.mobile-nav[open] summary::after { rotate: 225deg; }
+
+@media (max-width: 22.99rem) {
+    .brand { gap: .5rem; }
+    .portal-notifications { gap: .25rem; padding-inline: .35rem; font-size: .875rem; }
+}
+
+@media (width < 76rem) {
+    .portal-navigation { display: grid; gap: .5rem; }
+    .portal-navigation > .portal-session-link { justify-content: flex-start; }
+    .site-header[data-menu-ready] .portal-navigation {
+        display: none;
+        position: absolute;
+        inset-block-start: calc(100% + .5rem);
+        inset-inline-end: var(--gutter);
+        width: min(calc(100% - 2 * var(--gutter)), 27rem);
+        max-height: calc(100vh - 6.5rem);
+        max-height: calc(100dvh - 6.5rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: .75rem;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: 0 .5rem 1.5rem rgb(37 26 67 / .12);
+    }
+    .site-header[data-menu-ready] .portal-navigation[data-open] { display: grid; }
+}
+
+@media (min-width: 76rem) {
+    .header-inner { display: flex; gap: clamp(.5rem, 1.1vw, 1.2rem); }
+    .header-inner .brand { flex: none; }
+    .portal-navigation { display: flex; align-items: center; flex: 1; gap: .5rem; white-space: nowrap; }
+    .portal-campus-links { flex-direction: row; align-items: center; gap: .125rem; }
+    .portal-campus-links a { padding-inline: clamp(.35rem, .65vw, .75rem); }
+    .portal-student-nav, .portal-session-link { margin-inline-start: auto; }
+    .portal-account-nav { margin-inline-start: auto; }
+    .portal-student-nav + .portal-account-nav { margin-inline-start: 0; }
+    .portal-nav-panel {
+        position: absolute;
+        inset-block-start: calc(100% + .5rem);
+        inset-inline-end: 0;
+        min-width: 10rem;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: 0 .5rem 1.5rem rgb(37 26 67 / .12);
+    }
+    .portal-student-nav .portal-nav-panel { min-width: 13rem; }
+    .portal-menu-toggle { display: none; }
+}
+
+@media (76rem <= width < 84rem) {
+    .portal-navigation { font-size: .9375rem; }
+    .portal-navigation summary { padding-inline: .6rem; }
+}
 
 .hero { border-bottom: 1px solid var(--line); }
 .hero-inner { display: grid; gap: clamp(1.5rem, 5vw, 5rem); align-items: center; padding-block: var(--section-space); }
@@ -326,10 +409,6 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
     :is(.report-list, .reservation-list) .event-row { grid-template-columns: minmax(0, 1fr) auto; }
 }
 @media (min-width: 60rem) {
-    .header-inner { display: flex; flex-wrap: wrap; justify-content: space-between; }
-    .desktop-nav { display: block; }
-    .desktop-nav ul { display: flex; flex-wrap: wrap; gap: .125rem; }
-    .mobile-nav { display: none; }
     .campus-content { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
     .location-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
     .classroom-finder { grid-template-areas: "results filters"; }

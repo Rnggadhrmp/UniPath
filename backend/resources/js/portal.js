@@ -1,22 +1,73 @@
-const menu = document.querySelector('.mobile-nav');
+const header = document.querySelector('[data-portal-header]');
 
-menu?.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && menu.open) {
-        menu.open = false;
-        menu.querySelector('summary').focus();
+if (header) {
+    const navigation = header.querySelector('#portal-navigation');
+    const toggle = header.querySelector('[data-portal-menu-toggle]');
+    const groups = [...navigation.querySelectorAll('[data-portal-disclosure]')];
+    const desktop = window.matchMedia('(min-width: 76rem)');
+
+    function setMenu(open) {
+        if (navigation.hasAttribute('data-open') === open) return;
+
+        navigation.toggleAttribute('data-open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.textContent = open ? 'Tutup' : 'Menu';
+        if (!open) groups.forEach(group => { group.open = false; });
     }
-});
 
-menu?.querySelectorAll('a[href*="#"]').forEach((link) => {
-    link.addEventListener('click', () => {
-        const section = document.getElementById(link.hash.slice(1));
-        if (section) {
-            menu.open = false;
-            section.setAttribute('tabindex', '-1');
-            section.focus();
+    toggle.hidden = false;
+    header.setAttribute('data-menu-ready', '');
+
+    toggle.addEventListener('click', () => {
+        const open = !navigation.hasAttribute('data-open');
+        setMenu(open);
+        if (open) navigation.querySelector('a').focus();
+    });
+
+    // Close the innermost disclosure first so Escape returns focus to the correct control.
+    header.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+
+        const group = event.target.closest('[data-portal-disclosure][open]');
+        if (group) {
+            event.preventDefault();
+            group.open = false;
+            group.querySelector('summary').focus();
+        } else if (navigation.hasAttribute('data-open')) {
+            event.preventDefault();
+            setMenu(false);
+            toggle.focus();
         }
     });
-});
+
+    for (const eventName of ['focusin', 'click']) {
+        document.addEventListener(eventName, ({ target }) => {
+            if (!header.contains(target)) setMenu(false);
+            groups.forEach(group => {
+                if (!group.contains(target)) group.open = false;
+            });
+        });
+    }
+
+    navigation.addEventListener('click', (event) => {
+        const link = event.target.closest('a');
+        if (!link?.hash || link.origin !== location.origin || link.pathname !== location.pathname) return;
+
+        const section = document.getElementById(link.hash.slice(1));
+        if (!section) return;
+
+        setMenu(false);
+        section.setAttribute('tabindex', '-1');
+        section.focus();
+    });
+
+    desktop.addEventListener('change', () => {
+        const active = document.activeElement;
+        setMenu(false);
+        if (!desktop.matches && navigation.contains(active)) toggle.focus();
+        if (desktop.matches && active === toggle) navigation.querySelector('a').focus();
+    });
+}
 
 const reportForm = document.querySelector('[data-portal-report-form]');
 

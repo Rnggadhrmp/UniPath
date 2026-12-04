@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Web;
 
+use App\Http\Controllers\StudentSessionController;
 use App\Models\User;
+use App\Services\InAppNotifications;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class PortalTest extends TestCase
@@ -75,11 +78,42 @@ class PortalTest extends TestCase
 
         $this->actingAs($student, 'web')->get(route('portal.home'))
             ->assertOk()
-            ->assertSee('Sesi web aktif')
+            ->assertDontSee('Sesi web aktif')
+            ->assertDontSee('Layanan mahasiswa')
             ->assertDontSee($student->email)
             ->assertDontSee('Panel Admin');
 
         $this->get(route('admin.dashboard'))->assertForbidden();
+    }
+
+    public function test_signed_in_header_keeps_single_destination_per_service_and_posts_logout(): void
+    {
+        StudentSessionTest::createAccountSchema();
+        StudentNotificationTest::createNotificationSchema();
+        $student = User::create([
+            'login_id' => 'NAV-UJI', 'name' => 'Mahasiswa sintetis', 'password' => 'uji-terisolasi',
+            'role' => 'student', 'is_active' => true,
+        ]);
+        DB::table('in_app_notifications')->insert([
+            'user_id' => $student->id, 'resource_type' => 'report', 'resource_id' => (string) Str::uuid(),
+            'status' => 'verified', 'title' => InAppNotifications::title('report', 'verified'),
+            'message' => InAppNotifications::message('report'),
+        ]);
+
+        $response = $this->actingAs($student, 'web')->withSession([StudentSessionController::SESSION_KEY => true])
+            ->get(route('portal.account'))->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
+            ->assertSee('Layanan mahasiswa')->assertSee('Notifikasi, 1 belum dibaca')
+            ->assertDontSee('Sesi web aktif')->assertDontSee('Panel Admin');
+
+        $header = Str::between($response->getContent(), '<header class="site-header"', '</header>');
+        foreach (['portal.classrooms.index', 'portal.reports.index', 'portal.reservations.index', 'portal.lost-found.mine',
+            'portal.lost-found.claims', 'portal.notifications.index', 'portal.account'] as $name) {
+            $this->assertSame(1, substr_count($header, 'href="'.route($name).'"'), $name);
+        }
+        $this->assertStringContainsString('aria-controls="portal-navigation" aria-expanded="false"', $header);
+        $this->assertMatchesRegularExpression('/href="'.preg_quote(route('portal.account'), '/').'"\s+aria-current="page"/', $header);
+        $this->assertStringContainsString('method="post" action="'.route('portal.logout').'"', $header);
+        $this->assertStringContainsString('name="_token"', $header);
     }
 
     public function test_only_active_admin_session_sees_admin_link(): void

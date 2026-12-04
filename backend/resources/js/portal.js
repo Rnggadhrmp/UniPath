@@ -97,7 +97,7 @@ if (reportForm) {
         }
 
         submit.disabled = true;
-        loading.textContent = 'Laporan sedang dikirim.';
+        loading.textContent = reportForm.dataset.submissionMessage || 'Laporan sedang dikirim.';
     });
     window.addEventListener('pageshow', () => {
         submit.disabled = false;

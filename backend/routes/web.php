@@ -25,6 +25,7 @@ use App\Http\Controllers\StudentLostFoundReportController;
 use App\Http\Controllers\StudentLostFoundSubmissionController;
 use App\Http\Controllers\StudentNotificationController;
 use App\Http\Controllers\StudentReservationController;
+use App\Http\Controllers\StudentReservationOperationController;
 use App\Http\Controllers\StudentSessionController;
 use App\Http\Middleware\EnsureStudentPortalSession;
 use Illuminate\Support\Facades\Route;
@@ -44,12 +45,20 @@ Route::middleware(EnsureStudentPortalSession::class)->group(function (): void {
     Route::post('/akun/notifikasi/baca-semua', [StudentNotificationController::class, 'readAll'])->name('portal.notifications.read-all');
     Route::post('/akun/notifikasi/{id}/baca', [StudentNotificationController::class, 'read'])->name('portal.notifications.read');
     Route::get('/cari-ruang', StudentClassroomController::class)->name('portal.classrooms.index');
+    Route::get('/cari-ruang/{room}/reservasi', [StudentReservationOperationController::class, 'create'])
+        ->whereNumber('room')->name('portal.reservations.create');
+    Route::post('/cari-ruang/{room}/reservasi', [StudentReservationOperationController::class, 'store'])
+        ->whereNumber('room')->name('portal.reservations.store');
     Route::get('/riwayat-laporan', [StudentFacilityReportController::class, 'index'])->name('portal.reports.index');
     Route::get('/akun/laporan-fasilitas/baru', [StudentFacilityReportSubmissionController::class, 'create'])->name('portal.reports.create');
     Route::post('/akun/laporan-fasilitas', [StudentFacilityReportSubmissionController::class, 'store'])->name('portal.reports.store');
     Route::get('/riwayat-laporan/{publicId}', [StudentFacilityReportController::class, 'show'])->name('portal.reports.show');
     Route::get('/riwayat-reservasi', [StudentReservationController::class, 'index'])->name('portal.reservations.index');
     Route::get('/riwayat-reservasi/{reference}', [StudentReservationController::class, 'show'])->name('portal.reservations.show');
+    Route::get('/riwayat-reservasi/{reference}/batal', [StudentReservationOperationController::class, 'confirmCancellation'])
+        ->whereNumber('reference')->name('portal.reservations.cancel.confirm');
+    Route::post('/riwayat-reservasi/{reference}/batal', [StudentReservationOperationController::class, 'cancel'])
+        ->whereNumber('reference')->name('portal.reservations.cancel');
     Route::get('/akun/barang-hilang', [StudentLostFoundReportController::class, 'index'])->name('portal.lost-found.mine');
     Route::get('/akun/barang-hilang/laporan/baru', [StudentLostFoundSubmissionController::class, 'create'])
         ->defaults('reportType', 'lost')->name('portal.lost-found.lost.create');

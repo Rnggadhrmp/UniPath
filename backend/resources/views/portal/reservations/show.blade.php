@@ -12,6 +12,10 @@
             @include('portal.reservations.status')
         </header>
 
+        @if (session('reservationFeedback.id') === $reservation->id)
+            <p class="agenda-message student-message student-success" role="status">{{ session('reservationFeedback.message') }}</p>
+        @endif
+
         @php($purposes = \App\Services\ReservationWorkflow::PURPOSES + ['replacement_class' => 'Kelas pengganti'])
         <div class="event-detail-grid">
             <section class="student-reservation-schedule" aria-labelledby="jadwal-reservasi">
@@ -41,5 +45,8 @@
                 @endif
             </dl>
         </div>
+        @if (in_array('cancelled', \App\Services\ReservationWorkflow::next($reservation->status), true))
+            <a class="event-action" href="{{ route('portal.reservations.cancel.confirm', $reservation->id) }}">Batalkan pengajuan</a>
+        @endif
     </article>
 @endsection

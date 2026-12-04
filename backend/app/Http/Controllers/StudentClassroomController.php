@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ClassroomAvailabilityFilters;
 use App\Models\Building;
 use App\Services\ClassroomFinder;
+use App\Services\ReservationWorkflow;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -14,12 +16,13 @@ use Illuminate\Validation\Rule;
 
 final class StudentClassroomController extends Controller
 {
-    public function __invoke(Request $request, ClassroomFinder $finder): Response
+    public function __invoke(Request $request, ClassroomFinder $finder, ReservationWorkflow $reservations): Response
     {
         $input = Arr::only($request->query(), array_keys(ClassroomAvailabilityFilters::RULES));
         $values = array_filter($input, 'is_scalar');
         $buildings = collect();
         $result = null;
+        $reservationOptions = collect();
         $validationErrors = null;
         $status = 200;
 
@@ -37,7 +40,16 @@ final class StudentClassroomController extends Controller
                     $validationErrors = $validator->errors();
                     $status = 422;
                 } else {
-                    $result = $finder->search($validator->validated());
+                    $filters = $validator->validated();
+                    $result = $finder->search($filters);
+                    $start = CarbonImmutable::parse($filters['date'].' '.$filters['start_time'], 'Asia/Jakarta');
+                    if ($result['data']->isNotEmpty() && ! $start->isPast()) {
+                        // These links are advisory. The workflow checks the slot again under lock.
+                        $reservationOptions = ClassroomFinder::eligible()->with('policy')
+                            ->whereKey($result['data']->pluck('id')->all())
+                            ->whereHas('policy', fn ($query) => $query->where('reservable', true))
+                            ->get()->filter(fn ($room) => $reservations->options($room, $start) !== null)->keyBy('id');
+                    }
                 }
             }
         } catch (QueryException $exception) {
@@ -46,7 +58,7 @@ final class StudentClassroomController extends Controller
         }
 
         return response()->view('portal.classrooms.index', compact(
-            'buildings', 'values', 'result', 'validationErrors', 'status',
+            'buildings', 'values', 'result', 'validationErrors', 'status', 'reservationOptions',
         ), $status);
     }
 }

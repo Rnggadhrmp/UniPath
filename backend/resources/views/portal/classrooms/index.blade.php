@@ -73,6 +73,12 @@
                                     <h3>{{ $room['name'] }}</h3>
                                     <p>{{ $room['code'] }} · {{ $room['building'] }} · {{ $room['floor'] }}</p>
                                     <p class="event-status">{{ $room['status'] }}</p>
+                                    @if ($reservationOptions->has($room['id']))
+                                        <div>
+                                            <a class="event-action" aria-label="Ajukan reservasi {{ $room['name'] }}"
+                                                href="{{ route('portal.reservations.create', ['room' => $room['id'], 'date' => $values['date'], 'start_time' => $values['start_time'], 'end_time' => $values['end_time']]) }}">Ajukan reservasi</a>
+                                        </div>
+                                    @endif
                                 </li>
                             @endforeach
                         </ul>

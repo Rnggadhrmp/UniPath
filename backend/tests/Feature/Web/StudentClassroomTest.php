@@ -30,6 +30,17 @@ class StudentClassroomTest extends TestCase
             $table->string('operational_status')->default('open');
             $table->integer('capacity')->default(30);
         });
+        Schema::table('buildings', fn (Blueprint $table) => $table->json('operating_hours_json')->nullable());
+        Schema::create('room_policies', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('room_id')->unique();
+            $table->boolean('reservable')->default(false);
+            $table->json('allowed_purposes');
+            $table->unsignedSmallInteger('max_active_per_user')->nullable();
+            $table->unsignedSmallInteger('max_duration_minutes')->nullable();
+            $table->unsignedSmallInteger('advance_days')->nullable();
+            $table->unsignedSmallInteger('buffer_minutes')->default(0);
+        });
         Schema::create('academic_periods', function (Blueprint $table): void {
             $table->id();
             $table->date('start_date');

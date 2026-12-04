@@ -30,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::composer('layouts.portal', static function (BladeView $view): void {
+        View::composer(['portal.auth.account', 'layouts.portal'], static function (BladeView $view): void {
             $request = request();
             if (array_key_exists('notificationUnreadCount', $view->getData())
                 || ! EnsureStudentPortalSession::marked($request)
@@ -42,7 +42,8 @@ class AppServiceProvider extends ServiceProvider
                 $count = InAppNotifications::forRecipient($request->user('web')->id)->whereNull('read_at')->count();
                 $view->with('notificationUnreadCount', $count);
             } catch (QueryException) {
-                // The navigation remains usable when the notification store is unavailable.
+                // Pass the unavailable state through to the layout without retrying the query.
+                $view->with('notificationUnreadCount', null);
             }
         });
 

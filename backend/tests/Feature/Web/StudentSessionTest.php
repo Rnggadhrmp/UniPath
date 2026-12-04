@@ -4,6 +4,7 @@ namespace Tests\Feature\Web;
 
 use App\Http\Controllers\StudentSessionController;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Auth;
@@ -55,6 +56,36 @@ class StudentSessionTest extends TestCase
                 $table->softDeletes();
             });
         }
+    }
+
+    public function test_dashboard_uses_one_owner_scoped_unread_count_and_handles_missing_profile(): void
+    {
+        StudentNotificationTest::createNotificationSchema();
+        $student = $this->user('NIM-AKUN-UJI', ['name' => 'Mahasiswa dashboard']);
+        $other = $this->user('NIM-AKUN-LAIN', ['name' => 'Nama rahasia akun lain']);
+        $fixture = ['resource_type' => 'report', 'resource_id' => '12', 'status' => 'verified'];
+        DB::table('in_app_notifications')->insert($fixture + ['user_id' => $student->id]);
+        DB::table('in_app_notifications')->insert($fixture + ['user_id' => $student->id, 'read_at' => now()]);
+        DB::table('in_app_notifications')->insert($fixture + ['user_id' => $other->id, 'title' => 'Notifikasi rahasia akun lain']);
+
+        $queries = [];
+        DB::listen(function (QueryExecuted $query) use (&$queries): void {
+            if (str_contains($query->sql, 'in_app_notifications')) {
+                $queries[] = $query->bindings;
+            }
+        });
+
+        $this->actingAs($student, 'web')->withSession([StudentSessionController::SESSION_KEY => true])
+            ->get('/akun?user_id='.$other->id)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
+            ->assertSeeInOrder(['Halo, Mahasiswa dashboard', '1 notifikasi belum dibaca.', 'Akses cepat', 'Riwayat saya', 'Informasi akun'])
+            ->assertSee('Notifikasi, 1 belum dibaca')->assertSee('Program studi dan kelas belum tercatat')
+            ->assertDontSee($other->name)->assertDontSee('Notifikasi rahasia akun lain');
+        $this->assertSame([[$student->id]], $queries);
+
+        DB::table('in_app_notifications')->where('user_id', $student->id)->update(['read_at' => now()]);
+        $this->get('/akun')->assertOk()->assertSee('Tidak ada notifikasi yang belum dibaca.');
+        Schema::drop('in_app_notifications');
+        $this->get('/akun')->assertOk()->assertSee('Jumlah notifikasi belum tersedia.')->assertDontSee('Notifikasi, 0 belum dibaca');
     }
 
     public function test_guest_can_browse_public_pages_and_is_sent_to_student_login_for_account(): void

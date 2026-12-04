@@ -29,7 +29,7 @@ class PortalTest extends TestCase
         });
     }
 
-    public function test_guest_sees_empty_agenda_and_only_public_links(): void
+    public function test_guest_sees_empty_agenda_without_account_controls(): void
     {
         $this->get(route('portal.home'))
             ->assertOk()
@@ -42,6 +42,18 @@ class PortalTest extends TestCase
 
         $this->get(route('admin.reports.index'))->assertRedirect(route('admin.login'));
         $this->getJson('/api/v1/notifications')->assertUnauthorized();
+    }
+
+    public function test_homepage_distinguishes_public_services_from_student_services(): void
+    {
+        $this->get(route('portal.home'))->assertOk()
+            ->assertSeeInOrder(['Jelajahi layanan', 'Agenda terdekat', 'Untuk semua pengunjung', 'Untuk mahasiswa', 'Khusus aplikasi Android'])
+            ->assertSee('Memerlukan sesi mahasiswa aktif.')
+            ->assertSee('memindai QR lokasi');
+
+        foreach (['portal.classrooms.index', 'portal.reports.create', 'portal.reservations.index'] as $route) {
+            $this->get(route($route))->assertRedirect(route('portal.login'));
+        }
     }
 
     public function test_portal_lists_only_current_published_events_and_escapes_text(): void
@@ -105,7 +117,7 @@ class PortalTest extends TestCase
             ->assertSee('Layanan mahasiswa')->assertSee('Notifikasi, 1 belum dibaca')
             ->assertDontSee('Sesi web aktif')->assertDontSee('Panel Admin');
 
-        $header = Str::between($response->getContent(), '<header class="site-header"', '</header>');
+        $header = Str::before(Str::after($response->getContent(), '<header class="site-header"'), '</header>');
         foreach (['portal.classrooms.index', 'portal.reports.index', 'portal.reservations.index', 'portal.lost-found.mine',
             'portal.lost-found.claims', 'portal.notifications.index', 'portal.account'] as $name) {
             $this->assertSame(1, substr_count($header, 'href="'.route($name).'"'), $name);

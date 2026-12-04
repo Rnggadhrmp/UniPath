@@ -1,4 +1,4 @@
-<div @class(['student-field-wide' => $field === 'date' || $field === 'building_id'])>
+<div @class(['student-field-wide' => $settings['type'] !== 'time'])>
     <label for="ruang-{{ $field }}">{{ $settings['label'] }}</label>
     @if ($settings['type'] === 'select')
         <select id="ruang-{{ $field }}" name="{{ $field }}"

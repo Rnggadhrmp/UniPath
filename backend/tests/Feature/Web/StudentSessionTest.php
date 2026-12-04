@@ -160,7 +160,13 @@ class StudentSessionTest extends TestCase
             ->assertSessionHas('_old_input', ['login_id' => 'UJI-VALIDASI']);
         $this->withCookie(config('session.cookie'), session()->getId())->get('/masuk')
             ->assertOk()->assertSee('value="UJI-VALIDASI"', false)
-            ->assertSee('aria-describedby="password-error"', false)->assertDontSee(str_repeat('x', 73));
+            ->assertSee('aria-describedby="password-error"', false)
+            ->assertSee('data-portal-form-error', false)
+            ->assertSee('href="#mahasiswa-password"', false)
+            ->assertSee('autocomplete="username"', false)
+            ->assertSee('autocomplete="current-password"', false)
+            ->assertSee('aria-controls="mahasiswa-password"', false)
+            ->assertDontSee(str_repeat('x', 73));
     }
 
     public function test_login_and_logout_require_csrf_and_logout_invalidates_the_session(): void

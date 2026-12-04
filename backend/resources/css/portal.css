@@ -15,17 +15,27 @@
     --accent-hover: #292374;
     --accent-soft: #edecff;
     --line: #dcd9e5;
+    --error: #9c2230;
+    --error-soft: #fff1f2;
     --gutter: clamp(1rem, 4vw, 4rem);
     --section-space: clamp(2rem, 4vw, 4.5rem);
     --radius: .75rem;
-    font-family: Manrope, 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     color: var(--ink);
     background: var(--paper);
     line-height: 1.6;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; overflow-wrap: anywhere; }
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+#konten { flex: 1; }
 h1, h2, h3, h4, p { margin: 0; }
 ul { padding: 0; margin: 0; list-style: none; }
 a { color: var(--accent); text-underline-offset: .22em; }
@@ -410,16 +420,15 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
     color: var(--ink);
     font: inherit;
 }
-.portal-auth-form input[aria-invalid], .portal-report-form [aria-invalid] { border-color: #9c2230; }
+.portal-auth-form input[aria-invalid], .portal-report-form [aria-invalid] { border-color: var(--error); }
 .portal-auth-form .button { justify-self: start; margin-top: 0; border: 0; cursor: pointer; font: inherit; font-weight: 800; }
-.portal-auth-error { margin-top: .375rem; color: #9c2230; }
+.portal-auth-error { margin-top: .375rem; color: var(--error); }
 .report-submission-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
 .report-submission-links .button { margin-top: 0; }
 .portal-report-form { grid-template-columns: minmax(0, 1fr); }
 .portal-report-form textarea { display: block; resize: vertical; }
 .portal-report-guidance, .portal-report-help { color: var(--muted); }
 .portal-report-help { margin-bottom: .375rem; }
-.portal-report-error { border-inline-start: .2rem solid currentColor; padding-inline-start: .75rem; color: #9c2230; }
 .portal-report-actions .button { min-height: 2.75rem; }
 .portal-report-actions .button:disabled { opacity: .65; cursor: wait; }
 
@@ -436,7 +445,7 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
     color: var(--ink);
     font: inherit;
 }
-.classroom-filters select[aria-invalid] { border-color: #9c2230; }
+.classroom-filters select[aria-invalid] { border-color: var(--error); }
 .classroom-coverage, .classroom-caveat { color: var(--muted); }
 .classroom-coverage { margin-bottom: .75rem; }
 .classroom-caveat { margin-top: 1rem; }
@@ -528,8 +537,8 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
     border-radius: var(--radius);
     background: var(--surface);
 }
-.campus-public .campus-search [aria-invalid] { border-color: #991b1b; }
-.campus-search .campus-input-error { color: #991b1b; }
+.campus-public .campus-search [aria-invalid] { border-color: var(--error); }
+.campus-search .campus-input-error { color: var(--error); }
 .campus-public .location-results {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
@@ -615,12 +624,14 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 }
 .student-service .portal-report-guidance p + p { margin-top: .375rem; }
 .student-service .portal-report-help { font-size: .9375rem; }
-.student-service .portal-report-error {
+.portal-form-error {
     padding: .75rem 1rem;
-    background: #fff1f2;
+    border-inline-start: .2rem solid currentColor;
+    color: var(--error);
+    background: var(--error-soft);
 }
-.student-service .portal-report-error :is(p, ul) + :is(p, ul) { margin-top: .25rem; }
-.student-service .portal-report-error a {
+.portal-form-error :is(p, ul) + :is(p, ul) { margin-top: .25rem; }
+.portal-form-error a {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
@@ -678,4 +689,36 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 @media (min-width: 45rem) {
     .student-notifications .events-heading { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
     .student-notifications .notification-read-all { grid-area: 1 / 2 / 3 / 3; }
+}
+
+.login-page { max-width: 64rem; padding-block: clamp(1.25rem, 5vw, 5rem); }
+.login-back { margin-bottom: clamp(.75rem, 2.5vw, 1.5rem); }
+.login-layout { display: grid; gap: clamp(1.25rem, 5vw, 4rem); align-items: start; }
+.login-heading { margin: 0; }
+.login-heading h1 { font-size: clamp(1.875rem, 4vw, 3.5rem); }
+.login-heading .intro { max-width: 36ch; }
+.login-form { gap: 1rem; border-block-start: .2rem solid var(--accent); padding: clamp(1rem, 3vw, 1.75rem); }
+.login-form h2 { margin: 0 0 .25rem; font-size: 1.25rem; }
+.login-form #petunjuk-masuk, .login-actions p { color: var(--muted); }
+.login-password { display: grid; gap: .25rem; }
+.login-password-toggle {
+    justify-self: start;
+    min-height: 2.75rem;
+    padding: 0 .125rem;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-size: .875rem;
+    font-weight: 750;
+    text-align: start;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.login-password:has(button:not([hidden])) input::-ms-reveal { display: none; }
+.login-actions { display: grid; gap: .25rem; }
+.login-actions .button { justify-self: stretch; min-height: 2.75rem; }
+.login-actions .button:disabled { background: var(--muted); cursor: wait; }
+@media (min-width: 48rem) {
+    .login-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
 }

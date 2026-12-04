@@ -1,4 +1,4 @@
-<div class="portal-report-error" role="alert" tabindex="-1" aria-labelledby="form-kendala" data-portal-form-error>
+<div class="portal-form-error" role="alert" tabindex="-1" aria-labelledby="form-kendala" data-portal-form-error>
     <p id="form-kendala"><strong>{{ $heading }}</strong></p>
     @if ($error)
         <p>{{ $error }}</p>

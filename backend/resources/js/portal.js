@@ -104,3 +104,35 @@ if (reportForm) {
         loading.textContent = '';
     });
 }
+
+const loginForm = document.querySelector('[data-portal-login]');
+
+if (loginForm) {
+    const toggle = loginForm.querySelector('[data-login-password-toggle]');
+    const password = loginForm.querySelector('[name="password"]');
+    const submit = loginForm.querySelector('[type="submit"]');
+    const status = loginForm.querySelector('[data-login-status]');
+
+    function showPassword(visible) {
+        password.type = visible ? 'text' : 'password';
+        toggle.textContent = visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi';
+    }
+
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => showPassword(password.type === 'password'));
+    loginForm.addEventListener('submit', (event) => {
+        if (submit.disabled) {
+            event.preventDefault();
+            return;
+        }
+
+        showPassword(false);
+        submit.disabled = true;
+        status.textContent = 'Sedang masuk ke UniPath.';
+    });
+    window.addEventListener('pageshow', () => {
+        showPassword(false);
+        submit.disabled = false;
+        status.textContent = '';
+    });
+}

@@ -41,7 +41,7 @@
                     </div>
                 </fieldset>
                 <fieldset>
-                    <legend>Persempit hasil (opsional)</legend>
+                    <legend>Persempit hasil</legend>
                     <div class="student-fields">
                         @foreach (['min_capacity', 'building_id'] as $field)
                             @include('portal.classrooms.field', ['settings' => $fields[$field]])

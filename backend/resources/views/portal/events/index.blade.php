@@ -3,7 +3,7 @@
 @section('title', 'Agenda kampus · UniPath')
 
 @section('content')
-    <div class="shell events-page">
+    <div class="shell events-page campus-public">
         <header class="events-heading">
             <p class="eyebrow">FT UNP</p>
             <h1>Agenda kampus</h1>
@@ -15,9 +15,9 @@
         </nav>
 
         @if ($events === null)
-            <p class="agenda-message">Agenda belum bisa dimuat. Silakan coba lagi nanti.</p>
+            <p class="agenda-message campus-empty">Agenda belum bisa dimuat. Silakan coba lagi nanti.</p>
         @elseif ($events->isEmpty())
-            <p class="agenda-message">
+            <p class="agenda-message campus-empty">
                 @if ($events->onFirstPage())
                     {{ $past ? 'Belum ada acara lampau yang dipublikasikan.' : 'Belum ada acara mendatang atau berlangsung yang dipublikasikan.' }}
                 @else
@@ -25,16 +25,23 @@
                 @endif
             </p>
         @else
-            <ul class="event-list event-results">
+            <ul class="event-list event-results campus-agenda">
                 @foreach ($events as $event)
+                    @php
+                        $date = $event->starts_at->setTimezone(\App\Models\Event::TIMEZONE)->locale('id');
+                    @endphp
                     <li class="event-row">
-                        <div class="event-slot">
-                            @include('portal.events.status')
-                            <p>@include('portal.events.time')</p>
-                        </div>
+                        <time class="campus-agenda-date" datetime="{{ $date->toDateString() }}">
+                            <strong>{{ $date->day }}</strong>
+                            <span>{{ $date->translatedFormat('M Y') }}</span>
+                        </time>
                         <div>
-                            <p class="event-category">{{ $event->category }}</p>
+                            <div class="campus-meta">
+                                @include('portal.events.status')
+                                <span>{{ $event->category }}</span>
+                            </div>
                             <h2><a href="{{ route('portal.events.show', $event->public_id) }}">{{ $event->title }}</a></h2>
+                            <p>@include('portal.events.time', ['agendaDateShown' => true])</p>
                             @if ($event->location)
                                 <p>{{ $event->location }}</p>
                             @endif
@@ -47,16 +54,6 @@
             </ul>
         @endif
 
-        @if ($events && $events->hasPages())
-            <nav class="event-pagination" aria-label="Halaman daftar acara">
-                @if ($events->previousPageUrl())
-                    <a class="event-action" href="{{ $events->previousPageUrl() }}" rel="prev">Sebelumnya</a>
-                @endif
-                <span>Halaman {{ $events->currentPage() }}</span>
-                @if ($events->nextPageUrl())
-                    <a class="event-action" href="{{ $events->nextPageUrl() }}" rel="next">Berikutnya</a>
-                @endif
-            </nav>
-        @endif
+        @include('portal.public-pagination', ['paginator' => $events, 'label' => 'Halaman daftar acara'])
     </div>
 @endsection

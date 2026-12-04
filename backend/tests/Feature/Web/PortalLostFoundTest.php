@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Web;
 
+use App\Http\Controllers\StudentSessionController;
+use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -136,6 +138,56 @@ class PortalLostFoundTest extends TestCase
             ->assertDontSee('Belum ada laporan')->assertDontSee('SQLSTATE');
         $this->get(route('portal.lost-found.show', Str::uuid()->toString()))
             ->assertServiceUnavailable()->assertSee('Laporan barang belum bisa dimuat')->assertDontSee('SQLSTATE');
+    }
+
+    public function test_public_pages_show_reporting_actions_only_to_active_student_sessions(): void
+    {
+        StudentSessionTest::createAccountSchema();
+        StudentNotificationTest::createNotificationSchema();
+        $student = User::forceCreate([
+            'login_id' => 'UJI-AKSI-BARANG',
+            'name' => 'Mahasiswa uji',
+            'email' => 'uji-actions@example.test',
+            'password' => 'sandi-uji',
+            'role' => 'student',
+            'is_active' => true,
+        ]);
+        $pages = ['/barang-hilang', route('portal.lost-found.show', $this->item('Barang publik'))];
+        $actionLabels = ['Laporkan barang hilang', 'Laporkan barang temuan', 'Riwayat laporan saya'];
+
+        foreach ($pages as $page) {
+            $this->get($page)->assertOk()
+                ->assertSee('Masuk ke akun mahasiswa')
+                ->assertDontSeeText($actionLabels);
+        }
+
+        $this->actingAs($student, 'web');
+        foreach ($pages as $page) {
+            $this->get($page)->assertOk()->assertDontSeeText($actionLabels);
+        }
+
+        $this->withSession([StudentSessionController::SESSION_KEY => true]);
+        foreach ($pages as $page) {
+            $this->get($page)->assertOk()
+                ->assertHeaderContains('Cache-Control', 'private')
+                ->assertHeaderContains('Cache-Control', 'no-store')
+                ->assertSee(route('portal.lost-found.lost.create'))
+                ->assertSee(route('portal.lost-found.found.create'))
+                ->assertSee(route('portal.lost-found.mine'))
+                ->assertSeeTextInOrder($actionLabels)
+                ->assertDontSee($student->email);
+        }
+
+        $student->is_active = false;
+        foreach ($pages as $page) {
+            $this->get($page)->assertOk()->assertDontSeeText($actionLabels);
+        }
+
+        $student->is_active = true;
+        $student->role = 'admin';
+        foreach ($pages as $page) {
+            $this->get($page)->assertOk()->assertDontSeeText($actionLabels);
+        }
     }
 
     private function item(string $title, array $attributes = []): string

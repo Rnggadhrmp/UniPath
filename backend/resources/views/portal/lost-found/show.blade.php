@@ -5,18 +5,18 @@
 @endsection
 
 @section('content')
-    <article class="shell events-page">
-        <a class="event-action" href="{{ route('portal.lost-found.index') }}"><span aria-hidden="true">←</span> Kembali ke daftar barang</a>
+    <article class="shell events-page campus-public">
+        <a class="event-action campus-back" href="{{ route('portal.lost-found.index') }}"><span aria-hidden="true">←</span> Kembali ke daftar barang</a>
         <header class="events-heading">
-            <p class="eyebrow">@include('portal.lost-found.labels')</p>
+            @include('portal.lost-found.public-labels')
             <h1>{{ $item->title }}</h1>
             <span class="event-status">Dipublikasikan</span>
         </header>
 
         <div class="location-layout">
-            <section aria-labelledby="rincian-barang">
+            <section class="campus-facts campus-item-detail" aria-labelledby="rincian-barang">
                 <h2 id="rincian-barang">Rincian laporan</h2>
-                <dl class="event-facts">
+                <dl>
                     <dt>Tanggal kejadian</dt>
                     <dd>
                         @if ($item->incident_date)
@@ -27,9 +27,11 @@
                     </dd>
                     <dt>Lokasi kejadian</dt>
                     <dd>{{ filled($item->location_description) ? $item->location_description : 'Belum dicantumkan' }}</dd>
-                    <dt>Deskripsi</dt>
-                    <dd class="event-description">{{ filled($item->description) ? $item->description : 'Belum dicantumkan' }}</dd>
                 </dl>
+                <div class="campus-reading">
+                    <h3>Deskripsi</h3>
+                    <p class="event-description">{{ filled($item->description) ? $item->description : 'Belum dicantumkan' }}</p>
+                </div>
             </section>
             @include('portal.lost-found.android')
         </div>

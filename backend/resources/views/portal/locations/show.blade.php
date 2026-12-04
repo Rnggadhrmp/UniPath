@@ -5,8 +5,8 @@
 @endsection
 
 @section('content')
-    <article class="shell events-page">
-        <a class="event-action" href="{{ route('portal.locations.index') }}"><span aria-hidden="true">←</span> Kembali ke daftar gedung</a>
+    <article class="shell events-page campus-public">
+        <a class="event-action campus-back" href="{{ route('portal.locations.index') }}"><span aria-hidden="true">←</span> Kembali ke daftar gedung</a>
         <header class="events-heading">
             <p class="eyebrow">{{ $building['code'] }}</p>
             <h1>{{ $building['name'] }}</h1>
@@ -18,7 +18,7 @@
             <section aria-labelledby="daftar-lantai">
                 <h2 id="daftar-lantai">Lantai dan ruang</h2>
                 @if ($floors->isEmpty())
-                    <p class="agenda-message">Belum ada informasi lantai yang tersedia untuk publik.</p>
+                    <p class="agenda-message campus-empty">Belum ada informasi lantai yang tersedia untuk publik.</p>
                 @else
                     <ul class="location-floors">
                         @foreach ($floors as $floor)

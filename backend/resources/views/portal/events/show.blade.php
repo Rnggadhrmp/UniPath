@@ -5,8 +5,8 @@
 @endsection
 
 @section('content')
-    <article class="shell events-page event-detail">
-        <a class="event-action" href="{{ route('portal.events.index', $event->ends_at->lt($now) ? ['periode' => 'lampau'] : []) }}">
+    <article class="shell events-page campus-public event-detail">
+        <a class="event-action campus-back" href="{{ route('portal.events.index', $event->ends_at->lt($now) ? ['periode' => 'lampau'] : []) }}">
             <span aria-hidden="true">←</span> Kembali ke agenda
         </a>
         <header class="events-heading">
@@ -15,19 +15,22 @@
             @include('portal.events.status')
         </header>
         <div class="event-detail-grid">
-            <dl class="event-facts">
-                <dt>Waktu</dt>
-                <dd>@include('portal.events.time')</dd>
-                @if ($event->location)
-                    <dt>Lokasi</dt>
-                    <dd>{{ $event->location }}</dd>
-                @endif
-                @if ($event->organizer)
-                    <dt>Penyelenggara</dt>
-                    <dd>{{ $event->organizer }}</dd>
-                @endif
-            </dl>
-            <section aria-labelledby="tentang-acara">
+            <section class="campus-facts" aria-labelledby="jadwal-acara">
+                <h2 id="jadwal-acara">Jadwal dan lokasi</h2>
+                <dl>
+                    <dt>Waktu</dt>
+                    <dd>@include('portal.events.time')</dd>
+                    @if ($event->location)
+                        <dt>Lokasi</dt>
+                        <dd>{{ $event->location }}</dd>
+                    @endif
+                    @if ($event->organizer)
+                        <dt>Penyelenggara</dt>
+                        <dd>{{ $event->organizer }}</dd>
+                    @endif
+                </dl>
+            </section>
+            <section class="campus-reading" aria-labelledby="tentang-acara">
                 <h2 id="tentang-acara">Tentang acara</h2>
                 <p class="event-description">{{ filled($event->description) ? $event->description : 'Deskripsi acara belum tersedia.' }}</p>
                 @if ($hasPoster)

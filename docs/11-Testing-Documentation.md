@@ -214,7 +214,7 @@ Setiap baris menyatakan **satu test design**, bukan hasil. `Status awal = Not Ru
 
 | **TC-RES-008** | Configured limits (API+Web) | Admin menetapkan batas aktif/durasi/horizon pada env test | POST melebihi tiap batas | Backend menolak; nilainya berasal dari setting disetujui, bukan angka simulasi | `FR-029,052; AT-009` |
 
-| **TC-RES-009** | Atomic concurrent booking (DB+API concurrent) | ROOM_A kosong; dua akun dan waktu sama | Kirim dua POST paralel barrier; ulangi setelah reset fixture | Tepat satu confirmed; lainnya 409/hasil domain sah; tanpa row ganda/parsial | `FR-030,031; NFR-007; AT-011` |
+| **TC-RES-009** | Atomic concurrent booking (DB+API concurrent) | ROOM_A kosong; dua akun dan waktu sama | Kirim dua POST paralel barrier; ulangi setelah reset fixture | Pengajuan dapat sama-sama pending. Setelah persetujuan serentak maksimal satu confirmed; tanpa baris parsial | `FR-030,031; NFR-007; AT-011` |
 
 | **TC-RES-010** | Race with schedule/closure writer (DB+API concurrent) | Booking bersamaan update jadwal/closure admin | Eksekusi transaksi serentak dan baca state akhir | Tidak ada perubahan terkonfirmasi yang diam-diam saling melanggar; konflik ditahan untuk admin | `FR-028,031,047,051; AD-07` |
 
@@ -362,11 +362,11 @@ Gunakan tanggal lokal Asia/Jakarta dalam periode akademik test dan konversi book
 
 ### 7.3 Concurrency reservasi — prosedur reproduksi
 
-**Pra-kondisi:** MySQL **InnoDB**, dua koneksi/akun berbeda, ruangan sama tanpa booking, rentang identik, booking policy mengizinkan; logger test aktif tanpa token/password. Reset fixture sebelum tiap iterasi.
+**Pra-kondisi:** Persetujuan terpisah untuk MySQL/InnoDB disposable dan fixture sintetis. Jalankan dengan konfigurasi proses khusus, akun yang hanya memiliki akses ke schema uji, dan jalur jaringan yang tidak dapat menjangkau MySQL operasional. Tolak konfigurasi cache, DB_URL, serta read/write override. Cocokkan host, port, nama schema, akun, dan identitas instance dengan allowlist sebelum mutasi. Verifikasi engine, isolation level, indeks, dan zona sesi. Gunakan dua koneksi/akun berbeda dan reset fixture antar-iterasi.
 
 1. Siapkan `STU_A` dan `STU_B` dengan validasi normal (keduanya boleh memesan ruang yang sama). Pastikan `GET availability` menunjukkan tersedia.
 2. Gunakan barrier test: dua klien mengirim `POST /api/v1/reservations` sedekat mungkin pada saat yang sama; hindari menjalankan request berurutan.
-3. Setelah keduanya selesai, query seluruh booking confirmed dengan interval overlap; **jumlah harus tepat 1**. Request lain gagal menggunakan kode konflik/lock yang aman, bukan menegaskan keberhasilan palsu.
+3. Setelah kedua pengajuan pending, pindahkan keduanya ke Ditinjau. Jalankan dua persetujuan Admin dengan koneksi independen dan barrier. Pastikan maksimal satu confirmed pada interval yang bertabrakan, dan periksa riwayat serta notifikasi. Ulangi dengan balapan pembatalan pemilik dan transisi ke Ditinjau serta replay Student Web.
 4. Ulangi setelah fixture di-reset dan tukarkan urutan akun; simpan timestamp, request correlation ID bila tersedia, jumlah booking, dan hasil respons **tanpa menyimpan bearer token**.
 5. Jalankan fault injection di server setelah lock sebelum insert/commit → tidak boleh tersisa booking parsial.
 6. Ulangi interleaving dengan admin mengubah jadwal/closure. Perubahan yang bentrok booking confirmed tidak boleh auto-cancel; tahan/flag agar admin menyelesaikan secara eksplisit.

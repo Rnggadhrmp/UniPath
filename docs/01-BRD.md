@@ -175,7 +175,7 @@ Proses berikut merupakan alur target (to-be); bukan deskripsi sistem operasional
 1. Mahasiswa/dosen menentukan ruangan, waktu dan tujuan penggunaan.
 2. Sistem memperlihatkan jadwal, kapasitas dan kondisi operasional yang relevan.
 3. Sistem memeriksa kebijakan ruangan, batas reservasi, jam operasional, kapasitas dan bentrok jadwal.
-4. Apabila valid, reservasi dikonfirmasi otomatis; apabila tidak, permintaan ditolak dengan alasan yang jelas. Rekomendasi alternatif ditampilkan apabila fitur Should tersedia.
+4. Apabila valid, permintaan masuk dengan status Diajukan. Admin meninjau, lalu menyetujui atau menolak. Ketersediaan diperiksa kembali saat persetujuan. Rekomendasi alternatif ditampilkan apabila fitur Should tersedia.
 5. Pemilik atau admin dapat membatalkan reservasi. Notifikasi in-app diterbitkan apabila modul notifikasi tersedia.
 
 ### 7.3 Pelaporan dan penanganan fasilitas
@@ -218,7 +218,7 @@ Diagram merupakan ilustrasi keterhubungan layanan, bukan urutan wajib setiap akt
 | RULE-03 | Denah simulasi tidak digunakan sebagai panduan rute nyata; perpindahan lantai memerlukan konfirmasi manual. |
 | RULE-04 | Gedung baru harus melalui draft, validasi kelengkapan/keterhubungan graf, dan publikasi admin. Jalur nonaktif tidak digunakan. |
 | RULE-05 | Reservasi diperbolehkan untuk mahasiswa dan dosen jika kebijakan per ruangan mengizinkan; tujuan mencakup kelas pengganti, belajar kelompok, rapat dan kegiatan akademik. |
-| RULE-06 | Reservasi memeriksa konflik ruangan, dosen dan kelas jika relevan, kapasitas, jam operasional, penutupan dan batas pengguna; konfirmasi otomatis hanya setelah seluruh syarat terpenuhi. |
+| RULE-06 | Reservasi memeriksa konflik ruangan, dosen dan kelas jika relevan, kapasitas, jam operasional, penutupan dan batas pengguna; persetujuan Admin memerlukan pemeriksaan ulang syarat yang diterapkan. Konfirmasi otomatis merupakan rancangan awal, digantikan dengan persetujuan Admin pada alur yang berjalan. |
 | RULE-07 | Pemesanan bersamaan tidak boleh menghasilkan reservasi yang saling bertentangan. Pembatalan hanya oleh pemilik atau admin. |
 | RULE-08 | Status ketersediaan didasarkan pada jadwal, reservasi dan kondisi operasional, bukan deteksi kehadiran fisik. |
 | RULE-09 | Laporan memerlukan lokasi, kategori, deskripsi dan minimal satu foto; urgensi ditetapkan admin. |

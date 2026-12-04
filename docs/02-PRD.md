@@ -75,7 +75,7 @@ Mahasiswa baru bukan role tambahan. Tamu tidak mempunyai akun wajib. Single Admi
 |---|---|---|---|
 | Navigasi, cari lokasi, QR, informasi gedung publik | Ya | Ya | Kelola data |
 | Jadwal akademik, kondisi fasilitas, room finder | Tidak | Ya, sesuai akses | Kelola |
-| Reservasi/pembatalan | Tidak | Sesuai kebijakan; pembatalan milik sendiri | Lihat semua, batalkan, konfigurasi |
+| Reservasi/pembatalan | Tidak | Sesuai kebijakan; pembatalan milik sendiri | Lihat semua, tinjau, setujui/tolak, konfigurasi |
 | Laporan dan bukti privat | Tidak | Laporan sendiri; ringkasan pengguna lain | Verifikasi, penanganan, bukti |
 | Dukungan, feedback, pesan terkait laporan | Tidak | Sesuai laporan dan hak akses | Kelola/lihat sesuai kebutuhan |
 | Notifikasi, favorit, profil, riwayat pribadi | Tidak | Ya sesuai cakupan rilis | Pengelolaan sistem terkait |
@@ -121,7 +121,7 @@ Jika izin tidak diberikan, gunakan alternatif yang tersedia. Jika graf tidak mem
 | 1 | Login akademik | Akses Room Finder |
 | 2 | Tentukan tanggal, waktu, tujuan dan kebutuhan ruang | Daftar/peta ruang dan detail jadwal, kapasitas, kondisi |
 | 3 | Pilih ruang; isi data kelas/dosen yang relevan | Pemeriksaan konflik, kebijakan, batas, penutupan dan jam operasional |
-| 4 | Slot memenuhi aturan atau ditolak | Konfirmasi otomatis atau alasan; alternatif jika tersedia |
+| 4 | Slot memenuhi aturan atau ditolak | Pengajuan Diajukan atau pesan validasi; Admin meninjau sebelum keputusan |
 | 5 | Buka riwayat reservasi | Status sendiri, pembatalan oleh pemilik, navigasi ke ruang |
 
 Jika slot berubah selama proses, backend memeriksa ulang ketika menyimpan. Tidak ada konfirmasi hanya berdasarkan tampilan slot sebelumnya. Fitur: PR-005–007/011; PR-015–017/019 bila tersedia.
@@ -179,7 +179,7 @@ Setiap baris menetapkan perilaku produk dan hasil yang dapat diuji. Kriteria men
 |---|---|---|---|
 | PR-005 Room Finder | US-005: Sebagai mahasiswa/dosen, saya ingin mengetahui ruang yang tersedia dan kondisinya agar memilih ruang yang cocok. | Daftar dan peta; kelas/lab; nama, gedung, lantai, kapasitas, foto, jadwal, kondisi; ketersediaan dihitung untuk waktu yang diminta. | AC-005.1: Ruang dan jadwal ditampilkan sesuai data. AC-005.2: Ruang terjadwal/ditutup dibedakan dari ruang yang tidak terjadwal. AC-005.3: UI tidak mengklaim okupansi fisik aktual; tamu tidak dapat mengakses detail akademik. |
 | PR-006 Validasi reservasi | US-006: Sebagai mahasiswa/dosen, saya ingin slot diperiksa agar tidak terjadi konflik. | Validasi server atas ruang, dosen, kelas jika relevan, kapasitas, jam operasional, penutupan, kebijakan dan batas reservasi. | AC-006.1: Setiap konflik ruang/dosen/kelas relevan ditolak. AC-006.2: Kapasitas kurang, ruang ditutup, aturan atau batas terlanggar ditolak dengan alasan. AC-006.3: Interval bersentuhan tidak bentrok kecuali buffer dikonfigurasi. AC-006.4: Dua permintaan bersamaan yang bertentangan tidak keduanya berhasil. |
-| PR-007 Reservasi dan pembatalan | US-007: Sebagai pengguna akademik, saya ingin memesan atau membatalkan ruang agar kebutuhan kegiatan tercatat. | Konfirmasi otomatis jika valid; kelas pengganti, belajar kelompok, rapat, kegiatan akademik; data mata kuliah, dosen, kelas jika relevan, jumlah peserta, tanggal/waktu, tujuan; riwayat sendiri. | AC-007.1: Input valid menghasilkan satu reservasi terkonfirmasi. AC-007.2: Input tidak valid tidak menciptakan reservasi terkonfirmasi. AC-007.3: Pemilik/admin dapat membatalkan; pengguna lain ditolak. AC-007.4: Riwayat dan ketersediaan mencerminkan pembatalan sesuai aturan. |
+| PR-007 Reservasi dan pembatalan | US-007: Pengguna akademik mengajukan reservasi dan memantau keputusannya. | Student Web untuk mahasiswa aktif; API/Android untuk mahasiswa dan dosen aktif. Pengajuan valid menghasilkan Diajukan. Admin aktif meninjau dan menyetujui atau menolak. Pemilik hanya dapat membatalkan saat Diajukan. | AC-007.1: Input valid menghasilkan pengajuan Diajukan. AC-007.2: Input tidak valid ditolak. AC-007.3: Hanya pemilik dapat membatalkan saat Diajukan. AC-007.4: Riwayat dan notifikasi mencatat transisi; slot diblokir setelah disetujui. Konfirmasi otomatis adalah rancangan awal. |
 
 ### 6.3 Must Have — Facility Reporting
 

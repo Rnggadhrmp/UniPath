@@ -107,6 +107,17 @@ final class StudentFacilityReportSubmissionTest extends TestCase
         $this->get(route('portal.reports.index'))->assertOk()->assertDontSee($title);
         $this->actingAs($this->user('admin'), 'web')->withSession([StudentSessionController::SESSION_KEY => false]);
         $this->get(route('admin.reports.index', ['status' => 'pending_verification']))->assertOk()->assertSee($title);
+        $internal = 'RAHASIA-ALUR-LAPORAN-SINTETIS';
+        $this->post(route('admin.reports.transition', $report), ['status' => 'verified', 'note' => $internal])
+            ->assertRedirect(route('admin.reports.show', $report));
+        $this->get(route('admin.reports.show', $report))->assertOk()->assertSee($internal);
+        $this->actingAs($owner, 'web')->withSession([StudentSessionController::SESSION_KEY => true]);
+        $this->get($url)->assertOk()->assertSee('Ditinjau')->assertDontSee($internal);
+        $this->get(route('portal.notifications.index'))->assertOk()->assertSee('Laporan diverifikasi')->assertDontSee($internal);
+        Sanctum::actingAs($owner);
+        $this->getJson(route('api.v1.reports.show', $report->public_id))->assertOk()
+            ->assertJsonPath('data.status', 'verified')->assertJsonPath('data.timeline.1.note', null)->assertDontSee($internal);
+        $this->assertDatabaseCount('report_status_histories', 2);
     }
 
     public function test_validation_rejects_ineligible_categories_bad_text_locations_and_uploads(): void

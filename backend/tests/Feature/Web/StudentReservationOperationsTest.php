@@ -294,6 +294,30 @@ final class StudentReservationOperationsTest extends TestCase
         $this->assertDatabaseCount('reservation_decisions', 2);
     }
 
+    public function test_student_request_and_admin_approval_reach_the_owners_detail_and_inbox(): void
+    {
+        $owner = $this->user();
+        $this->studentSession($owner);
+        $detail = route('portal.reservations.show', 1);
+        $this->post($this->formUrl(), $this->payload($this->get($this->formUrl())))
+            ->assertStatus(303)->assertRedirect($detail);
+        $decision = route('admin.reservations.decide', 1);
+        $approval = ['status' => 'reviewing', 'confirmation' => '1'];
+        $this->patch($decision, $approval)->assertForbidden();
+
+        $this->actingAs($this->user('admin'), 'web')->withSession([StudentSessionController::SESSION_KEY => false]);
+        $this->patch($decision, $approval)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('reservations', ['id' => 1, 'status' => 'reviewing']);
+        $this->patch($decision, ['status' => 'confirmed', 'confirmation' => '1'])->assertSessionHasErrors('coverage');
+        $this->patch($decision, ['status' => 'confirmed', 'confirmation' => '1', 'coverage' => '1'])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->studentSession($owner);
+        $this->get($detail)->assertOk()->assertSee('Disetujui')->assertDontSee('Batalkan pengajuan');
+        $this->get(route('portal.notifications.index'))->assertOk()->assertSee(route('portal.reservations.show', 1, absolute: false));
+        $this->assertDatabaseHas('in_app_notifications', ['user_id' => $owner->id, 'resource_type' => 'reservation', 'status' => 'confirmed']);
+        $this->assertDatabaseCount('reservation_decisions', 3);
+    }
+
     private function assertDenied(callable $action): void
     {
         try {

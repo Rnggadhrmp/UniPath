@@ -66,14 +66,15 @@ Jangan memakai akun orang lain atau membagikan token. GET API Sanctum yang terau
 3. Buka **Reservasi Ruangan** dan tampilkan daftar serta detail hanya jika data itu memang milik akun yang masuk.
 4. Bila formulir pengajuan ditampilkan, batasi demonstrasi pada pemeriksaan antarmuka dan validasi tanpa menekan kirim.
 
-Jangan mengajukan, membatalkan, menyetujui, atau menolak reservasi selama demonstrasi baca-saja. Pengajuan tetap memerlukan keputusan Admin dan tidak boleh disebut telah disetujui sebelum status server menyatakannya.
+Jangan mengajukan, membatalkan, menyetujui, atau menolak reservasi selama demonstrasi baca-saja. Pengajuan dari Student Web dan Android masuk berstatus Diajukan. Admin meninjau sebelum menyetujui atau menolak. Mahasiswa dapat membatalkan pengajuan miliknya saat masih Diajukan. Untuk demo tulis yang diotorisasi, gunakan fixture terisolasi dan tunjukkan keputusan Admin, status pemilik, serta notifikasi.
 
 ### 4. Pelaporan, notifikasi, dan profil
 
 1. Buka **Pelaporan Kampus** dan tampilkan hanya **Laporan Saya**, detail, serta riwayat milik akun yang login.
 2. Lampiran historis yang tidak dapat ditampilkan harus memakai pesan fallback yang tersedia; jangan mengganti atau mengunggah ulang berkas untuk demonstrasi.
 3. Buka **Notifikasi**. Pada pemeriksaan sebelumnya endpoint daftar dan jumlah belum dibaca merespons berhasil, sementara notifikasi belum dihasilkan oleh transisi nyata. Tampilkan isi aktual saat demonstrasi; bila kosong, jelaskan keadaan kosong tersebut.
-4. Buka **Profil** dan **Aktivitas Saya** untuk memperlihatkan identitas dan aktivitas yang benar-benar dikembalikan bagi akun itu.
+4. Tunjukkan alasan penolakan atau catatan penyelesaian hanya melalui kolom pelapor yang disediakan di Android. Catatan internal Admin tetap privat.
+5. Buka **Profil** dan **Aktivitas Saya** untuk memperlihatkan identitas dan aktivitas yang benar-benar dikembalikan bagi akun itu.
 
 Jangan mengirim laporan, mengunggah foto, mengubah status, menandai notifikasi dibaca, atau memakai isi akun privat sebagai materi publik tanpa izin pemilik.
 

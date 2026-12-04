@@ -77,14 +77,15 @@ class FacilityReportController extends Controller
     public function show(Request $request, string $report): JsonResponse
     {
         $item = FacilityReport::with(['category', 'building', 'floor', 'room.floor.building',
-            'attachments', 'statusHistories.actor'])->where('reporter_user_id', $request->user()->id)
+            'attachments', 'statusHistories:id,facility_report_id,to_status,changed_at'])->where('reporter_user_id', $request->user()->id)
             ->where(fn ($q) => $q->where('public_id', $report)->orWhere('id', ctype_digit($report) ? $report : 0))->firstOrFail();
         return response()->json(['success' => true, 'data' => $this->summary($item) + [
             'description' => $item->description,
             'rejection_reason' => $item->status === 'rejected' ? $item->rejection_reason : null,
             'resolution_note' => $item->status === 'completed' ? $item->resolution_note : null,
+            // Historical notes mix internal and reporter-facing text without visibility metadata.
             'timeline' => $item->statusHistories->sortBy('changed_at')->map(fn ($row) => [
-                'status' => $row->to_status, 'note' => $row->note, 'at' => $row->changed_at,
+                'status' => $row->to_status, 'note' => null, 'at' => $row->changed_at,
             ])->values(),
             'attachments' => $item->attachments->map(fn ($attachment) => [
                 'id' => $attachment->id, 'url' => route('api.v1.reports.attachments.show', [$item->public_id, $attachment->id], false),

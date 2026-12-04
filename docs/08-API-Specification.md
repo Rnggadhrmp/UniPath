@@ -498,86 +498,25 @@ Parameter `starts_at`,`ends_at` wajib (URL-encoded ISO 8601 UTC); `participant_c
 
 ## 9. Reservasi atomik dan pembatalan
 
-### 9.1 POST `/api/v1/reservations` — Must
+### 9.1 POST `/api/v1/reservations` — Pengajuan
 
-**Auth:** student/lecturer, pemilik dari token. Tidak menerima `user_id`, `status`, `confirmed_by`, `cancelled_at` dari klien. Tujuan `replacement_class` memakai field akademik relevan; `study_group`, `meeting`, `academic` tidak memaksa dosen jika tidak ada dalam kegiatan. `participant_count` wajib.
+API digunakan oleh mahasiswa dan dosen aktif melalui Sanctum. Pemilik berasal dari autentikasi. Kirim `room_id`, `date` (Y-m-d), `start_time` dan `end_time` (H:i WIB), `purpose` (`study_group`, `meeting`, atau `academic`, sesuai kebijakan ruang), serta `participant_count`. Respons 201 berisi `data.status: pending`, waktu ISO 8601 dengan offset WIB, dan `can_cancel: true`.
 
-```json
-{
-  "room_id": "201",
-  "purpose": "replacement_class",
-  "subject_id": "61",
-  "class_id": "51",
-  "lecturer_profile_id": "71",
-  "participant_count": 28,
-  "starts_at": "2026-11-26T03:00:00Z",
-  "ends_at": "2026-11-26T04:40:00Z"
-}
-```
+Student Web memakai sesi mahasiswa dan CSRF melalui `GET/POST /cari-ruang/{room}/reservasi`. Hasil pencarian menunjukkan kandidat menurut data tercatat. Pengajuan pending belum memblokir slot atau memastikan ruangan kosong secara fisik. Kedua jalur memakai workflow yang sama.
 
-**Respons sukses `201 Created`:**
+### 9.2 Transaksi dan keputusan
 
-```json
-{
-  "success": true,
-  "message": "Reservasi dikonfirmasi.",
-  "data": {
-    "id": "9001", "room": { "id": "201", "name": "Laboratorium A" },
-    "purpose": "replacement_class", "participant_count": 28,
-    "starts_at": "2026-11-26T03:00:00Z", "ends_at": "2026-11-26T04:40:00Z",
-    "status": "confirmed", "created_at": "2026-11-21T08:02:00Z"
-  }
-}
-```
+Konfirmasi otomatis adalah rancangan awal. Alur saat ini adalah `pending → reviewing → confirmed/rejected`, atau `pending → cancelled`. Admin aktif yang berwenang melakukan peninjauan dan keputusan. Pada pengajuan dan persetujuan, workflow memeriksa ruang, kapasitas, interval, aturan ruang, jam operasional, jadwal mingguan, jadwal pengganti, penutupan, dan bentrok reservasi terkonfirmasi. Waktu reservasi disimpan sebagai UTC dan ditampilkan dalam WIB. Transisi mencatat keputusan dan notifikasi dalam transaksi yang sama.
 
-**Kegagalan terprediksi:** `422 VALIDATION_FAILED`, `403 ROOM_POLICY_FORBIDDEN`, `409 RESERVATION_CONFLICT`, `409 ROOM_CLOSED`, `409 RESERVATION_LIMIT_REACHED`, `503 RESERVATION_TEMPORARILY_UNAVAILABLE`. Batas aktif/durasi/horizon dan jam operasional tidak boleh di-hardcode dari contoh; admin harus mengonfigurasi sebelum ruangan bisa direservasi.
+Student Web membatasi percobaan pengajuan dan menahan duplikasi pengajuan identik. Setelah timeout pada Android, periksa riwayat sebelum mencoba ulang. Validasi konflik dosen/kelas lintas ruangan dan perilaku penguncian InnoDB tetap memerlukan verifikasi sesuai cakupan rilis.
 
-### 9.2 Algoritma transaksi — kontrak backend
+### 9.3 GET `/api/v1/reservations` dan GET `/{id}` — Riwayat
 
-```mermaid
-flowchart TD
-  A[POST reservations] --> B[Validate role, schema and ownership]
-  B --> C[Start MySQL transaction]
-  C --> D[Lock room / class / lecturer resources in canonical order]
-  D --> E[Re-evaluate recurring schedules, exceptions, closures and confirmed reservations]
-  E --> F{Conflict or policy violation?}
-  F -->|Yes| G[Rollback and 409 domain code]
-  F -->|No| H[Create confirmed reservation]
-  H --> I[Commit]
-  I --> J[Return 201 confirmed]
-```
+Daftar dan detail hanya memuat reservasi pemilik. Detail milik akun lain mengembalikan 404. Student Web menyediakan daftar dan detail privat melalui `/riwayat-reservasi`.
 
-**Aturan wajib:**
+### 9.4 PATCH `/api/v1/reservations/{id}/cancel` — Pembatalan
 
-1. Semua writer yang dapat mengubah availability (reservasi, update jadwal, closure) memakai urutan locking yang konsisten; lock hanya baris reservasi yang sudah ada **tidak cukup** mencegah dua request pertama pada slot kosong.
-2. Kunci resource kanonik (room + class + lecturer yang relevan), urutkan ID lock secara deterministik, lalu hitung ulang overlap **di dalam transaksi** sebelum insert/commit.
-3. Tanggal UTC booking dibandingkan dengan occurrence jadwal WIB yang diproyeksikan ke UTC. Check kapasitas, room policy, jam operasional, cancellation, dan closure.
-4. Jika deadlock/lock timeout, tangani dengan retry terbatas pada server (jangan retry buta pada Flutter). Isolation level/lock order final perlu dipilih dan diuji pada MySQL 8.4.
-5. Jika respons POST timeout setelah commit, **jangan otomatis membuat POST baru** dari Flutter. Lakukan `GET /reservations` dan cocokkan room+interval+purpose+user, lalu minta pengguna memverifikasi. Idempotency key masih opsi penguatan, **belum baseline final**.
-6. Tidak mengembalikan konflik berupa detail jadwal dosen/kelas pengguna lain; cukup reason code yang aman.
-7. Jika operasi admin menimbulkan konflik dengan booking confirmed, **jangan auto-cancel**. Tahan perubahan, beri daftar konflik untuk resolusi admin, dan catat tindakan yang disepakati.
-
-**Pseudocode aturan inti:**
-
-```text
-begin transaction
-  lock room row
-  lock relevant class and lecturer resource rows in consistent order
-  verify room policy, capacity, operating hours, closures
-  expand recurring schedules and apply dated exceptions
-  find confirmed reservations with overlapping intervals
-  if any relevant room/lecturer/class conflict: rollback -> 409
-  insert confirmed reservation
-commit -> 201
-```
-
-### 9.3 GET `/api/v1/reservations` dan GET `/{id}` — Must
-
-`GET /reservations?status=confirmed&page=1&per_page=20` hanya booking pemilik. `/reservations/{id}` hanya pemilik; gunakan `404 RESOURCE_NOT_FOUND` untuk object milik orang lain agar tidak mengungkap keberadaan. Riwayat cancelled tidak dihapus.
-
-### 9.4 POST `/api/v1/reservations/{id}/cancel` — Must
-
-Request opsional `{"reason":"Kelas dialihkan."}`. Backend menentukan `cancelled_by_user_id` dari token. Hanya owner yang boleh membatalkan confirmed reservation; admin memakai route web. Respons `200` dengan status `cancelled` dan `cancelled_at`. Sudah cancelled → `409 INVALID_RESERVATION_STATE` (tidak menimpa riwayat). Aturan kapan boleh membatalkan relatif waktu belum ditetapkan; jangan menambah cutoff diam-diam.
+Pemilik aktif boleh membatalkan saat `pending`. API menerima alasan opsional dan mengembalikan status `cancelled`. Status lain menghasilkan 422. Student Web memakai POST `/riwayat-reservasi/{reference}/batal` setelah konfirmasi dan CSRF. Ulangan pembatalan oleh pemilik mengarah ke detail yang sama tanpa efek tambahan.
 
 ## 10. Pelaporan fasilitas dan media privat
 
@@ -625,27 +564,29 @@ Hanya milik sendiri (`reporter_user_id = auth user`). Filter `status`, `page`, `
 
 ### 10.4 GET `/api/v1/reports/{report_id}` — Must
 
-Hanya owner. Menampilkan detail, `status_history` dari `report_status_histories`, foto private melalui endpoint unduh, `rejection_reason` hanya saat ditolak, `resolution_note` saat selesai. `404` bila tidak ada/tidak berhak. Contoh ringkas:
+Hanya owner. Menampilkan detail, `timeline` dari `report_status_histories`, foto private melalui endpoint unduh, `rejection_reason` hanya saat ditolak, `resolution_note` saat selesai. `404` bila tidak ada/tidak berhak. Contoh ringkas:
 
 ```json
 {
   "success": true,
-  "message": "Detail laporan.",
   "data": {
     "id": "7001", "title": "Proyektor tidak berfungsi", "description": "Tidak menyala saat digunakan.",
-    "status": "in_repair", "urgency": "medium",
-    "location": {"room_id":"201","label":"Laboratorium A"},
-    "attachments": [{"id":"8001","type":"initial","download_url":"/api/v1/reports/7001/attachments/8001"}],
-    "status_history": [
-      {"from_status":null,"to_status":"pending_verification","changed_at":"2026-11-21T08:15:00Z"},
-      {"from_status":"pending_verification","to_status":"verified","changed_at":"2026-11-21T08:30:00Z"},
-      {"from_status":"verified","to_status":"in_repair","changed_at":"2026-11-21T09:00:00Z"}
+    "status": "in_repair", "category": "Peralatan",
+    "location": {"building":"Gedung contoh","floor":"Lantai 1","room":"Laboratorium A","detail":null},
+    "created_at": "2026-11-21T08:15:00Z",
+    "rejection_reason": null,
+    "resolution_note": null,
+    "attachments": [{"id":8001,"url":"/api/v1/reports/7001/attachments/8001"}],
+    "timeline": [
+      {"status":"pending_verification","note":null,"at":"2026-11-21T08:15:00Z"},
+      {"status":"verified","note":null,"at":"2026-11-21T08:30:00Z"},
+      {"status":"in_repair","note":null,"at":"2026-11-21T09:00:00Z"}
     ]
   }
 }
 ```
 
-Status `urgency` contoh hanya ilustratif; allowlist final mengikuti aturan admin dan disepakati saat implementasi. Jika mencantumkan pesan admin (Could), tampilkan hanya setelah modul privatnya diaktifkan.
+Catatan privasi implementasi: respons memakai `timeline` berisi `status`, `at`, dan `note: null`. Alasan penolakan dan catatan penyelesaian tetap tersedia melalui atribut khusus yang sesuai status. Riwayat Admin menyimpan catatan asli; catatan umum dan historis yang tidak terklasifikasi tidak ditampilkan ke pelapor. Student Web menampilkan status tanpa catatan internal.
 
 ### 10.5 GET `/api/v1/reports/{id}/attachments/{attachment_id}` — Must
 
@@ -782,7 +723,7 @@ Validasi Laravel **wajib**, meskipun UI Flutter/Blade sudah melakukan validasi. 
 | VAL-010 | Booking conflicts | Room + dosen + kelas relevan; recurring+exceptions + confirmed bookings; interval overlap |
 | VAL-011 | Policy | Capacity, open/closed, operating hours, closure, reservable, purpose, active limits/duration/horizon |
 | VAL-012 | Concurrency | Lock resource stabil, recheck dalam transaksi, commit tunggal |
-| VAL-013 | Cancel | Owner/admin, status confirmed, reason optional, audit cancelled_by server |
+| VAL-013 | Cancel | Pemilik aktif, status pending, alasan opsional pada API, audit cancelled_by dari server |
 | VAL-014 | Report create | Kategori 8 pilihan aktif, deskripsi+judul, room/node valid, minimal 1 foto |
 | VAL-015 | File | MIME benar+magic bytes, ukuran/jumlah/config policy, private storage, sanitized filename |
 | VAL-016 | Report transitions | State machine sah; alasan reject wajib; resolution note wajib |
@@ -802,7 +743,7 @@ Validasi Laravel **wajib**, meskipun UI Flutter/Blade sudah melakukan validasi. 
 | `navigation_nodes.node_type` | `corridor`, `room`, `entrance`, `stairs`, `lift`, `junction`, `area` |
 | `navigation_edges.connection_type` | `corridor`, `stairs`, `lift`, `entrance` |
 | `reservations.purpose` | `replacement_class`, `study_group`, `meeting`, `academic` |
-| `reservations.status` | `confirmed`, `cancelled` |
+| `reservations.status` | `pending`, `reviewing`, `confirmed`, `rejected`, `cancelled` |
 | `facility_reports.status` | `pending_verification`, `verified`, `in_repair`, `completed`, `rejected` |
 | `room_closures.restriction` | `closed`, `restricted` |
 | `schedule_exceptions.action` | `cancel`, `replace` |

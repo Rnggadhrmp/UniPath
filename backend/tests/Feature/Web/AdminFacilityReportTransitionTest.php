@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -78,6 +79,22 @@ final class AdminFacilityReportTransitionTest extends TestCase
             'transition_id' => $history->id, 'status' => $to, 'title' => $title,
             'message' => 'Buka laporan untuk melihat tindak lanjut.', 'read_at' => null,
         ]);
+
+        $marker = 'RAHASIA-RIWAYAT-SINTETIS-'.$to;
+        $history->update(['note' => $marker]);
+        $this->get(route('admin.reports.show', $report))->assertOk()->assertSee($marker);
+
+        $url = route('api.v1.reports.show', $report->public_id);
+        Sanctum::actingAs($this->user());
+        $this->getJson($url)->assertNotFound()->assertDontSee($marker);
+        Sanctum::actingAs($reporter);
+        $this->getJson($url)->assertOk()
+            ->assertJsonStructure(['data' => ['timeline' => [['status', 'at', 'note']]]])
+            ->assertJsonPath('data.timeline.0.status', $to)
+            ->assertJsonPath('data.timeline.0.note', null)
+            ->assertJsonPath('data.rejection_reason', $notes['reason'] ?? null)
+            ->assertJsonPath('data.resolution_note', $notes['resolution_note'] ?? null)
+            ->assertDontSee($marker);
     }
 
     public static function validTransitions(): array

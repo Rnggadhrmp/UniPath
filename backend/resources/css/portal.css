@@ -420,13 +420,11 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 .portal-report-guidance, .portal-report-help { color: var(--muted); }
 .portal-report-help { margin-bottom: .375rem; }
 .portal-report-error { border-inline-start: .2rem solid currentColor; padding-inline-start: .75rem; color: #9c2230; }
-.portal-report-error h2 { font-size: 1.125rem; }
 .portal-report-actions .button { min-height: 2.75rem; }
 .portal-report-actions .button:disabled { opacity: .65; cursor: wait; }
 
-.classroom-finder { grid-template-areas: "filters" "results"; }
-.classroom-finder > section { grid-area: results; min-width: 0; }
-.classroom-filters { grid-area: filters; min-width: 0; }
+.classroom-finder { display: grid; align-items: start; gap: clamp(1.25rem, 4vw, 3rem); }
+.classroom-finder > section, .classroom-filters { min-width: 0; }
 .classroom-filters h2 { font-size: 1.25rem; margin: 0; }
 .classroom-filters select {
     width: 100%;
@@ -456,7 +454,7 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 @media (min-width: 60rem) {
     .home-overview-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
     .location-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-    .classroom-finder { grid-template-areas: "results filters"; }
+    .classroom-finder { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
 }
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -581,4 +579,103 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 
 @media (min-width: 60rem) {
     .campus-public .campus-lost-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); }
+}
+
+.student-service { padding-block: clamp(1.5rem, 3.25vw, 3.5rem); }
+.student-service .events-heading { margin: 0 0 clamp(1.125rem, 3vw, 2rem); }
+.student-service .events-heading h1 { max-width: 30ch; font-size: clamp(1.875rem, 4vw, 3.5rem); }
+.student-service .intro { max-width: 58ch; }
+.student-service .student-back { margin-block-end: .75rem; }
+.student-service .event-pagination { gap: .25rem .875rem; }
+.student-service .event-pagination a { padding-inline: .5rem; }
+.student-message {
+    margin-block: .75rem;
+    padding: .875rem 1rem;
+    border: 1px solid var(--line);
+    border-inline-start: .2rem solid var(--accent);
+    background: var(--surface);
+}
+.student-success { border-color: #22563e; background: #e4f2e9; color: #22563e; }
+.student-service .event-row { column-gap: 1rem; }
+.student-service .event-row h2 { margin-block: .125rem; }
+.student-service .event-detail-grid { gap: clamp(1rem, 4vw, 3rem); }
+.student-service .event-facts + .event-filters { margin-block-start: 1rem; }
+.student-service .report-submission-links { align-items: center; gap: .5rem 1rem; }
+.student-service .events-heading .event-filters { margin-block: .875rem .625rem; }
+
+.student-form-page { max-width: 48rem; }
+.student-form-page .portal-report-form { gap: 1rem; }
+.student-fields { display: grid; gap: .875rem 1rem; min-width: 0; }
+.student-fields > div { min-width: 0; }
+.student-field-wide { grid-column: 1 / -1; }
+.student-service .portal-report-guidance {
+    padding: .75rem .875rem;
+    border-inline-start: .2rem solid var(--accent);
+    background: var(--accent-soft);
+}
+.student-service .portal-report-guidance p + p { margin-top: .375rem; }
+.student-service .portal-report-help { font-size: .9375rem; }
+.student-service .portal-report-error {
+    padding: .75rem 1rem;
+    background: #fff1f2;
+}
+.student-service .portal-report-error :is(p, ul) + :is(p, ul) { margin-top: .25rem; }
+.student-service .portal-report-error a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: inherit;
+    font-weight: 750;
+}
+.student-service .portal-report-actions {
+    display: flex;
+    align-items: center;
+    gap: .5rem 1rem;
+    flex-wrap: wrap;
+    padding-block-start: .875rem;
+    border-block-start: 1px solid var(--line);
+}
+.student-service .portal-report-actions .button:disabled { opacity: 1; background: var(--muted); }
+
+.student-classroom fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.student-classroom legend { margin-bottom: .375rem; padding: 0; font-weight: 800; }
+.student-classroom .classroom-filters > fieldset + fieldset { padding-top: .375rem; }
+.student-classroom .classroom-coverage {
+    margin-block: .75rem;
+    padding: .875rem 1rem;
+    background: var(--accent-soft);
+    border-inline-start: .2rem solid var(--accent);
+}
+.classroom-coverage h3 { color: var(--ink); font-size: 1rem; }
+.student-classroom .classroom-results li { padding-inline: .75rem; }
+.student-classroom .classroom-results .event-status { margin-top: .375rem; color: var(--accent); }
+
+.student-reservation-time { font-weight: 800; font-variant-numeric: tabular-nums; }
+.student-reservation-schedule {
+    padding: 1rem 1.25rem;
+    border-inline-start: .2rem solid var(--accent);
+    background: var(--accent-soft);
+}
+.student-reservation-schedule h2 { font-size: 1.125rem; }
+.student-reservation-schedule p { margin-block-start: .375rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+
+.student-notifications .events-heading { display: grid; gap: .5rem 1.25rem; }
+.student-notifications .notification-read-all { justify-self: start; }
+.student-notifications .notification-read-all .button { margin: 0; }
+.student-notifications .event-row {
+    padding-inline: clamp(.625rem, 2vw, 1rem);
+    border-inline-start: .2rem solid transparent;
+}
+.student-notifications .notification-unread { border-inline-start-color: var(--accent); background: var(--surface); }
+.student-notifications .notification-unread h2 { font-weight: 800; }
+.student-notifications .notification-seen { color: var(--muted); background: var(--paper); }
+.student-notifications .notification-read-state { display: grid; justify-items: start; }
+.student-notifications .student-notification-time { margin-top: .375rem; font-size: .9375rem; }
+
+@media (min-width: 32rem) {
+    .student-fields:not(.student-fields-single) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 45rem) {
+    .student-notifications .events-heading { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+    .student-notifications .notification-read-all { grid-area: 1 / 2 / 3 / 3; }
 }

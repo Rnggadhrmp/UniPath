@@ -3,7 +3,7 @@
 @section('title', 'Klaim Lost & Found saya · UniPath')
 
 @section('content')
-    <div class="shell events-page report-page">
+    <div class="shell events-page student-service report-page">
         <header class="events-heading">
             <p class="eyebrow">Lost &amp; Found pribadi</p>
             <h1>Klaim Lost &amp; Found saya</h1>
@@ -16,7 +16,7 @@
         </header>
 
         @if ($claims->isEmpty())
-            <p class="agenda-message">{{ $claims->onFirstPage() ? 'Anda belum pernah mengajukan klaim.' : 'Tidak ada klaim di halaman ini.' }}</p>
+            <p class="agenda-message student-message">{{ $claims->onFirstPage() ? 'Anda belum pernah mengajukan klaim.' : 'Tidak ada klaim di halaman ini.' }}</p>
         @else
             <ul class="event-list event-results report-list">
                 @foreach ($claims as $claim)
@@ -33,16 +33,6 @@
             </ul>
         @endif
 
-        @if ($claims->hasPages())
-            <nav class="event-pagination" aria-label="Halaman klaim saya">
-                @if ($claims->previousPageUrl())
-                    <a class="event-action" href="{{ $claims->previousPageUrl() }}" rel="prev">Sebelumnya</a>
-                @endif
-                <span>Halaman {{ $claims->currentPage() }}</span>
-                @if ($claims->nextPageUrl())
-                    <a class="event-action" href="{{ $claims->nextPageUrl() }}" rel="next">Berikutnya</a>
-                @endif
-            </nav>
-        @endif
+        @include('portal.public-pagination', ['paginator' => $claims, 'label' => 'Halaman klaim saya'])
     </div>
 @endsection

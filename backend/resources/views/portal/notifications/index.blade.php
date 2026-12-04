@@ -3,46 +3,46 @@
 @section('title', 'Notifikasi · UniPath')
 
 @section('content')
-    <div class="shell events-page report-page">
+    <div class="shell events-page student-service report-page student-notifications">
         <header class="events-heading">
             <h1>Notifikasi</h1>
             @isset($notificationUnreadCount)
-                <p class="intro">{{ $notificationUnreadCount }} notifikasi belum dibaca</p>
+                <p class="intro" id="jumlah-belum-dibaca">{{ $notificationUnreadCount }} notifikasi belum dibaca</p>
                 @if ($notificationUnreadCount > 0 && ! isset($error))
                     <form class="notification-read-all" method="post" action="{{ route('portal.notifications.read-all') }}">
                         @csrf
                         @if ($returnCursor)
                             <input type="hidden" name="cursor" value="{{ $returnCursor }}">
                         @endif
-                        <button class="button" type="submit">Tandai semua dibaca</button>
+                        <button class="button" type="submit" aria-describedby="jumlah-belum-dibaca">Tandai semua dibaca</button>
                     </form>
                 @endif
             @endisset
         </header>
 
         @if (! isset($error) && session('notificationReadFeedback'))
-            <p class="agenda-message" role="status">{{ session('notificationReadFeedback') }}</p>
+            <p class="agenda-message student-message student-success" role="status">{{ session('notificationReadFeedback') }}</p>
         @endif
 
         @isset($error)
-            <p class="agenda-message">{{ $error }}</p>
+            <p class="agenda-message student-message" role="alert">{{ $error }}</p>
             <a class="event-action" href="{{ route('portal.notifications.index') }}">Kembali ke daftar awal</a>
         @elseif ($notifications->isEmpty())
-            <p class="agenda-message">{{ $onFirstPage ? 'Belum ada notifikasi.' : 'Tidak ada notifikasi di halaman ini.' }}</p>
+            <p class="agenda-message student-message">{{ $onFirstPage ? 'Belum ada notifikasi.' : 'Tidak ada notifikasi di halaman ini.' }}</p>
             @unless ($onFirstPage)
                 <a class="event-action" href="{{ route('portal.notifications.index') }}">Kembali ke daftar awal</a>
             @endunless
         @else
             <ul class="event-list event-results report-list">
                 @foreach ($notifications as $notification)
-                    <li class="event-row">
+                    <li @class(['event-row', 'notification-unread' => $notification['unread']])>
                         <div>
                             @if ($notification['category'])
                                 <p class="event-category">{{ $notification['category'] }}</p>
                             @endif
                             <h2>{{ $notification['title'] }}</h2>
                             <p>{{ $notification['message'] }}</p>
-                            <p>
+                            <p class="student-notification-time">
                                 @if ($notification['date'])
                                     <time datetime="{{ $notification['date']->toIso8601String() }}">{{ $notification['date']->translatedFormat('j F Y, H.i') }} WIB</time>
                                 @else
@@ -56,7 +56,7 @@
                             @endif
                         </div>
                         <div class="notification-read-state">
-                            <span class="event-status">{{ $notification['unread'] ? 'Belum dibaca' : 'Sudah dibaca' }}</span>
+                            <span @class(['event-status', 'notification-seen' => ! $notification['unread']])>{{ $notification['unread'] ? 'Belum dibaca' : 'Sudah dibaca' }}</span>
                             @if ($notification['readAction'])
                                 <form method="post" action="{{ $notification['readAction'] }}">
                                     @csrf

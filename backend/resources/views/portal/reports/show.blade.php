@@ -3,8 +3,8 @@
 @section('title', 'Detail laporan fasilitas · UniPath')
 
 @section('content')
-    <article class="shell events-page event-detail report-page">
-        <a class="event-action" href="{{ route('portal.reports.index') }}">
+    <article class="shell events-page student-service event-detail report-page">
+        <a class="event-action student-back" href="{{ route('portal.reports.index') }}">
             <span aria-hidden="true">←</span> Kembali ke riwayat laporan
         </a>
         <header class="events-heading">
@@ -13,7 +13,7 @@
             @include('portal.reports.status')
         </header>
         @if (session('submittedFacilityReport') === $report->public_id)
-            <p class="agenda-message" role="status">Laporan fasilitas diterima dan menunggu verifikasi.</p>
+            <p class="agenda-message student-message student-success" role="status">Laporan fasilitas diterima dan menunggu verifikasi.</p>
         @endif
         <div class="event-detail-grid">
             <dl class="event-facts">
@@ -30,7 +30,7 @@
                     <dd>{{ $report->location_detail }}</dd>
                 @endif
             </dl>
-            <section aria-labelledby="deskripsi-laporan">
+            <section class="campus-reading" aria-labelledby="deskripsi-laporan">
                 <h2 id="deskripsi-laporan">Deskripsi laporan</h2>
                 <p class="event-description">{{ filled($report->description) ? $report->description : 'Deskripsi laporan tidak tersedia.' }}</p>
             </section>

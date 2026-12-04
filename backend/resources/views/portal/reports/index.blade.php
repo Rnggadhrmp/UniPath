@@ -3,7 +3,7 @@
 @section('title', 'Riwayat laporan fasilitas · UniPath')
 
 @section('content')
-    <div class="shell events-page report-page">
+    <div class="shell events-page student-service report-page">
         <header class="events-heading">
             <h1>Riwayat laporan fasilitas</h1>
             <p class="intro">Lihat status laporan yang sudah Anda kirim, mulai dari yang terbaru.</p>
@@ -11,7 +11,7 @@
         </header>
 
         @if ($reports->isEmpty())
-            <p class="agenda-message">{{ $reports->onFirstPage() ? 'Anda belum pernah mengirim laporan fasilitas.' : 'Tidak ada laporan di halaman ini.' }}</p>
+            <p class="agenda-message student-message">{{ $reports->onFirstPage() ? 'Anda belum pernah mengirim laporan fasilitas.' : 'Tidak ada laporan di halaman ini.' }}</p>
         @else
             <ul class="event-list event-results report-list">
                 @foreach ($reports as $report)
@@ -27,16 +27,6 @@
             </ul>
         @endif
 
-        @if ($reports->hasPages())
-            <nav class="event-pagination" aria-label="Halaman riwayat laporan">
-                @if ($reports->previousPageUrl())
-                    <a class="event-action" href="{{ $reports->previousPageUrl() }}" rel="prev">Sebelumnya</a>
-                @endif
-                <span>Halaman {{ $reports->currentPage() }}</span>
-                @if ($reports->nextPageUrl())
-                    <a class="event-action" href="{{ $reports->nextPageUrl() }}" rel="next">Berikutnya</a>
-                @endif
-            </nav>
-        @endif
+        @include('portal.public-pagination', ['paginator' => $reports, 'label' => 'Halaman riwayat laporan'])
     </div>
 @endsection

@@ -11,16 +11,16 @@
     @php
         $fields = [
             'category' => ['label' => 'Kategori barang', 'type' => 'select'],
-            'title' => ['label' => 'Nama barang', 'type' => 'text', 'min' => 4, 'max' => 160],
             'incident_date' => ['label' => 'Tanggal kejadian', 'type' => 'date', 'help' => $isFound ? 'Isi tanggal saat barang ditemukan dalam WIB. Tanggal tidak boleh melebihi hari ini.' : 'Gunakan tanggal setempat (WIB). Tanggal tidak boleh melebihi hari ini.'],
+            'title' => ['label' => 'Nama barang', 'type' => 'text', 'min' => 4, 'max' => 160],
             'location_description' => ['label' => 'Perkiraan lokasi', 'type' => 'text', 'min' => 3, 'max' => 255, 'help' => $isFound ? 'Sebutkan area umum tempat barang ditemukan.' : 'Sebutkan area umum tempat barang terakhir terlihat.'],
             'description' => ['label' => 'Deskripsi barang', 'type' => 'textarea', 'min' => 10, 'max' => 5000, 'help' => $isFound ? 'Jelaskan ciri umum seperti warna atau bahan.' : 'Jelaskan ciri umum seperti warna atau bahan. Simpan ciri pembuktian khusus untuk verifikasi.'],
         ];
     @endphp
-    <section class="shell events-page portal-auth-page" aria-labelledby="judul-laporan">
-        <a class="event-action" href="{{ route('portal.lost-found.mine') }}"><span aria-hidden="true">←</span> Kembali ke laporan saya</a>
+    <section class="shell events-page student-service student-form-page" aria-labelledby="judul-laporan">
+        <a class="event-action student-back" href="{{ route('portal.lost-found.mine') }}"><span aria-hidden="true">←</span> Kembali ke laporan saya</a>
         <header class="events-heading">
-            <p class="eyebrow">Lost &amp; Found pribadi</p>
+            <p class="eyebrow">Barang hilang dan temuan</p>
             <h1 id="judul-laporan">{{ $heading }}</h1>
             <p class="intro">{{ $isFound ? 'Nama barang, deskripsi, dan perkiraan lokasi dapat tampil di daftar publik setelah Admin meninjau dan memublikasikan laporan.' : 'Admin akan meninjau laporan sebelum isinya dapat tampil di daftar publik.' }}</p>
         </header>
@@ -29,20 +29,11 @@
             @csrf
             <input type="hidden" name="_submission" value="{{ $token }}">
             @if ($issues->any() || $error)
-                <div class="portal-report-error" role="alert" tabindex="-1" aria-labelledby="laporan-kendala" data-portal-report-error>
-                    <h2 id="laporan-kendala">{{ $error ? 'Laporan belum dapat dikonfirmasi' : 'Periksa isian laporan' }}</h2>
-                    @if ($error)
-                        <p>{{ $error }}</p>
-                    @endif
-                    @foreach ($issues->get('form') as $message)
-                        <p>{{ $message }}</p>
-                    @endforeach
-                    @foreach ($fields as $name => $field)
-                        @if ($issues->has($name))
-                            <p><a href="#laporan-{{ $name }}">{{ $field['label'] }}</a></p>
-                        @endif
-                    @endforeach
-                </div>
+                @include('portal.form-errors', [
+                    'heading' => $error ? 'Laporan belum dapat dikonfirmasi' : 'Periksa isian laporan',
+                    'prefix' => 'laporan-',
+                    'generalErrors' => $issues->get('form'),
+                ])
             @endif
 
             <div class="portal-report-guidance">
@@ -50,44 +41,46 @@
                 @if ($isFound)
                     <p id="laporan-privasi">Jangan cantumkan nomor telepon, kontak pribadi, nomor seri, kata sandi, PIN, nomor identitas, atau pengenal sensitif lainnya. Simpan ciri yang hanya diketahui pemilik untuk verifikasi secara privat.</p>
                 @else
-                    <p>Hindari nomor telepon, kontak pribadi, dan informasi identitas sensitif pada laporan.</p>
+                    <p>Jangan cantumkan kontak pribadi atau identitas sensitif. Simpan ciri yang hanya diketahui pemilik untuk verifikasi secara privat.</p>
                 @endif
             </div>
 
-            @foreach ($fields as $name => $field)
-                @php
-                    $id = 'laporan-'.$name;
-                    $value = $values[$name] ?? '';
-                    $invalid = $issues->has($name);
-                    $privacyHelp = $isFound && $name === 'description' ? 'laporan-privasi ' : '';
-                    $describedBy = trim((isset($field['help']) ? $id.'-bantuan ' : '').$privacyHelp.($invalid ? $id.'-error' : ''));
-                @endphp
-                <div>
-                    <label for="{{ $id }}">{{ $field['label'] }} <span aria-hidden="true">*</span></label>
-                    @if (isset($field['help']))
-                        <p class="portal-report-help" id="{{ $id }}-bantuan">{{ $field['help'] }}</p>
-                    @endif
-                    @if ($field['type'] === 'select')
-                        <select id="{{ $id }}" name="{{ $name }}" required @if ($invalid) aria-invalid="true" @endif
-                            @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
-                            <option value="">Pilih kategori</option>
-                            @foreach ($categories as $category => $label)
-                                <option value="{{ $category }}" @selected($category === $value)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    @elseif ($field['type'] === 'textarea')
-                        <textarea id="{{ $id }}" name="{{ $name }}" rows="5" required minlength="{{ $field['min'] }}" maxlength="{{ $field['max'] }}"
-                            aria-describedby="{{ $describedBy }}" @if ($invalid) aria-invalid="true" @endif>{{ $value }}</textarea>
-                    @else
-                        <input id="{{ $id }}" name="{{ $name }}" type="{{ $field['type'] }}" value="{{ $value }}" required
-                            @if ($field['type'] === 'date') max="{{ $today }}" @else minlength="{{ $field['min'] }}" maxlength="{{ $field['max'] }}" @endif
-                            @if ($invalid) aria-invalid="true" @endif @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
-                    @endif
-                    @if ($invalid)
-                        <p id="{{ $id }}-error" class="portal-auth-error">{{ $issues->first($name) }}</p>
-                    @endif
-                </div>
-            @endforeach
+            <div class="student-fields">
+                @foreach ($fields as $name => $field)
+                    @php
+                        $id = 'laporan-'.$name;
+                        $value = $values[$name] ?? '';
+                        $invalid = $issues->has($name);
+                        $privacyHelp = $isFound && $name === 'description' ? 'laporan-privasi ' : '';
+                        $describedBy = trim((isset($field['help']) ? $id.'-bantuan ' : '').$privacyHelp.($invalid ? $id.'-error' : ''));
+                    @endphp
+                    <div @class(['student-field-wide' => ! in_array($name, ['category', 'incident_date'], true)])>
+                        <label for="{{ $id }}">{{ $field['label'] }} <span aria-hidden="true">*</span></label>
+                        @if (isset($field['help']))
+                            <p class="portal-report-help" id="{{ $id }}-bantuan">{{ $field['help'] }}</p>
+                        @endif
+                        @if ($field['type'] === 'select')
+                            <select id="{{ $id }}" name="{{ $name }}" required @if ($invalid) aria-invalid="true" @endif
+                                @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+                                <option value="">Pilih kategori</option>
+                                @foreach ($categories as $category => $label)
+                                    <option value="{{ $category }}" @selected($category === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        @elseif ($field['type'] === 'textarea')
+                            <textarea id="{{ $id }}" name="{{ $name }}" rows="5" required minlength="{{ $field['min'] }}" maxlength="{{ $field['max'] }}"
+                                aria-describedby="{{ $describedBy }}" @if ($invalid) aria-invalid="true" @endif>{{ $value }}</textarea>
+                        @else
+                            <input id="{{ $id }}" name="{{ $name }}" type="{{ $field['type'] }}" value="{{ $value }}" required
+                                @if ($field['type'] === 'date') max="{{ $today }}" @else minlength="{{ $field['min'] }}" maxlength="{{ $field['max'] }}" @endif
+                                @if ($invalid) aria-invalid="true" @endif @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+                        @endif
+                        @if ($invalid)
+                            <p id="{{ $id }}-error" class="portal-auth-error">{{ $issues->first($name) }}</p>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
 
             <div class="portal-report-actions">
                 <button class="button" type="submit">Kirim laporan</button>

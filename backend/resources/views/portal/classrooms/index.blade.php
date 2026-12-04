@@ -3,37 +3,76 @@
 @section('title', 'Cari Ruang Tersedia · UniPath')
 
 @section('content')
-    <div class="shell events-page">
+    @php
+        $fields = [
+            'date' => ['label' => 'Tanggal', 'type' => 'date'],
+            'start_time' => ['label' => 'Waktu mulai (WIB)', 'type' => 'time'],
+            'end_time' => ['label' => 'Waktu selesai (WIB)', 'type' => 'time'],
+            'min_capacity' => ['label' => 'Kapasitas minimal (opsional)', 'type' => 'number'],
+            'building_id' => ['label' => 'Gedung (opsional)', 'type' => 'select'],
+        ];
+    @endphp
+    <div class="shell events-page student-service">
         <header class="events-heading">
-            <p class="eyebrow">Portal mahasiswa FT UNP</p>
+            <p class="eyebrow">Layanan mahasiswa</p>
             <h1>Cari Ruang Tersedia</h1>
             <p class="intro">Temukan kandidat ruang kelas berdasarkan jadwal dan pembatasan yang tercatat. Semua waktu dalam WIB.</p>
         </header>
 
-        <div class="location-layout classroom-finder">
+        <div class="classroom-finder student-classroom">
+            <form class="portal-auth-form classroom-filters" method="get" action="{{ route('portal.classrooms.index') }}" aria-labelledby="filter-ruang">
+                <h2 id="filter-ruang">Filter ruang</h2>
+                @if ($validationErrors)
+                    @include('portal.form-errors', [
+                        'issues' => $validationErrors,
+                        'error' => null,
+                        'heading' => 'Periksa kembali filter pencarian.',
+                        'prefix' => 'ruang-',
+                        'generalErrors' => $validationErrors->get('timezone'),
+                    ])
+                @endif
+                <fieldset aria-describedby="ruang-rentang">
+                    <legend>Jadwal pencarian</legend>
+                    <p id="ruang-rentang" class="portal-report-help">Isi tanggal serta jam mulai dan selesai pada hari yang sama.</p>
+                    <div class="student-fields">
+                        @foreach (['date', 'start_time', 'end_time'] as $field)
+                            @include('portal.classrooms.field', ['settings' => $fields[$field]])
+                        @endforeach
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend>Persempit hasil (opsional)</legend>
+                    <div class="student-fields">
+                        @foreach (['min_capacity', 'building_id'] as $field)
+                            @include('portal.classrooms.field', ['settings' => $fields[$field]])
+                        @endforeach
+                    </div>
+                </fieldset>
+                <button class="button" type="submit">Cari ruang</button>
+            </form>
+
             <section aria-labelledby="hasil-ruang">
                 <h2 id="hasil-ruang">Hasil pencarian</h2>
                 @if ($status === 503)
-                    <p class="agenda-message" role="alert">Data ruang belum bisa dimuat. Silakan coba lagi nanti.</p>
+                    <p class="agenda-message student-message" role="alert">Data ruang belum bisa dimuat. Silakan coba lagi nanti.</p>
                 @elseif ($validationErrors)
-                    <p class="agenda-message" role="alert">Periksa kembali filter pencarian.</p>
+                    <p class="agenda-message student-message">Hasil akan tampil setelah isian filter valid.</p>
                 @elseif ($result === null)
-                    <p class="agenda-message">Pilih tanggal dan rentang waktu untuk mencari ruang.</p>
+                    <p class="agenda-message student-message">Pilih tanggal dan rentang waktu untuk mencari ruang.</p>
                 @else
-                    <p class="classroom-coverage">
-                        <strong>Cakupan jadwal:</strong>
-                        {{ $result['coverage']['with_schedule'] }} dari {{ $result['coverage']['eligible'] }} ruang yang memenuhi filter memiliki jadwal tercatat pada periode ini.
-                        Kelengkapan jadwal belum terverifikasi.
-                    </p>
+                    <div class="classroom-coverage">
+                        <h3>Cakupan jadwal</h3>
+                        <p>{{ $result['coverage']['with_schedule'] }} dari {{ $result['coverage']['eligible'] }} ruang yang memenuhi filter memiliki jadwal tercatat pada periode ini. Kelengkapan jadwal belum terverifikasi.</p>
+                    </div>
                     @if ($result['data']->isEmpty())
-                        <p class="agenda-message">{{ $result['message'] }}</p>
+                        <p class="agenda-message student-message">{{ $result['message'] }}</p>
                     @else
                         <ul class="classroom-results">
                             @foreach ($result['data'] as $room)
                                 <li>
                                     <h3>{{ $room['name'] }}</h3>
                                     <p>{{ $room['code'] }} · {{ $room['building'] }} · {{ $room['floor'] }}</p>
-                                    <p>{{ $room['status'] }}</p>
+                                    <p class="event-status">{{ $room['status'] }}</p>
                                 </li>
                             @endforeach
                         </ul>
@@ -41,43 +80,6 @@
                 @endif
                 <p class="classroom-caveat">Hasil berdasarkan data tercatat. Periksa kondisi ruang sebelum digunakan. Hasil pencarian tidak menjamin ruang kosong atau bisa dipesan.</p>
             </section>
-
-            <form class="portal-auth-form classroom-filters" method="get" action="{{ route('portal.classrooms.index') }}" aria-labelledby="filter-ruang">
-                <h2 id="filter-ruang">Filter ruang</h2>
-                @foreach ([
-                    'date' => ['Tanggal', 'date'],
-                    'start_time' => ['Waktu mulai (WIB)', 'time'],
-                    'end_time' => ['Waktu selesai (WIB)', 'time'],
-                    'min_capacity' => ['Kapasitas minimal (opsional)', 'number'],
-                ] as $field => [$label, $type])
-                    <div>
-                        <label for="ruang-{{ $field }}">{{ $label }}</label>
-                        <input id="ruang-{{ $field }}" name="{{ $field }}" type="{{ $type }}" value="{{ $values[$field] ?? '' }}"
-                            @if ($type === 'number') min="1" max="65535" @else required @endif
-                            @if ($validationErrors?->has($field)) aria-invalid="true" aria-describedby="ruang-error-{{ $field }}" @endif>
-                        @if ($validationErrors?->has($field))
-                            <p class="portal-auth-error" id="ruang-error-{{ $field }}">{{ $validationErrors->first($field) }}</p>
-                        @endif
-                    </div>
-                @endforeach
-                <div>
-                    <label for="ruang-building_id">Gedung (opsional)</label>
-                    <select id="ruang-building_id" name="building_id"
-                        @if ($validationErrors?->has('building_id')) aria-invalid="true" aria-describedby="ruang-error-building_id" @endif>
-                        <option value="">Semua gedung publik</option>
-                        @foreach ($buildings as $building)
-                            <option value="{{ $building->id }}" @selected((string) ($values['building_id'] ?? '') === (string) $building->id)>{{ $building->name }}</option>
-                        @endforeach
-                    </select>
-                    @if ($validationErrors?->has('building_id'))
-                        <p class="portal-auth-error" id="ruang-error-building_id">{{ $validationErrors->first('building_id') }}</p>
-                    @endif
-                </div>
-                @if ($validationErrors?->has('timezone'))
-                    <p class="portal-auth-error">{{ $validationErrors->first('timezone') }}</p>
-                @endif
-                <button class="button" type="submit">Cari ruang</button>
-            </form>
         </div>
     </div>
 @endsection

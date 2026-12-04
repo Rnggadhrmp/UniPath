@@ -127,6 +127,9 @@ class StudentClassroomTest extends TestCase
             ->assertSee('Waktu selesai harus setelah waktu mulai.')
             ->assertSee('Nilai filter minimal satu.')
             ->assertSee('Pilih gedung dari daftar lokasi publik.')
+            ->assertSee('data-portal-form-error', false)
+            ->assertSee('href="#ruang-end_time"', false)
+            ->assertSee('aria-invalid="true" aria-describedby="ruang-error-end_time"', false)
             ->assertDontSee('UJI-DRAF');
         $this->get($this->searchUrl(['start_time' => '25:00', 'min_capacity' => 65536]))
             ->assertUnprocessable()->assertSee('Nilai filter terlalu besar.');

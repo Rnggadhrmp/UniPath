@@ -70,12 +70,26 @@ if (header) {
 }
 
 const reportForm = document.querySelector('[data-portal-report-form]');
+const formError = document.querySelector('[data-portal-form-error]');
+
+if (formError) {
+    formError.focus();
+    // Focus the input itself so keyboard users can immediately correct its value.
+    formError.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href^="#"]');
+        const field = link && document.getElementById(link.hash.slice(1));
+
+        if (field) {
+            event.preventDefault();
+            field.focus();
+        }
+    });
+}
 
 if (reportForm) {
     const submit = reportForm.querySelector('button[type="submit"]');
     const loading = reportForm.querySelector('[data-portal-report-loading]');
 
-    reportForm.querySelector('[data-portal-report-error]')?.focus();
     reportForm.addEventListener('submit', (event) => {
         if (submit.disabled) {
             event.preventDefault();

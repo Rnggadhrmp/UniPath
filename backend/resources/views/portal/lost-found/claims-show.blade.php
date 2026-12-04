@@ -3,13 +3,16 @@
 @section('title', 'Detail klaim saya · UniPath')
 
 @section('content')
-    <article class="shell events-page report-page">
-        <a class="event-action" href="{{ route('portal.lost-found.claims') }}">
+    <article class="shell events-page student-service report-page">
+        <a class="event-action student-back" href="{{ route('portal.lost-found.claims') }}">
             <span aria-hidden="true">←</span> Kembali ke klaim saya
         </a>
         <header class="events-heading">
             <p class="eyebrow">Lost &amp; Found pribadi</p>
             <h1>Detail klaim</h1>
+            @if ($claim->item)
+                <p class="intro">{{ $claim->item->title }}</p>
+            @endif
             <span class="event-status">{{ \App\Models\LostFoundClaim::STATUSES[$claim->status] ?? 'Status tidak tersedia' }}</span>
         </header>
         <dl class="event-facts">
@@ -26,10 +29,6 @@
             @endif
             <dt>Referensi barang</dt>
             <dd>{{ $claim->item?->public_id ?? 'Informasi barang tidak tersedia.' }}</dd>
-            @if ($claim->item)
-                <dt>Nama barang</dt>
-                <dd>{{ $claim->item->title }}</dd>
-            @endif
         </dl>
         <nav class="event-filters" aria-label="Layanan Lost &amp; Found pribadi">
             <a href="{{ route('portal.lost-found.mine') }}">Laporan Saya</a>

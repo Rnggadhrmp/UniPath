@@ -4,8 +4,10 @@ namespace App\Services;
 
 class ReportWorkflow
 {
+    public const INITIAL_STATUS = 'pending_verification';
+
     public const LABELS = [
-        'pending_verification' => 'Diajukan',
+        self::INITIAL_STATUS => 'Diajukan',
         'verified' => 'Ditinjau',
         'in_repair' => 'Diproses',
         'completed' => 'Selesai',
@@ -13,7 +15,7 @@ class ReportWorkflow
     ];
 
     private const TRANSITIONS = [
-        'pending_verification' => ['verified', 'rejected'],
+        self::INITIAL_STATUS => ['verified', 'rejected'],
         'verified' => ['in_repair'],
         'in_repair' => ['completed'],
         'completed' => [],

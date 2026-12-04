@@ -7,6 +7,7 @@
         <header class="events-heading">
             <h1>Riwayat laporan fasilitas</h1>
             <p class="intro">Lihat status laporan yang sudah Anda kirim, mulai dari yang terbaru.</p>
+            <a class="button" href="{{ route('portal.reports.create') }}">Laporkan masalah fasilitas</a>
         </header>
 
         @if ($reports->isEmpty())

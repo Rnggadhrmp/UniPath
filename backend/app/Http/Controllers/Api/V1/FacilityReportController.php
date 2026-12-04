@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\FacilityReportText;
 use App\Models\{FacilityReport, Floor, NavigationNode, ReportAttachment, ReportCategory, Room};
+use App\Services\FacilityReportSubmission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -34,24 +34,19 @@ class FacilityReportController extends Controller
         ]]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, FacilityReportSubmission $submission): JsonResponse
     {
-        $data = $request->validate([
-            'title' => 'required|string|min:5|max:160', 'description' => 'required|string|min:10|max:5000',
-            'report_category_id' => 'required|integer|exists:report_categories,id',
+        $data = $request->validate(FacilityReportText::rules() + [
             'building_id' => 'nullable|integer|exists:buildings,id',
             'floor_id' => 'nullable|integer|exists:floors,id', 'room_id' => 'nullable|integer|exists:rooms,id',
             'node_id' => 'nullable|integer|exists:navigation_nodes,id',
-            'location_detail' => 'nullable|string|max:255',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:min_width=1,min_height=1,max_width=4096,max_height=4096',
         ], ['required' => 'Lengkapi informasi laporan.', 'exists' => 'Lokasi atau kategori tidak ditemukan.',
             'image' => 'Lampiran harus berupa gambar.', 'mimes' => 'Gunakan JPG, PNG, atau WebP.',
             'max' => 'Ukuran foto maksimal 5 MB.', 'dimensions' => 'Dimensi foto maksimal 4.096 × 4.096 piksel.']);
 
         [$buildingId, $floorId] = $this->validateLocation($data);
-        if (! ReportCategory::whereKey($data['report_category_id'])->where('is_active', true)->exists()) {
-            throw ValidationException::withMessages(['report_category_id' => 'Kategori laporan ini tidak aktif.']);
-        }
+        $submission->ensureActiveCategory((int) $data['report_category_id']);
 
         $path = $request->file('photo')?->store('campus-reports/'.now()->format('Y/m'), 'local');
         if ($request->hasFile('photo') && !$path) {
@@ -59,25 +54,18 @@ class FacilityReportController extends Controller
         }
 
         try {
-            $report = DB::transaction(function () use ($request, $data, $path): FacilityReport {
-                $report = FacilityReport::create([
-                    'public_id' => (string) Str::uuid(), 'reporter_user_id' => $request->user()->id,
-                    'building_id' => $buildingId, 'floor_id' => $floorId,
-                    'room_id' => $data['room_id'] ?? null, 'node_id' => $data['node_id'] ?? null,
-                    'report_category_id' => $data['report_category_id'], 'location_detail' => $data['location_detail'] ?? null,
-                    'title' => $data['title'], 'description' => $data['description'], 'status' => 'pending_verification',
-                ]);
-                $report->statusHistories()->create(['actor_user_id' => $request->user()->id,
-                    'from_status' => null, 'to_status' => 'pending_verification', 'note' => null, 'changed_at' => now('UTC')]);
-                if ($path) {
-                    $file = $request->file('photo');
-                    $report->attachments()->create(['uploaded_by_user_id' => $request->user()->id,
-                        'attachment_type' => 'initial', 'storage_path' => $path,
-                        'original_name' => mb_substr($file->getClientOriginalName(), 0, 255),
-                        'mime_type' => $file->getMimeType(), 'size_bytes' => $file->getSize()]);
-                }
-                return $report;
-            });
+            $attachment = null;
+            if ($path) {
+                $file = $request->file('photo');
+                $attachment = ['uploaded_by_user_id' => $request->user()->id,
+                    'attachment_type' => 'initial', 'storage_path' => $path,
+                    'original_name' => mb_substr($file->getClientOriginalName(), 0, 255),
+                    'mime_type' => $file->getMimeType(), 'size_bytes' => $file->getSize()];
+            }
+
+            $report = $submission->submit($request->user(), array_replace($data, [
+                'building_id' => $buildingId, 'floor_id' => $floorId,
+            ]), $attachment);
         } catch (Throwable $exception) {
             if ($path) Storage::disk('local')->delete($path);
             throw $exception;

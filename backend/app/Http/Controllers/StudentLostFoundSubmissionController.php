@@ -6,20 +6,18 @@ use App\Http\Middleware\EnsureStudentPortalSession;
 use App\Http\Requests\LostFoundItemText;
 use App\Models\LostFoundItem;
 use App\Services\LostFoundWorkflow;
+use App\Support\StudentSubmissionToken;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Session\TokenMismatchException;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\MessageBag;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Validator as FormValidator;
 
 final class StudentLostFoundSubmissionController extends Controller
@@ -29,7 +27,7 @@ final class StudentLostFoundSubmissionController extends Controller
 
     public function create(Request $request, string $reportType): Response
     {
-        return $this->form($reportType, $this->issueToken((string) $request->user('web')->id, $reportType));
+        return $this->form($reportType, StudentSubmissionToken::issue($this->purpose($reportType), (string) $request->user('web')->id));
     }
 
     /** The session supplies the owner and the static route default supplies the report type. */
@@ -47,8 +45,9 @@ final class StudentLostFoundSubmissionController extends Controller
         $rules = LostFoundItemText::rules();
         $fields = array_intersect_key($body, $rules);
         $token = $body['_submission'] ?? null;
-        $submissionId = $this->submissionId($token, $studentId, $reportType);
-        $formToken = $submissionId === null ? $this->issueToken($studentId, $reportType) : $token;
+        $purpose = $this->purpose($reportType);
+        $submissionId = StudentSubmissionToken::submissionId($token, $purpose, $studentId);
+        $formToken = $submissionId === null ? StudentSubmissionToken::issue($purpose, $studentId) : $token;
 
         $limiterKey = self::RATE_LIMIT_PREFIX.$studentId;
         if (RateLimiter::hit($limiterKey, 60) > 5) {
@@ -94,34 +93,6 @@ final class StudentLostFoundSubmissionController extends Controller
 
         return redirect()->route('portal.lost-found.mine.show', $item->public_id, 303)
             ->with('submittedLostFoundItem', $item->public_id);
-    }
-
-    /** The token binds the UUID to the student, the type-specific submission purpose, and expiration. */
-    private function issueToken(string $studentId, string $reportType): string
-    {
-        return Crypt::encryptString(implode('|', [$this->purpose($reportType), $studentId, Str::uuid(), now()->addHours(2)->timestamp]));
-    }
-
-    private function submissionId(mixed $token, string $studentId, string $reportType): ?string
-    {
-        if (! is_string($token) || strlen($token) > 2048) {
-            return null;
-        }
-
-        try {
-            $parts = explode('|', Crypt::decryptString($token));
-        } catch (DecryptException) {
-            return null;
-        }
-
-        if (count($parts) !== 4) {
-            return null;
-        }
-
-        [$purpose, $owner, $uuid, $expires] = $parts;
-
-        return $purpose === $this->purpose($reportType) && $owner === $studentId && Str::isUuid($uuid)
-            && ctype_digit($expires) && (int) $expires > now()->timestamp ? $uuid : null;
     }
 
     private function purpose(string $reportType): string

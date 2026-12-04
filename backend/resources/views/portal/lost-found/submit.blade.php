@@ -25,11 +25,11 @@
             <p class="intro">{{ $isFound ? 'Nama barang, deskripsi, dan perkiraan lokasi dapat tampil di daftar publik setelah Admin meninjau dan memublikasikan laporan.' : 'Admin akan meninjau laporan sebelum isinya dapat tampil di daftar publik.' }}</p>
         </header>
 
-        <form class="portal-auth-form lost-item-form" method="post" action="{{ route('portal.lost-found.'.$reportType.'.store') }}" data-lost-item-form>
+        <form class="portal-auth-form portal-report-form" method="post" action="{{ route('portal.lost-found.'.$reportType.'.store') }}" data-portal-report-form>
             @csrf
             <input type="hidden" name="_submission" value="{{ $token }}">
             @if ($issues->any() || $error)
-                <div class="lost-item-error" role="alert" tabindex="-1" aria-labelledby="laporan-kendala" data-lost-item-error>
+                <div class="portal-report-error" role="alert" tabindex="-1" aria-labelledby="laporan-kendala" data-portal-report-error>
                     <h2 id="laporan-kendala">{{ $error ? 'Laporan belum dapat dikonfirmasi' : 'Periksa isian laporan' }}</h2>
                     @if ($error)
                         <p>{{ $error }}</p>
@@ -45,7 +45,7 @@
                 </div>
             @endif
 
-            <div class="lost-item-guidance">
+            <div class="portal-report-guidance">
                 <p>Semua kolom wajib diisi.</p>
                 @if ($isFound)
                     <p id="laporan-privasi">Jangan cantumkan nomor telepon, kontak pribadi, nomor seri, kata sandi, PIN, nomor identitas, atau pengenal sensitif lainnya. Simpan ciri yang hanya diketahui pemilik untuk verifikasi secara privat.</p>
@@ -65,7 +65,7 @@
                 <div>
                     <label for="{{ $id }}">{{ $field['label'] }} <span aria-hidden="true">*</span></label>
                     @if (isset($field['help']))
-                        <p class="lost-item-help" id="{{ $id }}-bantuan">{{ $field['help'] }}</p>
+                        <p class="portal-report-help" id="{{ $id }}-bantuan">{{ $field['help'] }}</p>
                     @endif
                     @if ($field['type'] === 'select')
                         <select id="{{ $id }}" name="{{ $name }}" required @if ($invalid) aria-invalid="true" @endif
@@ -89,9 +89,9 @@
                 </div>
             @endforeach
 
-            <div class="lost-item-actions">
+            <div class="portal-report-actions">
                 <button class="button" type="submit">Kirim laporan</button>
-                <p role="status" data-lost-item-loading></p>
+                <p role="status" data-portal-report-loading></p>
             </div>
         </form>
     </section>

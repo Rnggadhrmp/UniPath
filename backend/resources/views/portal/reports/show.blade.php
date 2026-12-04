@@ -12,6 +12,9 @@
             <h1>{{ $report->title }}</h1>
             @include('portal.reports.status')
         </header>
+        @if (session('submittedFacilityReport') === $report->public_id)
+            <p class="agenda-message" role="status">Laporan fasilitas diterima dan menunggu verifikasi.</p>
+        @endif
         <div class="event-detail-grid">
             <dl class="event-facts">
                 <dt>Referensi laporan</dt>

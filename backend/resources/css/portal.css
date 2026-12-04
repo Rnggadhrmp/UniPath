@@ -272,7 +272,7 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 }
 .portal-auth-form label { display: block; margin-bottom: .375rem; font-weight: 750; }
 .portal-auth-form input,
-.lost-item-form :is(select, textarea) {
+.portal-report-form :is(select, textarea) {
     width: 100%;
     min-width: 0;
     min-height: 2.75rem;
@@ -283,19 +283,19 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
     color: var(--ink);
     font: inherit;
 }
-.portal-auth-form input[aria-invalid], .lost-item-form [aria-invalid] { border-color: #9c2230; }
+.portal-auth-form input[aria-invalid], .portal-report-form [aria-invalid] { border-color: #9c2230; }
 .portal-auth-form .button { justify-self: start; margin-top: 0; border: 0; cursor: pointer; font: inherit; font-weight: 800; }
 .portal-auth-error { margin-top: .375rem; color: #9c2230; }
 .report-submission-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
 .report-submission-links .button { margin-top: 0; }
-.lost-item-form { grid-template-columns: minmax(0, 1fr); }
-.lost-item-form textarea { display: block; resize: vertical; }
-.lost-item-guidance, .lost-item-help { color: var(--muted); }
-.lost-item-help { margin-bottom: .375rem; }
-.lost-item-error { border-inline-start: .2rem solid currentColor; padding-inline-start: .75rem; color: #9c2230; }
-.lost-item-error h2 { font-size: 1.125rem; }
-.lost-item-actions .button { min-height: 2.75rem; }
-.lost-item-actions .button:disabled { opacity: .65; cursor: wait; }
+.portal-report-form { grid-template-columns: minmax(0, 1fr); }
+.portal-report-form textarea { display: block; resize: vertical; }
+.portal-report-guidance, .portal-report-help { color: var(--muted); }
+.portal-report-help { margin-bottom: .375rem; }
+.portal-report-error { border-inline-start: .2rem solid currentColor; padding-inline-start: .75rem; color: #9c2230; }
+.portal-report-error h2 { font-size: 1.125rem; }
+.portal-report-actions .button { min-height: 2.75rem; }
+.portal-report-actions .button:disabled { opacity: .65; cursor: wait; }
 
 .classroom-finder { grid-template-areas: "filters" "results"; }
 .classroom-finder > section { grid-area: results; min-width: 0; }

@@ -19,6 +19,7 @@ use App\Http\Controllers\ClassroomAvailabilityController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\StudentClassroomController;
 use App\Http\Controllers\StudentFacilityReportController;
+use App\Http\Controllers\StudentFacilityReportSubmissionController;
 use App\Http\Controllers\StudentLostFoundClaimController;
 use App\Http\Controllers\StudentLostFoundReportController;
 use App\Http\Controllers\StudentLostFoundSubmissionController;
@@ -44,6 +45,8 @@ Route::middleware(EnsureStudentPortalSession::class)->group(function (): void {
     Route::post('/akun/notifikasi/{id}/baca', [StudentNotificationController::class, 'read'])->name('portal.notifications.read');
     Route::get('/cari-ruang', StudentClassroomController::class)->name('portal.classrooms.index');
     Route::get('/riwayat-laporan', [StudentFacilityReportController::class, 'index'])->name('portal.reports.index');
+    Route::get('/akun/laporan-fasilitas/baru', [StudentFacilityReportSubmissionController::class, 'create'])->name('portal.reports.create');
+    Route::post('/akun/laporan-fasilitas', [StudentFacilityReportSubmissionController::class, 'store'])->name('portal.reports.store');
     Route::get('/riwayat-laporan/{publicId}', [StudentFacilityReportController::class, 'show'])->name('portal.reports.show');
     Route::get('/riwayat-reservasi', [StudentReservationController::class, 'index'])->name('portal.reservations.index');
     Route::get('/riwayat-reservasi/{reference}', [StudentReservationController::class, 'show'])->name('portal.reservations.show');

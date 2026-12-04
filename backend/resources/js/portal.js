@@ -18,14 +18,14 @@ menu?.querySelectorAll('a[href*="#"]').forEach((link) => {
     });
 });
 
-const lostItemForm = document.querySelector('[data-lost-item-form]');
+const reportForm = document.querySelector('[data-portal-report-form]');
 
-if (lostItemForm) {
-    const submit = lostItemForm.querySelector('button[type="submit"]');
-    const loading = lostItemForm.querySelector('[data-lost-item-loading]');
+if (reportForm) {
+    const submit = reportForm.querySelector('button[type="submit"]');
+    const loading = reportForm.querySelector('[data-portal-report-loading]');
 
-    lostItemForm.querySelector('[data-lost-item-error]')?.focus();
-    lostItemForm.addEventListener('submit', (event) => {
+    reportForm.querySelector('[data-portal-report-error]')?.focus();
+    reportForm.addEventListener('submit', (event) => {
         if (submit.disabled) {
             event.preventDefault();
             return;

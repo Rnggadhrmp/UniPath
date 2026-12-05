@@ -257,18 +257,6 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 .portal-service-links p, .event-list p { color: var(--muted); }
 .portal-service-links p { margin-top: .125rem; font-size: .9375rem; }
 .portal-service-arrow { flex: none; }
-.home-android {
-    display: grid;
-    align-items: center;
-    gap: .75rem 2rem;
-    margin-block-start: var(--section-space);
-    padding: clamp(1rem, 2.8vw, 2rem);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--accent-soft);
-}
-.home-android h2 { margin-block: .35rem 0; }
-.home-android p:last-child { max-width: 52ch; }
 .student-dashboard { max-width: 76rem; }
 .student-welcome { display: grid; align-items: start; gap: 1.25rem 3rem; margin-block-end: clamp(1.75rem, 3.5vw, 3rem); }
 .student-welcome h1 { max-width: 24ch; margin-block-end: 0; font-size: clamp(2rem, 4.6vw, 3.75rem); }
@@ -294,9 +282,90 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 .event-list li { border-top: 1px solid var(--line); padding-block: .875rem; }
 .event-list h3 { font-size: 1.075rem; }
 .event-list .event-category { color: var(--accent); font-size: .875rem; font-weight: 700; }
-.site-footer { border-top: 1px solid var(--line); }
-.footer-inner { display: flex; flex-wrap: wrap; gap: .5rem 2rem; justify-content: space-between; align-items: center; padding-block: 1.25rem; }
-.footer-inner p { color: var(--muted); }
+/* Footer portal · Figma 5:6348 (terang), 5:8645 (gelap). */
+.site-footer {
+    --footer-ink: light-dark(#282044, #edebf5);
+    --footer-copy: light-dark(#6b6880, #a29dbd);
+    --footer-line: light-dark(#e2dfea, #2c2748);
+    border-block-start: 1px solid var(--footer-line);
+    background: light-dark(#fff, #1d1930);
+    color: var(--footer-ink);
+}
+.site-footer .footer-inner {
+    display: grid;
+    width: min(100% - 2rem, 70rem);
+    padding-block: clamp(2rem, 5vw, 3.875rem) 1.75rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 1rem;
+    font-size: .8125rem;
+}
+.site-footer .footer-grid {
+    display: grid;
+    grid-column: 1 / -1;
+    align-items: start;
+    gap: 1.25rem;
+}
+.site-footer .footer-column h2 {
+    margin-block: 0 .45rem;
+    font-size: .6875rem;
+    font-weight: 750;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+}
+.site-footer .footer-brand { display: flex; align-items: center; gap: .75rem; }
+.site-footer .footer-brand strong { display: block; font-size: .9375rem; line-height: 1.25; }
+.site-footer .footer-brand p { font-size: .75rem; }
+.site-footer .footer-brand-mark {
+    flex: 0 0 2rem;
+    block-size: 2rem;
+    border-radius: .5rem;
+    background: light-dark(#282044, #6f68e6) url('../images/portal-promotion/tanda-unipath.svg') center / .9375rem auto no-repeat;
+}
+.site-footer .footer-description { max-width: 34ch; margin-block-start: 1rem; }
+.site-footer p, .site-footer a { color: var(--footer-copy); }
+.site-footer a {
+    width: fit-content;
+    max-width: 100%;
+    padding-inline: 0;
+    font-weight: 550;
+    text-decoration: none;
+}
+.site-footer a:hover { background: none; color: var(--footer-ink); text-decoration: underline; }
+.site-footer .footer-divider {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: clamp(1rem, 3vw, 2.5rem) 0 .5rem;
+    border: 0;
+    border-block-start: 1px solid var(--footer-line);
+}
+.site-footer .footer-copyright, .site-footer .footer-inner > a { font-size: .75rem; }
+.site-footer .footer-inner > a span { display: none; }
+@media (max-width: 35.99rem) {
+    .site-footer .footer-inner { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 42rem) and (max-width: 69.99rem) {
+    .site-footer .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .site-footer .footer-column:first-child { grid-column: 1 / -1; }
+}
+@media (min-width: 70rem) {
+    .site-footer .footer-grid {
+        grid-template-columns: minmax(0, 398fr) repeat(2, minmax(0, 181fr)) minmax(0, 217fr);
+        gap: 3rem;
+        min-block-size: 9.75rem;
+    }
+    .site-footer a { min-block-size: 2rem; }
+    :root[data-theme="dark"] .site-footer .footer-grid {
+        grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+        gap: 2.5rem;
+    }
+}
+@media (min-width: 70rem) and (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .site-footer .footer-grid {
+        grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+        gap: 2.5rem;
+    }
+}
 
 .events-page { max-width: 76rem; padding-block: var(--section-space); }
 .events-heading { margin-block: .75rem 1.75rem; }
@@ -478,7 +547,6 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 .classroom-results p { color: var(--muted); }
 
 @media (min-width: 45rem) {
-    .home-android { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .student-welcome, .student-dashboard-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
     .event-list .event-row, .event-detail-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
     :is(.report-list, .reservation-list) .event-row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -937,12 +1005,167 @@ main:has(> .location-edition) {
 .home-edition .shell { max-width: 76rem; }
 .home-edition :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .home-edition .home-content { display: grid; gap: clamp(2rem, 5vw, 4.5rem); }
+
+/* Promosi Android Beranda · Figma 5:6305 (terang), 5:8602 (gelap). */
 .home-edition .home-android {
-    margin: 0;
-    background: #2c2148;
-    color: #faf7ff;
+    --android-orbit: url('../images/portal-promotion/orbit-light.svg');
+    --android-route: url('../images/portal-promotion/rute-light.svg');
+    --android-ink: #faf7ff;
+    --android-copy: light-dark(#ddd4ed, #c6bddc);
+    --android-key: light-dark(#ddd1ff, #b3aaff);
+    display: grid;
+    gap: 1rem;
+    align-items: center;
+    min-width: 0;
+    margin-inline: calc((100% - min(100vw - 2rem, 70rem)) / 2);
+    margin-block-start: calc(1rem - clamp(2rem, 5vw, 4.5rem));
+    padding: 1.25rem;
+    border: 1px solid light-dark(transparent, #2c2748);
+    border-radius: 1rem;
+    background: var(--android-orbit) right .75rem bottom .3rem / min(40%, 9.875rem) auto no-repeat,
+        light-dark(#282044, #1b172d);
+    color: var(--android-ink);
 }
-.home-edition .home-android .eyebrow { color: #d4c6ff; }
+:root[data-theme="dark"] .home-edition .home-android {
+    --android-orbit: url('../images/portal-promotion/orbit-dark.svg');
+    --android-route: url('../images/portal-promotion/rute-dark.svg');
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .home-edition .home-android {
+        --android-orbit: url('../images/portal-promotion/orbit-dark.svg');
+        --android-route: url('../images/portal-promotion/rute-dark.svg');
+    }
+}
+.home-edition .home-android-copy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 32.1875rem;
+    align-items: flex-start;
+}
+.home-edition .home-android .eyebrow {
+    color: var(--android-key);
+    font-size: .6875rem;
+    letter-spacing: .11em;
+}
+.home-edition .home-android h2 {
+    margin-block: .85rem .75rem;
+    color: var(--android-ink);
+    font-size: clamp(1.5rem, 4vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -.025em;
+    line-height: 1.19;
+}
+.home-edition .home-android-description { max-width: 60ch; color: var(--android-copy); font-size: .875rem; line-height: 1.7; }
+.home-edition .home-android-features {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem clamp(.75rem, 3vw, 2rem);
+    margin: 1.75rem 0;
+    padding-block-start: 1.75rem;
+    border-block-start: 1px solid #ffffff26;
+}
+.home-edition .home-android-features dt { font-size: .875rem; font-weight: 700; }
+.home-edition .home-android-features dd { margin: .15rem 0 0; color: var(--android-copy); font-size: .75rem; }
+.home-edition .home-android-availability { max-width: 100%; margin-block-start: auto; }
+.home-edition .home-android-availability summary {
+    width: fit-content;
+    max-width: 100%;
+    gap: .75rem;
+    padding: .5rem .9rem;
+    border-color: transparent;
+    border-radius: .4375rem;
+    list-style: none;
+    color: light-dark(#282044, #1b172d);
+    background: light-dark(#fff, #a39aff);
+    font-size: .8125rem;
+}
+.home-edition .home-android-availability summary::-webkit-details-marker { display: none; }
+.home-edition .home-android-availability summary::after { flex: none; }
+.home-edition .home-android-availability[open] summary::after { rotate: 225deg; }
+.home-edition .home-android-availability summary:hover { background: light-dark(#ede7ff, #b9b1ff); }
+.home-edition .home-android-availability summary:focus-visible { outline-color: #ddd1ff; }
+.home-edition .home-android-availability p { margin-block-start: .6rem; color: var(--android-copy); font-size: .8125rem; }
+.home-edition .home-android-phones {
+    display: grid;
+    width: min(100%, 26.8125rem);
+    grid-template-columns: minmax(0, 188fr) minmax(0, 225fr);
+    align-items: center;
+    gap: 1rem;
+}
+.home-edition .home-android-phone {
+    display: grid;
+    min-width: 0;
+    padding: .75rem;
+    border: 1px solid light-dark(#f4edff30, #48405b);
+    border-radius: 1.75rem;
+    background: light-dark(#120e22, #100d1a);
+    box-shadow: 0 .625rem 1.625rem #100d1a2e;
+}
+.home-edition .home-android-phone-floor {
+    grid-template-rows: 1fr;
+    min-block-size: 21.25rem;
+    translate: 0 .375rem;
+    opacity: .7;
+}
+.home-edition .home-android-phone-route { min-block-size: 25rem; }
+.home-edition .home-android-screen {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: .75rem;
+    min-width: 0;
+    padding: 0 .625rem .75rem;
+    border-radius: 1.25rem;
+    background: light-dark(#f7f6fa, #1b172d);
+    color: light-dark(#282044, #edebf5);
+}
+.home-edition .home-android-screen-heading {
+    display: grid;
+    align-content: center;
+    min-block-size: 3.4375rem;
+    margin-inline: -.625rem;
+    padding-inline: .75rem;
+    border-block-end: 1px solid light-dark(#e8e5f0, #302942);
+    font-size: .75rem;
+    line-height: 1.35;
+}
+.home-edition .home-android-phone-route .home-android-screen-heading { min-block-size: 4.125rem; }
+.home-edition .home-android-phone-floor .home-android-screen { grid-template-rows: auto 1fr; }
+.home-edition .home-android-screen-heading span { color: light-dark(#625b74, #b2aaca); font-size: .625rem; }
+.home-edition .home-android-map { border-radius: .625rem; background-color: light-dark(#eeecf4, #282141); }
+.home-edition .home-android-phone-route .home-android-map {
+    background-image: var(--android-route);
+    background-position: center;
+    background-size: 84% auto;
+    background-repeat: no-repeat;
+}
+.home-edition .home-android-screen-note {
+    display: flex;
+    align-items: center;
+    min-block-size: 3.5rem;
+    padding: .5rem .625rem;
+    border: 1px solid light-dark(#e2dfea, #3c3350);
+    border-radius: .625rem;
+    background: light-dark(#fff, #201a33);
+    font-size: .6875rem;
+}
+@media (max-width: 31.99rem) {
+    .home-edition .home-android h2 { font-size: clamp(1.5rem, 7vw, 2rem); }
+    .home-edition .home-android-features { grid-template-columns: minmax(0, 1fr); }
+    .home-edition .home-android-phones { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+    .home-edition .home-android-phone-route { grid-row: 1; width: min(100%, 14.0625rem); }
+    .home-edition .home-android-phone-floor { width: min(100%, 11.75rem); translate: none; }
+}
+@media (min-width: 62rem) {
+    .home-edition .home-android {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 42.91%);
+        gap: 3.5rem;
+        margin-block-start: calc(5.5rem - clamp(2rem, 5vw, 4.5rem));
+        padding: 3.75rem;
+    }
+    .home-edition .home-android-copy { min-block-size: 26.546875rem; }
+}
 
 /* Layanan Beranda · Figma 5:6133 (terang), 5:8430 (gelap). */
 .home-edition .home-services {

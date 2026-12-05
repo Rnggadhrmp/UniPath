@@ -1,0 +1,15 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="158" height="98.75" viewBox="0 0 158 98.75" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Latar UniPath / orbit" opacity="0.48">
+<path id="Vector" d="M112.328 55.5469C124.599 55.5469 134.547 45.5992 134.547 33.3281C134.547 21.057 124.599 11.1094 112.328 11.1094C100.057 11.1094 90.1094 21.057 90.1094 33.3281C90.1094 45.5992 100.057 55.5469 112.328 55.5469Z" fill="url(#paint0_radial_0_11)"/>
+<path id="Vector_2" d="M9.875 75.2969H41.9688L61.7188 65.4219H90.1094L122.203 49.375H145.656" stroke-width="1.72812" stroke="#6352A0"/>
+<path id="Vector_3" d="M9.875 78.3828C11.5793 78.3828 12.9609 77.0012 12.9609 75.2969C12.9609 73.5926 11.5793 72.2109 9.875 72.2109C8.17068 72.2109 6.78906 73.5926 6.78906 75.2969C6.78906 77.0012 8.17068 78.3828 9.875 78.3828Z" fill="#6352A0"/>
+<path id="Vector_4" d="M144.422 53.0781C146.467 53.0781 148.125 51.4202 148.125 49.375C148.125 47.3298 146.467 45.6719 144.422 45.6719C142.377 45.6719 140.719 47.3298 140.719 49.375C140.719 51.4202 142.377 53.0781 144.422 53.0781Z" fill="#A88775"/>
+</g>
+<defs>
+<radialGradient id="paint0_radial_0_11" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(102.552 22.2188) scale(35.55)">
+<stop stop-color="#AA9DCE" stop-opacity="0.15"/>
+<stop offset="0.72" stop-color="#AA9DCE" stop-opacity="0.55"/>
+<stop offset="1" stop-color="#6352A0" stop-opacity="0.7"/>
+</radialGradient>
+</defs>
+</svg>

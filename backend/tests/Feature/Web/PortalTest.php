@@ -66,6 +66,24 @@ class PortalTest extends TestCase
         }
     }
 
+    public function test_android_promotion_and_shared_footer_use_verified_destinations(): void
+    {
+        $response = $this->get(route('portal.home'))->assertOk()
+            ->assertSeeText('Informasi ketersediaan')
+            ->assertSeeText('Belum tersedia tautan unduh resmi di portal ini.');
+
+        $footer = Str::between($response->getContent(), '<footer class="site-footer">', '</footer>');
+
+        foreach (['portal.locations.index', 'portal.events.index', 'portal.classrooms.index', 'portal.lost-found.index'] as $route) {
+            $this->assertStringContainsString('href="'.route($route).'"', $footer);
+        }
+
+        foreach (['android', 'layanan'] as $section) {
+            $this->assertStringContainsString('href="'.route('portal.home').'#'.$section.'"', $footer);
+            $response->assertSee('id="'.$section.'"', false);
+        }
+    }
+
     public function test_portal_lists_only_current_published_events_and_escapes_text(): void
     {
         $this->travelTo(now('UTC')->setDate(2026, 12, 3)->setTime(0, 0));

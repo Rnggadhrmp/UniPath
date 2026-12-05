@@ -150,11 +150,53 @@
             </section>
 
             <section class="home-android" id="android" tabindex="-1" aria-labelledby="judul-android">
-                <div>
+                <div class="home-android-copy">
                     <p class="eyebrow">Khusus aplikasi Android</p>
-                    <h2 id="judul-android">Navigasi di dalam gedung</h2>
+                    <h2 id="judul-android">Navigasi dalam gedung, langsung di ponsel Anda.</h2>
+                    <p class="home-android-description">Gunakan UniPath Android untuk melihat denah lantai, mengikuti petunjuk rute, dan memindai QR lokasi di titik kontrol.</p>
+                    <dl class="home-android-features">
+                        <div>
+                            <dt>Denah 2D per lantai</dt>
+                            <dd>Lihat tata letak ruang.</dd>
+                        </div>
+                        <div>
+                            <dt>Panduan rute</dt>
+                            <dd>Ikuti petunjuk ke ruang tujuan.</dd>
+                        </div>
+                        <div>
+                            <dt>Titik kontrol QR</dt>
+                            <dd>Pindai kode untuk menyesuaikan posisi.</dd>
+                        </div>
+                        <div>
+                            <dt>Klaim barang hilang</dt>
+                            <dd>Ajukan klaim kepemilikan melalui aplikasi.</dd>
+                        </div>
+                    </dl>
+                    <details class="home-android-availability">
+                        <summary>Informasi ketersediaan</summary>
+                        <p>Belum tersedia tautan unduh resmi di portal ini.</p>
+                    </details>
                 </div>
-                <p>Gunakan UniPath Android untuk mencari rute antarruang, membuka denah 2D interaktif, dan memindai QR lokasi.</p>
+                <div class="home-android-phones" aria-hidden="true">
+                    <div class="home-android-phone home-android-phone-floor">
+                        <div class="home-android-screen">
+                            <div class="home-android-screen-heading">
+                                <strong>Pratinjau lantai</strong>
+                            </div>
+                            <div class="home-android-map"></div>
+                        </div>
+                    </div>
+                    <div class="home-android-phone home-android-phone-route">
+                        <div class="home-android-screen">
+                            <div class="home-android-screen-heading">
+                                <strong>Ilustrasi navigasi</strong>
+                                <span>Contoh tampilan rute</span>
+                            </div>
+                            <div class="home-android-map"></div>
+                            <p class="home-android-screen-note">Ilustrasi rute dalam gedung</p>
+                        </div>
+                    </div>
+                </div>
             </section>
         </div>
     </div>

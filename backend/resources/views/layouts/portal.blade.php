@@ -51,10 +51,40 @@
     </main>
     <footer class="site-footer">
         <div class="shell footer-inner">
-            <div>
-                <strong>UniPath</strong>
-                <p>Fakultas Teknik Universitas Negeri Padang</p>
+            <div class="footer-grid">
+                <div class="footer-column">
+                    <div class="footer-brand">
+                        <span class="footer-brand-mark" aria-hidden="true"></span>
+                        <div>
+                            <strong>UniPath</strong>
+                            <p>Fakultas Teknik Universitas Negeri Padang</p>
+                        </div>
+                    </div>
+                    <p class="footer-description">Portal layanan kampus untuk pengunjung dan mahasiswa FT UNP.</p>
+                </div>
+                <nav class="footer-column" aria-label="Layanan di footer">
+                    <h2>Layanan</h2>
+                    <ul>
+                        <li><a href="{{ route('portal.locations.index') }}">Lokasi Kampus</a></li>
+                        <li><a href="{{ route('portal.events.index') }}">Agenda</a></li>
+                        <li><a href="{{ route('portal.classrooms.index') }}">Cari Ruang</a></li>
+                        <li><a href="{{ route('portal.lost-found.index') }}">Barang Hilang</a></li>
+                    </ul>
+                </nav>
+                <nav class="footer-column" aria-label="Informasi di footer">
+                    <h2>Informasi</h2>
+                    <ul>
+                        <li><a href="{{ route('portal.home') }}">Beranda UniPath</a></li>
+                        <li><a href="{{ route('portal.home') }}#android">Aplikasi Android</a></li>
+                    </ul>
+                </nav>
+                <div class="footer-column">
+                    <h2>Kampus</h2>
+                    <p>Fakultas Teknik<br>Universitas Negeri Padang</p>
+                </div>
             </div>
+            <hr class="footer-divider" aria-hidden="true">
+            <p class="footer-copyright">© {{ now()->year }} Fakultas Teknik Universitas Negeri Padang</p>
             <a href="{{ route('portal.home') }}#layanan">Jelajahi layanan <span aria-hidden="true">↗</span></a>
         </div>
     </footer>

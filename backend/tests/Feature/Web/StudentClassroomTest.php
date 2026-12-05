@@ -8,6 +8,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -88,7 +89,9 @@ class StudentClassroomTest extends TestCase
     public function test_guest_admin_and_student_without_portal_origin_are_denied(): void
     {
         $this->get('/cari-ruang')->assertRedirect(route('portal.login'))->assertHeaderContains('Cache-Control', 'no-store');
-        $this->get('/masuk')->assertOk()->assertDontSee(route('portal.classrooms.index'));
+        $loginPage = $this->get('/masuk')->assertOk()->getContent();
+        $this->assertStringNotContainsString(route('portal.classrooms.index'), Str::before($loginPage, '<footer'));
+        $this->assertStringContainsString(route('portal.classrooms.index'), Str::after($loginPage, '<footer'));
         $admin = $this->user('admin');
         $this->actingAs($admin, 'web')->get('/cari-ruang')
             ->assertForbidden()->assertHeaderContains('Cache-Control', 'no-store')->assertSee('Panel Admin');

@@ -40,7 +40,7 @@ body {
 }
 #konten { flex: 1; }
 /* Pertahankan permukaan terang untuk konten yang belum memiliki tema gelap. */
-#konten:not(:has(> :is(.home-edition, .agenda-edition, .location-edition, .login-page, .student-dashboard))) {
+#konten:not(:has(> :is(.home-edition, .agenda-edition, .location-edition, .login-page, .student-dashboard, .classroom-edition))) {
     color-scheme: light;
     background: var(--paper);
     color: var(--ink);
@@ -691,35 +691,12 @@ main:has(> .student-dashboard) {
 .portal-report-actions .button { min-height: 2.75rem; }
 .portal-report-actions .button:disabled { opacity: .65; cursor: wait; }
 
-.classroom-finder { display: grid; align-items: start; gap: clamp(1.25rem, 4vw, 3rem); }
-.classroom-finder > section, .classroom-filters { min-width: 0; }
-.classroom-filters h2 { font-size: 1.25rem; margin: 0; }
-.classroom-filters select {
-    width: 100%;
-    min-height: 2.75rem;
-    padding: .5rem .75rem;
-    border: 1px solid var(--muted);
-    border-radius: .375rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-}
-.classroom-filters select[aria-invalid] { border-color: var(--error); }
-.classroom-coverage, .classroom-caveat { color: var(--muted); }
-.classroom-coverage { margin-bottom: .75rem; }
-.classroom-caveat { margin-top: 1rem; }
-.classroom-results li { border-block-start: 1px solid var(--line); padding-block: .875rem; }
-.classroom-results { border-block-end: 1px solid var(--line); }
-.classroom-results h3 { font-size: 1.125rem; }
-.classroom-results p { color: var(--muted); }
-
 @media (min-width: 45rem) {
     .event-list .event-row, .event-detail-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
     :is(.report-list, .reservation-list) .event-row { grid-template-columns: minmax(0, 1fr) auto; }
 }
 @media (min-width: 60rem) {
     .location-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-    .classroom-finder { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
 }
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -904,19 +881,139 @@ main:has(> .student-dashboard) {
 }
 .student-service .portal-report-actions .button:disabled { opacity: 1; background: var(--muted); }
 
-.student-classroom fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.student-classroom legend { margin-bottom: .375rem; padding: 0; font-weight: 800; }
-.student-classroom .classroom-filters > fieldset + fieldset { padding-top: .375rem; }
-.student-classroom .classroom-coverage {
-    margin-block: .75rem;
-    padding: .875rem 1rem;
-    background: var(--accent-soft);
-    border-inline-start: .2rem solid var(--accent);
+/* Cari Ruang · Figma 5:6675 dan 5:8846 beserta varian temanya. */
+main:has(> .classroom-edition) {
+    background: linear-gradient(light-dark(#f3f1f5, #191626), light-dark(#f8f7f4, #0f0d1a) 78%);
 }
-.classroom-coverage h3 { color: var(--ink); font-size: 1rem; }
-.student-classroom .classroom-results li { padding-inline: .75rem; }
-.student-classroom .classroom-results .event-status { margin-top: .375rem; color: var(--accent); }
-
+.classroom-edition {
+    --ink: light-dark(#282044, #f2f0f8);
+    --muted: light-dark(#625d76, #c9c3df);
+    --surface: light-dark(#fff, #17142a);
+    --line: light-dark(#d5d6dc, #393452);
+    --accent: light-dark(#4338ca, #b6aaff);
+    --classroom-input-line: light-dark(#807991, #7e769b);
+    --classroom-terrace: url('../images/student-login/teras-light.svg');
+    --classroom-plan: url('../images/classroom-finder/denah-light.svg');
+    width: min(100% - 2rem, 70rem);
+    padding-block: clamp(1.25rem, 3.75vw, 3rem) clamp(2rem, 5vw, 4rem);
+    color: var(--ink);
+}
+:root[data-theme="dark"] .classroom-edition {
+    --classroom-terrace: url('../images/student-login/teras-dark.svg');
+    --classroom-plan: url('../images/classroom-finder/denah-dark.svg');
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .classroom-edition {
+        --classroom-terrace: url('../images/student-login/teras-dark.svg');
+        --classroom-plan: url('../images/classroom-finder/denah-dark.svg');
+    }
+}
+.classroom-edition .classroom-heading {
+    display: grid;
+    align-items: center;
+    gap: .75rem 2rem;
+    padding-block: .25rem 1rem;
+    margin-block-end: clamp(1rem, 2.5vw, 2rem);
+    border-block-end: 1px solid var(--line);
+    background: var(--classroom-terrace) right top / 72px 45px no-repeat;
+}
+.classroom-edition .classroom-heading h1 {
+    max-width: none;
+    margin: .5rem 0 0;
+    font-size: clamp(1.5rem, 3vw, 1.75rem);
+    letter-spacing: -.022em;
+    line-height: 1.15;
+}
+.classroom-edition .classroom-heading .eyebrow { font-size: .75rem; text-transform: uppercase; }
+.classroom-edition .classroom-intro { max-width: 42ch; color: var(--muted); font-size: .875rem; }
+.classroom-edition .classroom-finder, .classroom-edition .classroom-output { display: grid; gap: clamp(1rem, 2.5vw, 2rem); }
+.classroom-edition .classroom-output { gap: 1rem; }
+.classroom-edition :is(.classroom-filters, .classroom-summary > div, .classroom-results > li, .student-message) {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    padding: clamp(.875rem, 2vw, 1.25rem);
+    background: var(--surface);
+    box-shadow: 0 1px 2px #20183214;
+}
+.classroom-edition .classroom-filters { gap: .5rem; }
+.classroom-edition :is(.classroom-filters h2, .classroom-output h2) { font-size: 1.125rem; }
+.classroom-edition .classroom-filter-grid { display: grid; gap: .75rem; align-items: end; }
+.classroom-edition fieldset { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: .75rem; min-width: 0; border: 0; padding: 0; margin: 0; }
+.classroom-edition fieldset > div { min-width: 0; }
+.classroom-edition .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+}
+.classroom-edition .classroom-filters label { margin-block-end: .5rem; font-size: .875rem; line-height: 1.36; font-weight: 650; }
+.classroom-edition .classroom-filters :is(input, select) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 2.75rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--classroom-input-line);
+    border-radius: .625rem;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 1rem;
+}
+.classroom-edition .classroom-filters :is(input, select)[aria-invalid="true"] { border-color: var(--error); }
+.classroom-edition :is(.classroom-filters button, .classroom-results a) {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 1rem;
+    border-radius: .5rem;
+    background: light-dark(#4338ca, #8b84f5);
+    color: light-dark(#fff, #17132d);
+    text-decoration: none;
+}
+.classroom-edition :is(.classroom-filters button, .classroom-results a):hover { background: light-dark(#3329a2, #a49cff); }
+.classroom-edition :focus-visible { outline-color: var(--accent); }
+.classroom-edition .classroom-summary, .classroom-edition .classroom-results { display: grid; gap: .75rem; }
+.classroom-edition :is(.classroom-summary h3, .classroom-results h3) { font-size: 1rem; line-height: 1.35; }
+.classroom-edition :is(.classroom-summary p, .classroom-room > p, .classroom-caveat, .classroom-approval, .portal-report-help) { color: var(--muted); font-size: .875rem; }
+.classroom-edition .classroom-summary p { margin-block-start: .375rem; }
+.classroom-edition .classroom-summary-count strong { color: var(--ink); font-size: 1.5rem; }
+.classroom-edition .classroom-results > li { display: grid; gap: 1rem; align-items: center; }
+.classroom-edition .classroom-room { min-width: 0; }
+.classroom-edition .classroom-room > p { margin-block-start: .375rem; }
+.classroom-edition .classroom-room .event-status {
+    display: inline-block;
+    max-width: 100%;
+    padding: .25rem .625rem;
+    border-radius: .5rem;
+    background: light-dark(#e5f2ec, #19362f);
+    color: light-dark(#195947, #a6e6cc);
+    font-size: .8125rem;
+    font-weight: 650;
+}
+.classroom-edition .classroom-approval { border-block-start: 1px solid var(--line); padding-block-start: .75rem; }
+@media (min-width: 38rem) {
+    .classroom-edition .classroom-filter-time { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .classroom-edition .classroom-filter-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .classroom-edition .classroom-summary { grid-template-columns: minmax(0, 58fr) minmax(0, 42fr); gap: 1.5rem; }
+    .classroom-edition .classroom-results > li { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (min-width: 65rem) {
+    .classroom-edition .classroom-heading {
+        grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+        min-height: 5.2rem;
+        background-image: var(--classroom-terrace), var(--classroom-plan);
+        background-position: right top, right 28rem center;
+        background-size: 72px 45px, 160px 56px;
+        background-repeat: no-repeat;
+    }
+    .classroom-edition .classroom-intro { text-align: end; }
+    .classroom-edition .classroom-filter-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto; }
+    .classroom-edition .classroom-results > li { min-height: 8rem; }
+}
 .student-reservation-time { font-weight: 800; font-variant-numeric: tabular-nums; }
 .student-reservation-schedule {
     padding: 1rem 1.25rem;

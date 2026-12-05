@@ -50,12 +50,12 @@ class PortalTest extends TestCase
     public function test_homepage_distinguishes_public_services_from_student_services(): void
     {
         $response = $this->get(route('portal.home'))->assertOk()
-            ->assertSeeInOrder(['Jelajahi layanan', 'Temukan yang Anda butuhkan', 'Lokasi Kampus', 'Cari Ruang', 'Lapor Fasilitas', 'Barang Hilang & Ditemukan', 'Riwayat reservasi', 'Agenda terdekat', 'Gedung dan ruang FT UNP', 'Khusus aplikasi Android'])
+            ->assertSeeInOrder(['Jelajahi layanan', 'Temukan yang Anda butuhkan', 'Lokasi Kampus', 'Cari Ruang', 'Lapor Fasilitas', 'Barang Hilang & Ditemukan', 'Riwayat reservasi', 'Agenda kampus terbaru', 'Direktori gedung', 'Khusus aplikasi Android'])
             ->assertSeeText('Perlu akun mahasiswa.')
             ->assertSeeText('dengan akun mahasiswa.')
             ->assertSee('memindai QR lokasi');
 
-        $services = Str::before(Str::after($response->getContent(), 'id="layanan"'), '<section class="home-agenda"');
+        $services = Str::before(Str::after($response->getContent(), 'id="layanan"'), '<section class="home-agenda ');
 
         foreach (['portal.locations.index', 'portal.classrooms.index', 'portal.reports.create', 'portal.lost-found.index', 'portal.reservations.index'] as $route) {
             $this->assertStringContainsString('href="'.route($route).'"', $services);
@@ -90,6 +90,9 @@ class PortalTest extends TestCase
             ->assertDontSee('<script>Penanda publik</script>', false)
             ->assertSee('09.00')
             ->assertSee('WIB')
+            ->assertSeeText('Penanda uji')
+            ->assertSee('href="'.route('portal.events.index').'">Lihat semua agenda', false)
+            ->assertSee('href="'.route('portal.locations.index').'">Buka direktori', false)
             ->assertDontSee('Penanda draf')
             ->assertDontSee('Penanda lampau');
     }

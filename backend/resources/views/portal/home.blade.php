@@ -83,43 +83,70 @@
                 </div>
             </section>
 
-            <section class="home-agenda" id="agenda" aria-labelledby="judul-agenda">
-                <div class="home-agenda-heading">
-                    <h2 id="judul-agenda">Agenda terdekat</h2>
-                    <a class="event-action" href="{{ route('portal.events.index') }}">Semua agenda <span aria-hidden="true">↗</span></a>
-                </div>
+            <section class="home-agenda home-preview-section" id="agenda" aria-labelledby="judul-agenda">
+                <header class="home-preview-heading-row">
+                    <div>
+                        <p class="home-preview-eyebrow">Agenda</p>
+                        <h2 id="judul-agenda">Agenda kampus terbaru</h2>
+                        <p>Kegiatan berlangsung dan mendatang. Waktu ditampilkan dalam WIB.</p>
+                    </div>
+                    <a class="home-preview-link" href="{{ route('portal.events.index') }}">Lihat semua agenda <span aria-hidden="true">→</span></a>
+                </header>
                 @if ($events === null)
-                    <p class="agenda-message">Agenda belum bisa dimuat. Silakan coba lagi nanti.</p>
+                    <p class="home-agenda-message">Agenda belum bisa dimuat. Silakan coba lagi nanti.</p>
                 @elseif ($events->isEmpty())
-                    <p class="agenda-message">Belum ada agenda mendatang yang dipublikasikan.</p>
+                    <p class="home-agenda-message">Belum ada agenda mendatang yang dipublikasikan.</p>
                 @else
-                    <ul class="event-list campus-agenda">
+                    <ul class="home-agenda-list">
                         @foreach ($events as $event)
                             @php($date = $event->starts_at->setTimezone(\App\Models\Event::TIMEZONE)->locale('id'))
-                            <li class="event-row">
-                                <time class="campus-agenda-date" datetime="{{ $date->toDateString() }}">
+                            <li class="home-agenda-entry">
+                                <time class="home-agenda-date" datetime="{{ $date->toDateString() }}">
                                     <strong>{{ $date->day }}</strong>
                                     <span>{{ $date->translatedFormat('M Y') }}</span>
                                 </time>
-                                <div>
-                                    <h3>{{ $event->title }}</h3>
-                                    <p>@include('portal.events.time', ['agendaDateShown' => true])</p>
-                                    @if ($event->location)
+                                <h3>{{ $event->title }}</h3>
+                                <div class="home-agenda-schedule">
+                                    <p class="home-agenda-time">@include('portal.events.time', ['agendaDateShown' => true])</p>
+                                    @if (filled($event->location))
                                         <p>{{ $event->location }}</p>
                                     @endif
                                 </div>
+                                @if (filled($event->category))
+                                    <p class="home-agenda-category">{{ $event->category }}</p>
+                                @endif
                             </li>
                         @endforeach
                     </ul>
                 @endif
             </section>
 
-            <section class="home-directory" aria-labelledby="judul-direktori">
-                <div>
-                    <h2 id="judul-direktori">Gedung dan ruang FT UNP</h2>
-                    <p>Cari gedung berdasarkan nama atau kode, lalu buka informasi lantai dan ruang yang tersedia untuk publik.</p>
-                </div>
-                <a class="event-action" href="{{ route('portal.locations.index') }}">Buka direktori <span aria-hidden="true">↗</span></a>
+            <section class="home-directory home-preview-section" aria-labelledby="judul-direktori">
+                <header class="home-preview-heading-row">
+                    <div>
+                        <p class="home-preview-eyebrow">Lokasi</p>
+                        <h2 id="judul-direktori">Direktori gedung</h2>
+                        <p>Telusuri gedung, lantai, dan ruang yang dipublikasikan. Gambar berikut adalah ilustrasi arsitektur.</p>
+                    </div>
+                    <a class="home-preview-link" href="{{ route('portal.locations.index') }}">Buka direktori <span aria-hidden="true">→</span></a>
+                </header>
+                <ul class="home-directory-list">
+                    <li class="home-directory-feature">
+                        <div class="home-directory-art home-directory-facade" aria-hidden="true"></div>
+                        <h3>Cari gedung</h3>
+                        <p>Gunakan nama atau kode gedung untuk mencari di direktori.</p>
+                    </li>
+                    <li class="home-directory-feature">
+                        <div class="home-directory-art home-directory-roof" aria-hidden="true"></div>
+                        <h3>Lihat informasi lantai</h3>
+                        <p>Buka detail gedung untuk melihat daftar lantai yang ditampilkan.</p>
+                    </li>
+                    <li class="home-directory-feature">
+                        <div class="home-directory-art home-directory-arch" aria-hidden="true"></div>
+                        <h3>Temukan ruang</h3>
+                        <p>Periksa nama dan kode ruang yang tersedia untuk publik.</p>
+                    </li>
+                </ul>
             </section>
 
             <section class="home-android" id="android" tabindex="-1" aria-labelledby="judul-android">

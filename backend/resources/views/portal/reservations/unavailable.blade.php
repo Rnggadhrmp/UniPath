@@ -4,8 +4,8 @@
 @section('title', $heading.' · UniPath')
 
 @section('content')
-    <section class="shell events-page student-service">
-        <header class="events-heading">
+    <section class="shell student-service reservation-edition reservation-narrow">
+        <header class="reservation-heading">
             <h1>{{ $heading }}</h1>
             <p class="intro">{{ ($serviceUnavailable ?? false) ? 'Silakan coba lagi nanti.' : 'Buka riwayat reservasi untuk melihat reservasi yang tersedia di akun Anda.' }}</p>
         </header>

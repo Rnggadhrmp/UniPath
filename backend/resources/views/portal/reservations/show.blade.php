@@ -3,11 +3,12 @@
 @section('title', 'Detail reservasi · UniPath')
 
 @section('content')
-    <article class="shell events-page student-service event-detail reservation-page">
+    <article class="shell student-service reservation-edition">
         <a class="event-action student-back" href="{{ route('portal.reservations.index') }}">
             <span aria-hidden="true">←</span> Kembali ke riwayat reservasi
         </a>
-        <header class="events-heading">
+        <header class="reservation-heading">
+            <p class="eyebrow">Detail pengajuan</p>
             <h1>Reservasi #{{ $reservation->id }}</h1>
             @include('portal.reservations.status')
         </header>
@@ -17,12 +18,12 @@
         @endif
 
         @php($purposes = \App\Services\ReservationWorkflow::PURPOSES + ['replacement_class' => 'Kelas pengganti'])
-        <div class="event-detail-grid">
-            <section class="student-reservation-schedule" aria-labelledby="jadwal-reservasi">
+        <div class="reservation-layout">
+            <section class="reservation-card student-reservation-schedule" aria-labelledby="jadwal-reservasi">
                 <h2 id="jadwal-reservasi">Jadwal reservasi</h2>
                 <p>@include('portal.reservations.interval')</p>
             </section>
-            <dl class="event-facts">
+            <dl class="event-facts reservation-card">
                 <dt>Lokasi</dt>
                 <dd>
                     @if ($reservation->room?->floor?->building)

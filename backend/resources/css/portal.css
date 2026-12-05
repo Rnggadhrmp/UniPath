@@ -40,7 +40,7 @@ body {
 }
 #konten { flex: 1; }
 /* Pertahankan permukaan terang untuk konten yang belum memiliki tema gelap. */
-#konten:not(:has(> :is(.home-edition, .agenda-edition, .location-edition, .login-page, .student-dashboard, .classroom-edition))) {
+#konten:not(:has(> :is(.home-edition, .agenda-edition, .location-edition, .login-page, .student-dashboard, .classroom-edition, .reservation-edition))) {
     color-scheme: light;
     background: var(--paper);
     color: var(--ink);
@@ -1014,14 +1014,137 @@ main:has(> .classroom-edition) {
     .classroom-edition .classroom-filter-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto; }
     .classroom-edition .classroom-results > li { min-height: 8rem; }
 }
-.student-reservation-time { font-weight: 800; font-variant-numeric: tabular-nums; }
-.student-reservation-schedule {
-    padding: 1rem 1.25rem;
-    border-inline-start: .2rem solid var(--accent);
-    background: var(--accent-soft);
+/* Reservasi mahasiswa · Figma 5:9036, 5:7758, dan 5:8151 beserta varian tema. */
+main:has(> .reservation-edition) {
+    background: linear-gradient(light-dark(#f3f1f5, #191626), light-dark(#f8f7f4, #0f0d1a) 78%);
 }
-.student-reservation-schedule h2 { font-size: 1.125rem; }
-.student-reservation-schedule p { margin-block-start: .375rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.reservation-edition {
+    --ink: light-dark(#282044, #f2f0f8);
+    --muted: light-dark(#625d76, #c9c3df);
+    --surface: light-dark(#fff, #17142a);
+    --line: light-dark(#d5d6dc, #393452);
+    --accent: light-dark(#4338ca, #b6aaff);
+    --reservation-input-line: light-dark(#807991, #7e769b);
+    --reservation-terrace: url('../images/student-login/teras-light.svg');
+    --reservation-plan: url('../images/classroom-finder/denah-light.svg');
+    display: grid;
+    gap: clamp(1rem, 2.5vw, 1.5rem);
+    width: min(100% - 2rem, 70rem);
+    padding-block: clamp(1.25rem, 3.75vw, 2.5rem) clamp(2rem, 5vw, 4rem);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+:root[data-theme="dark"] .reservation-edition {
+    --reservation-terrace: url('../images/student-login/teras-dark.svg');
+    --reservation-plan: url('../images/classroom-finder/denah-dark.svg');
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .reservation-edition {
+        --reservation-terrace: url('../images/student-login/teras-dark.svg');
+        --reservation-plan: url('../images/classroom-finder/denah-dark.svg');
+    }
+}
+.reservation-edition.reservation-narrow { max-width: 48rem; }
+.reservation-edition .reservation-heading {
+    min-width: 0;
+    padding-block: .25rem .875rem;
+    border-block-end: 1px solid var(--line);
+    background: var(--reservation-terrace) right top / 72px 45px no-repeat;
+}
+.reservation-edition .reservation-heading-action { display: grid; align-items: center; gap: .75rem 1rem; }
+.reservation-edition h1 {
+    max-width: none;
+    margin: .375rem 0 .5rem;
+    font-size: clamp(1.5rem, 3.5vw, 2rem);
+    line-height: 1.19;
+    letter-spacing: -.01em;
+}
+.reservation-edition .eyebrow { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+.reservation-edition p { font-size: .875rem; }
+.reservation-edition .reservation-heading p:not(.eyebrow), .reservation-edition .reservation-location p { color: var(--muted); }
+.reservation-edition .reservation-layout { display: grid; gap: clamp(1rem, 2.5vw, 1.5rem); align-items: start; }
+.reservation-edition .reservation-card {
+    min-width: 0;
+    padding: clamp(1rem, 2.5vw, 1.5625rem);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--surface);
+    box-shadow: 0 1px 2px #20183214;
+}
+.reservation-edition .reservation-card h2 { margin: 0 0 .5rem; font-size: 1.125rem; line-height: 1.3; }
+.reservation-edition .reservation-room {
+    width: min(100%, 34.25rem);
+    min-height: 10rem;
+    display: grid;
+    align-content: center;
+    color: var(--ink);
+}
+.reservation-edition .reservation-room h2 { margin-block: .375rem; font-size: 1.25rem; }
+.reservation-edition .reservation-notice { background: light-dark(#e6f2f9, #202138); }
+.reservation-edition .reservation-notice p { color: var(--muted); }
+.reservation-edition .portal-auth-form { gap: 1rem; }
+.reservation-edition .portal-auth-form input:not([type="checkbox"]),
+.reservation-edition .portal-auth-form select {
+    min-height: 2.75rem;
+    border-color: var(--reservation-input-line);
+    border-radius: .625rem;
+    font-size: 1rem;
+}
+.reservation-edition .portal-auth-form [aria-invalid="true"] { border-color: var(--error); }
+.reservation-edition .event-action {
+    display: inline-flex;
+    min-height: 2.75rem;
+    width: fit-content;
+    max-width: 100%;
+    align-items: center;
+    gap: .375rem;
+}
+.reservation-edition .student-back { margin: 0; }
+.reservation-edition :is(.portal-report-actions .button, .reservation-primary) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: .5rem;
+    background: light-dark(#4338ca, #8b84f5);
+    color: light-dark(#fff, #17132d);
+    text-decoration: none;
+}
+.reservation-edition :is(.portal-report-actions .button, .reservation-primary):hover { background: light-dark(#3329a2, #a49cff); }
+.reservation-edition :focus-visible { outline-color: var(--accent); }
+.reservation-edition .reservation-history > li {
+    display: grid;
+    gap: .625rem;
+    align-items: center;
+    padding-block: .75rem;
+    border-block-start: 1px solid var(--line);
+}
+.reservation-edition .reservation-history h3 { font-size: 1rem; line-height: 1.3; }
+.reservation-edition .student-reservation-time,
+.reservation-edition .student-reservation-schedule p { font-weight: 700; font-variant-numeric: tabular-nums; }
+.reservation-edition [data-reservation-status] { width: fit-content; }
+.reservation-edition [data-reservation-status="confirmed"] { background: light-dark(#e5f2ec, #19362f); color: light-dark(#195947, #a6e6cc); }
+.reservation-edition [data-reservation-status="reviewing"] { background: light-dark(#faecd7, #412b19); color: light-dark(#7b460e, #f9cc94); }
+.reservation-edition [data-reservation-status="rejected"] { background: var(--error-soft); color: var(--error); }
+.reservation-edition [data-reservation-status="cancelled"] { background: light-dark(#ebe8f0, #302a43); color: var(--muted); }
+@media (min-width: 48rem) {
+    .reservation-edition .reservation-history > li {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.3fr) minmax(0, .75fr) auto;
+        gap: 1rem;
+    }
+}
+@media (min-width: 65rem) {
+    .reservation-edition .reservation-heading {
+        background-image: var(--reservation-terrace), var(--reservation-plan);
+        background-position: right top, 62% center;
+        background-size: 72px 45px, 160px 56px;
+        background-repeat: no-repeat;
+    }
+    .reservation-edition .reservation-heading-action { grid-template-columns: minmax(0, 1fr) auto; }
+    .reservation-edition .reservation-layout { grid-template-columns: minmax(0, 639.33fr) minmax(0, 456.67fr); }
+    .reservation-edition .reservation-room { min-height: 13.75rem; }
+}
 .portal-auth-form .reservation-confirmation {
     display: flex;
     align-items: center;

@@ -6,6 +6,14 @@
     <meta name="description" content="Portal layanan kampus Fakultas Teknik Universitas Negeri Padang.">
     <title>@yield('title', 'UniPath · Portal FT UNP')</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <script>
+        try {
+            const theme = localStorage.getItem('unipath.portal.theme');
+            if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+        } catch {
+            // CSS mengikuti preferensi sistem jika penyimpanan tidak tersedia.
+        }
+    </script>
     @vite(['resources/css/portal.css', 'resources/js/portal.js'])
 </head>
 <body>
@@ -31,6 +39,10 @@
                     @endisset
                 </a>
             @endif
+            <button class="portal-theme-toggle" type="button" aria-label="Mode gelap" aria-pressed="false" title="Mode gelap" hidden>
+                <span class="theme-sun" aria-hidden="true"></span>
+                <span class="theme-moon" aria-hidden="true"></span>
+            </button>
             <button class="portal-menu-toggle" type="button" aria-controls="portal-navigation" aria-expanded="false" data-portal-menu-toggle hidden>Menu</button>
         </div>
     </header>

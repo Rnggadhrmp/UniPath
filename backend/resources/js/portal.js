@@ -1,10 +1,42 @@
+const themeToggle = document.querySelector('.portal-theme-toggle');
+
+if (themeToggle) {
+    const root = document.documentElement;
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const preferenceKey = 'unipath.portal.theme';
+
+    function updateThemeState() {
+        const dark = root.dataset.theme ? root.dataset.theme === 'dark' : systemDark.matches;
+        themeToggle.setAttribute('aria-pressed', String(dark));
+    }
+
+    updateThemeState();
+    themeToggle.hidden = false;
+    systemDark.addEventListener('change', updateThemeState);
+    window.addEventListener('storage', (event) => {
+        if (event.key !== preferenceKey && event.key !== null) return;
+        if (event.newValue === 'light' || event.newValue === 'dark') root.dataset.theme = event.newValue;
+        else delete root.dataset.theme;
+        updateThemeState();
+    });
+    themeToggle.addEventListener('click', () => {
+        root.dataset.theme = themeToggle.getAttribute('aria-pressed') === 'true' ? 'light' : 'dark';
+        updateThemeState();
+        try {
+            localStorage.setItem(preferenceKey, root.dataset.theme);
+        } catch {
+            // Pilihan tetap berlaku selama halaman ini terbuka.
+        }
+    });
+}
+
 const header = document.querySelector('[data-portal-header]');
 
 if (header) {
     const navigation = header.querySelector('#portal-navigation');
     const toggle = header.querySelector('[data-portal-menu-toggle]');
     const groups = [...navigation.querySelectorAll('[data-portal-disclosure]')];
-    const desktop = window.matchMedia('(min-width: 76rem)');
+    const desktop = window.matchMedia('(min-width: 82rem)');
 
     function setMenu(open) {
         if (navigation.hasAttribute('data-open') === open) return;

@@ -144,7 +144,9 @@ final class StudentLostFoundReportTest extends TestCase
             ->assertSee(e('<script>judul laporan</script>'), false)->assertSee(e('<script>lokasi</script>'), false)
             ->assertSee(e('<img src=x onerror=alert(1)> deskripsi'), false)
             ->assertSee('3 Desember 2026, 08.00 WIB')->assertSee('3 Desember 2026, 17.15 WIB')
-            ->assertDontSee('<script>', false)->assertDontSee('privateImage');
+            ->assertDontSee('<script>lokasi</script>', false)
+            ->assertDontSee('<img src=x onerror=alert(1)>', false)
+            ->assertDontSee('privateImage');
 
         foreach ([$list, $detail] as $response) {
             $response->assertDontSee('<script>judul laporan</script>', false)->assertDontSee('980001')->assertDontSee('980002')

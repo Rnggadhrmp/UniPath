@@ -3,14 +3,14 @@
 @section('title', 'Detail laporan saya · UniPath')
 
 @section('content')
-    <article class="shell events-page student-service report-page">
+    <article class="shell events-page student-service report-page lf-edition">
         <a class="event-action student-back" href="{{ route('portal.lost-found.mine') }}">
             <span aria-hidden="true">←</span> Kembali ke laporan saya
         </a>
-        <header class="events-heading">
+        <header class="events-heading lf-heading">
             @include('portal.lost-found.public-labels')
             <h1>{{ $item->title }}</h1>
-            <span class="event-status">{{ \App\Models\LostFoundItem::STATUSES[$item->status] ?? 'Status tidak tersedia' }}</span>
+            <span class="event-status" data-lf-status="{{ $item->status }}">{{ \App\Models\LostFoundItem::STATUSES[$item->status] ?? 'Status tidak tersedia' }}</span>
         </header>
         @if (session('submittedLostFoundItem') === $item->public_id)
             <p class="agenda-message student-message student-success" role="status">
@@ -18,7 +18,7 @@
                 Status laporan dapat dilihat di halaman ini.
             </p>
         @endif
-        <div class="event-detail-grid">
+        <div class="event-detail-grid lf-card">
             <dl class="event-facts">
                 <dt>Tanggal kejadian</dt>
                 <dd>

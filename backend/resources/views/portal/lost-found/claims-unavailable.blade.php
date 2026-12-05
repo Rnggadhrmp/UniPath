@@ -4,8 +4,8 @@
 @section('title', $heading.' · UniPath')
 
 @section('content')
-    <section class="shell events-page student-service">
-        <header class="events-heading">
+    <section class="shell events-page student-service lf-edition">
+        <header class="events-heading lf-heading">
             <h1>{{ $heading }}</h1>
             <p class="intro">{{ ($serviceUnavailable ?? false) ? 'Silakan coba lagi nanti.' : 'Buka riwayat klaim untuk melihat klaim yang tersedia di akun ini.' }}</p>
             <nav class="event-filters" aria-label="Layanan Lost &amp; Found pribadi">

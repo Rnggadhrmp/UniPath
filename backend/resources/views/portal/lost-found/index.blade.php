@@ -3,16 +3,26 @@
 @section('title', 'Barang hilang dan temuan · UniPath')
 
 @section('content')
-    <div class="shell events-page campus-public">
-        <header class="events-heading">
-            <p class="eyebrow">FT UNP</p>
-            <h1>Barang hilang dan temuan</h1>
-            <p class="intro">Telusuri laporan barang yang sudah dipublikasikan di UniPath.</p>
+    <div class="shell events-page campus-public lf-edition">
+        <header class="events-heading lf-heading lf-heading-action">
+            <div>
+                <p class="eyebrow">FT UNP</p>
+                <h1>Barang hilang dan temuan</h1>
+                <p class="intro">Telusuri laporan barang yang sudah dipublikasikan di UniPath.</p>
+            </div>
+            <a class="button" href="#tindakan-laporan-barang">Lapor dan pantau barang</a>
         </header>
 
-        <div class="location-layout campus-lost-layout">
-            @include('portal.lost-found.android')
+        <div class="lf-public-content">
 
+            @if (! isset($filterErrors))
+                <nav class="event-filters lf-tabs" aria-label="Jenis laporan barang">
+                    @foreach (['' => 'Semua laporan', 'found' => 'Barang ditemukan', 'lost' => 'Barang hilang'] as $type => $label)
+                        <a href="{{ route('portal.lost-found.index', array_merge(\Illuminate\Support\Arr::except($filters, ['type']), $type === '' ? [] : ['type' => $type])) }}"
+                            @if (($filters['type'] ?? '') === $type) aria-current="page" @endif>{{ $label }}</a>
+                    @endforeach
+                </nav>
+            @endif
             <section aria-labelledby="daftar-barang">
                 <form class="location-search lost-found-search campus-search" method="get" action="{{ route('portal.lost-found.index') }}" role="search" aria-label="Cari laporan barang">
                     <div class="lost-found-keyword">
@@ -73,18 +83,21 @@
                         @foreach ($items as $item)
                             <li>
                                 <article>
-                                    @include('portal.lost-found.public-labels')
-                                    <h3><a href="{{ route('portal.lost-found.show', $item->public_id) }}">{{ $item->title }}</a></h3>
-                                    @if ($item->incident_date || filled($item->location_description))
-                                        <p class="campus-item-context">
-                                            @if ($item->incident_date)
-                                                @include('portal.lost-found.date')
-                                            @endif
-                                            @if (filled($item->location_description))
-                                                <span>{{ $item->location_description }}</span>
-                                            @endif
-                                        </p>
-                                    @endif
+                                    <span class="lf-symbol" aria-hidden="true"></span>
+                                    <div class="lf-item-copy">
+                                        @include('portal.lost-found.public-labels')
+                                        <h3><a href="{{ route('portal.lost-found.show', $item->public_id) }}">{{ $item->title }}</a></h3>
+                                        @if ($item->incident_date || filled($item->location_description))
+                                            <p class="campus-item-context">
+                                                @if ($item->incident_date)
+                                                    @include('portal.lost-found.date')
+                                                @endif
+                                                @if (filled($item->location_description))
+                                                    <span>{{ $item->location_description }}</span>
+                                                @endif
+                                            </p>
+                                        @endif
+                                    </div>
                                 </article>
                             </li>
                         @endforeach
@@ -93,6 +106,7 @@
 
                 @include('portal.public-pagination', ['paginator' => $items, 'label' => 'Halaman daftar barang'])
             </section>
+            @include('portal.lost-found.android')
         </div>
     </div>
 @endsection

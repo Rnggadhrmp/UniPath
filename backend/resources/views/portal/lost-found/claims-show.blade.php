@@ -3,19 +3,19 @@
 @section('title', 'Detail klaim saya · UniPath')
 
 @section('content')
-    <article class="shell events-page student-service report-page">
+    <article class="shell events-page student-service report-page lf-edition">
         <a class="event-action student-back" href="{{ route('portal.lost-found.claims') }}">
             <span aria-hidden="true">←</span> Kembali ke klaim saya
         </a>
-        <header class="events-heading">
+        <header class="events-heading lf-heading">
             <p class="eyebrow">Lost &amp; Found pribadi</p>
             <h1>Detail klaim</h1>
             @if ($claim->item)
                 <p class="intro">{{ $claim->item->title }}</p>
             @endif
-            <span class="event-status">{{ \App\Models\LostFoundClaim::STATUSES[$claim->status] ?? 'Status tidak tersedia' }}</span>
+            <span class="event-status" data-lf-status="{{ $claim->status }}">{{ \App\Models\LostFoundClaim::STATUSES[$claim->status] ?? 'Status tidak tersedia' }}</span>
         </header>
-        <dl class="event-facts">
+        <dl class="event-facts lf-card">
             <dt>Referensi klaim</dt>
             <dd>{{ $claim->public_id }}</dd>
             <dt>Diajukan</dt>
@@ -30,7 +30,7 @@
             <dt>Referensi barang</dt>
             <dd>{{ $claim->item?->public_id ?? 'Informasi barang tidak tersedia.' }}</dd>
         </dl>
-        <nav class="event-filters" aria-label="Layanan Lost &amp; Found pribadi">
+        <nav class="event-filters lf-tabs" aria-label="Layanan Lost &amp; Found pribadi">
             <a href="{{ route('portal.lost-found.mine') }}">Laporan Saya</a>
             <a href="{{ route('portal.lost-found.claims') }}" aria-current="page">Klaim Saya</a>
         </nav>

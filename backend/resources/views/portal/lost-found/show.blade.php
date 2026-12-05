@@ -5,16 +5,16 @@
 @endsection
 
 @section('content')
-    <article class="shell events-page campus-public">
+    <article class="shell events-page campus-public lf-edition">
         <a class="event-action campus-back" href="{{ route('portal.lost-found.index') }}"><span aria-hidden="true">←</span> Kembali ke daftar barang</a>
-        <header class="events-heading">
+        <header class="events-heading lf-heading">
             @include('portal.lost-found.public-labels')
             <h1>{{ $item->title }}</h1>
             <span class="event-status">Dipublikasikan</span>
         </header>
 
-        <div class="location-layout">
-            <section class="campus-facts campus-item-detail" aria-labelledby="rincian-barang">
+        <div class="location-layout lf-detail-layout">
+            <section class="campus-facts campus-item-detail lf-card" aria-labelledby="rincian-barang">
                 <h2 id="rincian-barang">Rincian laporan</h2>
                 <dl>
                     <dt>Tanggal kejadian</dt>

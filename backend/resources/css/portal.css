@@ -40,7 +40,7 @@ body {
 }
 #konten { flex: 1; }
 /* Pertahankan permukaan terang untuk konten yang belum memiliki tema gelap. */
-#konten:not(:has(> :is(.home-edition, .agenda-edition, .location-edition, .login-page, .student-dashboard, .classroom-edition, .reservation-edition, .facility-edition))) {
+#konten:not(:has(> :is(.home-edition, .agenda-edition, .location-edition, .login-page, .student-dashboard, .classroom-edition, .reservation-edition, .facility-edition, .lf-edition))) {
     color-scheme: light;
     background: var(--paper);
     color: var(--ink);
@@ -2552,4 +2552,144 @@ main:has(> .facility-edition) {
     }
     .facility-edition .facility-heading-action { grid-template-columns: minmax(0, 1fr) auto; }
     .facility-edition .facility-layout { grid-template-columns: minmax(0, 676.66fr) minmax(0, 483.33fr); }
+}
+
+/* Barang hilang dan temuan · Figma 5:7084 dan 24:1289. */
+main:has(> .lf-edition) { background: light-dark(#f3f1f5, #191626); }
+.lf-edition {
+    --ink: light-dark(#282044, #f2f0f8);
+    --muted: light-dark(#5d5872, #cbc5df);
+    --surface: light-dark(#fff, #211c32);
+    --line: light-dark(#d5d6dc, #49415e);
+    --accent: light-dark(#4338ca, #c1b6ff);
+    --accent-soft: light-dark(#ece9fc, #332954);
+    --lf-green: light-dark(#075742, #afe9d3);
+    --lf-green-soft: light-dark(#e5f4ee, #203b34);
+    --lf-icon: url('../images/home-services/lost-found-light.svg');
+    --lf-path: url('../images/home-previews/lintasan-light.svg');
+    display: grid;
+    gap: clamp(1rem, 2.5vw, 1.5rem);
+    width: min(100% - 2rem, 75rem);
+    max-width: none;
+    padding-block: clamp(1.25rem, 3vw, 2rem) 3rem;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+:root[data-theme="dark"] .lf-edition {
+    --lf-icon: url('../images/home-services/lost-found-dark.svg');
+    --lf-path: url('../images/home-previews/lintasan-dark.svg');
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .lf-edition {
+        --lf-icon: url('../images/home-services/lost-found-dark.svg');
+        --lf-path: url('../images/home-previews/lintasan-dark.svg');
+    }
+}
+.lf-edition .lf-heading { min-width: 0; margin: 0; }
+.lf-edition .lf-heading h1 {
+    max-width: 32ch;
+    margin-block: .25rem .5rem;
+    font-size: clamp(1.5rem, 3.25vw, 2rem);
+    line-height: 1.2;
+    letter-spacing: -.01em;
+}
+.lf-edition .eyebrow { color: var(--lf-green); }
+.lf-edition :is(.intro, .portal-report-help) { color: var(--muted); }
+.lf-edition .campus-back, .lf-edition .student-back { margin: 0; justify-self: start; }
+.lf-edition .lf-public-content { display: grid; gap: 1.5rem; }
+.lf-edition .lf-tabs { gap: 0 .375rem; border-block-end: 1px solid var(--line); }
+.lf-edition .lf-tabs a {
+    border: 0;
+    border-block-end: 2px solid transparent;
+    border-radius: .375rem;
+    color: var(--muted);
+    background: transparent;
+}
+.lf-edition .lf-tabs a[aria-current="page"] { color: var(--accent); border-block-end-color: var(--accent); }
+.lf-edition :is(.event-action, .lf-tabs a, .button, .event-pagination a) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+}
+.lf-edition :is(.lf-card, .campus-search, .campus-empty, .campus-report-actions, .lf-guidance) {
+    min-width: 0;
+    margin: 0;
+    padding: clamp(1rem, 2.5vw, 1.5625rem);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--surface);
+}
+.lf-edition :is(.lf-card, .campus-search, .lost-found-list > li) { box-shadow: 0 1px 2px #20183216; }
+.lf-edition :is(.campus-report-actions, .lf-guidance) {
+    background: var(--lf-green-soft);
+    color: var(--lf-green);
+}
+.lf-edition :is(.campus-claim-note, .campus-report-actions p) { color: var(--lf-green); }
+.lf-edition .campus-search { margin-block-end: 1.5rem; align-items: start; }
+.lf-edition :is(.campus-search, .portal-auth-form) :is(input:not([type="hidden"]), select, textarea) {
+    min-block-size: 44px;
+    background: var(--surface);
+    color: var(--ink);
+    border-color: light-dark(#817991, #8982a1);
+}
+.lf-edition :is(.campus-search, .portal-auth-form) [aria-invalid="true"] { border-color: var(--error); }
+.lf-edition .button {
+    border-radius: .625rem;
+    background: var(--accent);
+    color: light-dark(#fff, #211735);
+}
+.lf-edition .button:hover { background: light-dark(#3429a5, #d1c8ff); }
+.lf-edition .lf-heading-action { display: grid; gap: .75rem 1rem; align-items: start; justify-items: start; }
+.lf-edition .lf-heading-action > .button { background: light-dark(#087055, #afe9d3); }
+.lf-edition :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.lf-edition .lost-found-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 1rem;
+    border: 0;
+}
+.lf-edition .lost-found-list > li {
+    min-width: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--surface);
+}
+.lf-edition .lf-symbol {
+    display: block;
+    min-block-size: 6rem;
+    border-radius: calc(1rem - 1px) calc(1rem - 1px) 0 0;
+    background: var(--accent-soft) var(--lf-icon) center / 2.5rem 2.5rem no-repeat;
+}
+.lf-edition .lf-item-copy { padding: .875rem 1rem 1rem; }
+.lf-edition .lost-found-list h3 { margin: .125rem 0; font-size: 1.05rem; }
+.lf-edition .lost-found-list h3 a,
+.lf-edition .report-list h3 a { display: inline-flex; align-items: center; min-block-size: 44px; }
+.lf-edition .campus-item-found { background: var(--lf-green-soft); color: var(--lf-green); }
+.lf-edition .campus-empty { margin-block-start: .75rem; text-align: center; }
+.lf-edition .lf-form-layout, .lf-edition .lf-detail-layout { display: grid; gap: 1.5rem; align-items: start; }
+.lf-edition .portal-auth-form { width: auto; max-width: none; }
+.lf-edition .lf-card h2 { margin-block: 0 .625rem; font-size: 1.125rem; line-height: 1.3; }
+.lf-edition .report-list { margin-block: .5rem; }
+.lf-edition .report-list h3 { margin: 0; font-size: 1rem; }
+.lf-edition .event-detail-grid { gap: 1.5rem; }
+.lf-edition .event-detail-grid > *, .lf-edition .report-list .event-row > * { min-width: 0; }
+.lf-edition [data-lf-status="pending"],
+.lf-edition [data-lf-status="submitted"] { color: light-dark(#754214, #ffd2a4); background: light-dark(#faebd6, #432e20); }
+.lf-edition [data-lf-status="published"],
+.lf-edition [data-lf-status="approved"],
+.lf-edition [data-lf-status="returned"] { color: var(--lf-green); background: var(--lf-green-soft); }
+.lf-edition [data-lf-status="rejected"] { color: var(--error); background: var(--error-soft); }
+@media (min-width: 65rem) {
+    .lf-edition .lf-heading {
+        min-block-size: 3.9375rem;
+        padding-inline-end: 5.25rem;
+        background: var(--lf-path) right top / 72px 45px no-repeat;
+    }
+    .lf-edition .lf-heading-action { grid-template-columns: minmax(0, 1fr) auto; }
+    .lf-edition .campus-search { grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) auto; }
+    .lf-edition .lost-found-actions { padding-block-start: 1.5rem; }
+    .lf-edition .lost-found-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .lf-edition .lf-symbol { min-block-size: 9.375rem; }
+    .lf-edition :is(.lf-form-layout, .lf-detail-layout) { grid-template-columns: minmax(0, 686fr) minmax(0, 490fr); }
 }

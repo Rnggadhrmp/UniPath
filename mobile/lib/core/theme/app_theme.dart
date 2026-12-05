@@ -3,45 +3,59 @@ import 'package:flutter/material.dart';
 import 'app_tokens.dart';
 
 abstract final class AppTheme {
-  static ThemeData get light {
+  static ThemeData get light => _build(Brightness.light);
+  static ThemeData get dark => _build(Brightness.dark);
+
+  static ThemeData _build(Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    final canvas = dark ? const Color(0xFF191626) : const Color(0xFFF3F1F5);
+    final surface = dark ? const Color(0xFF252033) : AppColors.surface;
+    final ink = dark ? const Color(0xFFF2F0F8) : const Color(0xFF282044);
+    final outline = dark ? const Color(0xFF8982A1) : const Color(0xFF807991);
+    final primary = dark ? const Color(0xFFC5B7FF) : const Color(0xFF4338CA);
+    final error = dark ? const Color(0xFFFFB4AB) : AppColors.error;
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.brandPrimary,
-      brightness: Brightness.light,
-      primary: AppColors.brandPrimary,
-      onPrimary: Colors.white,
-      secondary: AppColors.brandDeep,
-      surface: AppColors.surface,
-      error: AppColors.error,
+      brightness: brightness,
+      primary: primary,
+      onPrimary: dark ? const Color(0xFF241A41) : Colors.white,
+      secondary: dark ? const Color(0xFFD9CDFF) : AppColors.brandDeep,
+      surface: surface,
+      onSurface: ink,
+      outline: outline,
+      error: error,
     );
     final base = ThemeData(useMaterial3: true, colorScheme: scheme);
 
     return base.copyWith(
-      scaffoldBackgroundColor: AppColors.canvas,
-      // Manrope is not bundled yet; use Android's platform sans-serif fallback.
+      scaffoldBackgroundColor: canvas,
+      dividerColor: outline,
+      dialogTheme: DialogThemeData(backgroundColor: surface),
+      // The portal font is bundled as WOFF2; Android keeps its platform font.
       textTheme: base.textTheme.apply(
-        bodyColor: AppColors.textPrimary,
-        displayColor: AppColors.textPrimary,
+        bodyColor: ink,
+        displayColor: ink,
         fontFamily: 'sans-serif',
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.canvas,
-        foregroundColor: AppColors.textPrimary,
+      appBarTheme: AppBarTheme(
+        backgroundColor: canvas,
+        foregroundColor: ink,
         elevation: 0,
         centerTitle: false,
         surfaceTintColor: Colors.transparent,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surface,
+        fillColor: surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.x4,
           vertical: AppSpacing.x4,
         ),
-        border: _inputBorder(AppColors.border),
-        enabledBorder: _inputBorder(AppColors.border),
-        focusedBorder: _inputBorder(AppColors.brandPrimary, width: 1.5),
-        errorBorder: _inputBorder(AppColors.error),
-        focusedErrorBorder: _inputBorder(AppColors.error, width: 1.5),
+        border: _inputBorder(outline),
+        enabledBorder: _inputBorder(outline),
+        focusedBorder: _inputBorder(primary, width: 1.5),
+        errorBorder: _inputBorder(error),
+        focusedErrorBorder: _inputBorder(error, width: 1.5),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -62,17 +76,17 @@ abstract final class AppTheme {
       ),
       cardTheme: CardThemeData(
         elevation: 0,
-        color: AppColors.surface,
+        color: surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: outline),
         ),
         margin: EdgeInsets.zero,
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 72,
-        backgroundColor: AppColors.surface,
-        indicatorColor: AppColors.brandTint,
+        backgroundColor: surface,
+        indicatorColor: scheme.secondaryContainer,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(

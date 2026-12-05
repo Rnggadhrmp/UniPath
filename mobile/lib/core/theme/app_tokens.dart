@@ -16,6 +16,12 @@ abstract final class AppColors {
   static const warning = Color(0xFFB45309);
   static const error = Color(0xFFB91C1C);
   static const info = Color(0xFF0369A1);
+  static Color warningFor(Brightness brightness) =>
+      brightness == Brightness.dark ? const Color(0xFFFFD29B) : warning;
+  static Color successFor(Brightness brightness) =>
+      brightness == Brightness.dark ? const Color(0xFF9DDFBA) : success;
+  static Color infoFor(Brightness brightness) =>
+      brightness == Brightness.dark ? const Color(0xFFAAD8FF) : info;
   static const route = brandPrimary;
   static const routeStart = brandDeep;
   static const routeDestination = Color(0xFF0F766E);

@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.CAMERA" />
 
     <application
-        android:label="UniPath"
+        android:label="@string/unipath_app_name"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

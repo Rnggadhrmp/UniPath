@@ -30,6 +30,7 @@ class _SessionLoadingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Scaffold(
+    backgroundColor: Color(0xFF241A41),
     body: SafeArea(
       child: Center(
         child: Column(
@@ -37,9 +38,12 @@ class _SessionLoadingScreen extends StatelessWidget {
           children: [
             UniPathMark(size: 56),
             SizedBox(height: 20),
-            CircularProgressIndicator(),
+            CircularProgressIndicator(color: Color(0xFFC5B7FF)),
             SizedBox(height: 12),
-            Text('Memeriksa sesi...'),
+            Text(
+              'Memeriksa sesi...',
+              style: TextStyle(color: Color(0xFFF2F0F8)),
+            ),
           ],
         ),
       ),

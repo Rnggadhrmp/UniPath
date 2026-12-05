@@ -1,3 +1,4 @@
 <resources>
-    <color name="unipath_icon_background">#4F46E5</color>
+    <string name="unipath_app_name">UniPath</string>
+    <color name="unipath_icon_background">#241A41</color>
 </resources>

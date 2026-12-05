@@ -647,14 +647,14 @@ class _NavigationPilotScreenState extends State<NavigationPilotScreen> {
   }
 
   Widget _controls(NavigationRoute? route) => Material(
-    color: AppColors.surface,
+    color: Theme.of(context).colorScheme.surface,
     child: ListView(
       padding: const EdgeInsets.all(AppSpacing.x3),
       children: [
-        const Text(
+        Text(
           'KONSEPTUAL · LOKAL · BELUM DIVERIFIKASI',
           style: TextStyle(
-            color: AppColors.warning,
+            color: AppColors.warningFor(Theme.of(context).brightness),
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -890,7 +890,9 @@ class _NavigationPilotScreenState extends State<NavigationPilotScreen> {
             padding: const EdgeInsets.only(top: AppSpacing.x2),
             child: Text(
               _message!,
-              style: const TextStyle(color: AppColors.warning),
+              style: TextStyle(
+                color: AppColors.warningFor(Theme.of(context).brightness),
+              ),
             ),
           ),
       ],

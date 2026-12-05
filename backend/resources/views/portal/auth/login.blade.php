@@ -3,22 +3,18 @@
 @section('title', 'Masuk sebagai mahasiswa · UniPath')
 
 @section('content')
-    <section class="shell login-page" aria-labelledby="judul-masuk">
-        <a class="event-action login-back" href="{{ route('portal.home') }}"><span aria-hidden="true">←</span> Kembali ke beranda</a>
-        <div class="login-layout">
-            <header class="events-heading login-heading">
-                <p class="eyebrow">Portal mahasiswa FT UNP</p>
-                <h1 id="judul-masuk">Masuk sebagai mahasiswa</h1>
-                <p class="intro">{{ $accountRequested ? 'Masuk untuk membuka halaman akun Anda.' : 'Akses pencarian ruang, laporan fasilitas, dan layanan mahasiswa UniPath.' }}</p>
-            </header>
-
+    <section class="login-page" aria-labelledby="judul-masuk">
+        <div class="login-panel">
             <form class="portal-auth-form login-form" method="post" action="{{ route('portal.login.store') }}"
-                aria-labelledby="judul-formulir-masuk" aria-describedby="petunjuk-masuk" data-portal-login>
+                aria-labelledby="judul-masuk" aria-describedby="petunjuk-masuk" data-portal-login>
                 @csrf
-                <div>
-                    <h2 id="judul-formulir-masuk">Akun UniPath</h2>
+                <header class="login-heading">
+                    <h1 id="judul-masuk">Masuk sebagai mahasiswa</h1>
                     <p id="petunjuk-masuk">Gunakan NIM dan kata sandi akun UniPath Anda.</p>
-                </div>
+                    @if ($accountRequested)
+                        <p>Masuk untuk membuka halaman akun Anda.</p>
+                    @endif
+                </header>
                 @if ($errors->any())
                     <div class="portal-form-error" role="alert" tabindex="-1" aria-labelledby="masuk-kendala" data-portal-form-error>
                         @if ($errors->has('credentials'))
@@ -64,7 +60,19 @@
                     <button class="button" type="submit">Masuk</button>
                     <p role="status" data-login-status></p>
                 </div>
+                <a class="login-back" href="{{ route('portal.home') }}"><span aria-hidden="true">←</span> Kembali ke beranda</a>
             </form>
         </div>
+        <aside class="login-identity" aria-label="Portal mahasiswa FT UNP">
+            <div class="login-brand">
+                <span class="login-brand-mark" aria-hidden="true"></span>
+                <p><strong>UniPath</strong><span>FT UNP</span></p>
+            </div>
+            <div class="login-identity-copy">
+                <p class="login-kicker">Portal mahasiswa</p>
+                <p class="login-tagline">Satu akun untuk semua layanan kampus.</p>
+                <p>Akses pencarian ruang, laporan fasilitas, dan layanan mahasiswa UniPath.</p>
+            </div>
+        </aside>
     </section>
 @endsection

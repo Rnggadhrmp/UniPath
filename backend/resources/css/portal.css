@@ -794,3 +794,68 @@ main:has(> .agenda-edition) {
         --agenda-live-ink: #c6efda;
     }
 }
+
+/* Direktori publik: kartu indeks dan garis denah abstrak pada kepala halaman. */
+main:has(> .location-edition) {
+    background: var(--paper);
+    color: var(--ink);
+}
+.location-edition .events-heading {
+    position: relative;
+    isolation: isolate;
+    padding-block: 1rem clamp(1rem, 3vw, 2rem);
+    border-bottom: 1px solid var(--line);
+}
+.location-edition .events-heading::before {
+    content: "";
+    display: block;
+    width: 4.5rem;
+    height: .75rem;
+    margin-bottom: .75rem;
+    border: 1px solid var(--accent);
+    border-inline-start-width: .4rem;
+    box-shadow: .35rem .25rem 0 var(--accent-soft);
+    transform: skewX(-25deg);
+    opacity: .65;
+    pointer-events: none;
+}
+.location-edition .location-results a {
+    align-content: end;
+    min-height: 7rem;
+    border-top: .24rem solid var(--accent-soft);
+    padding: 1rem;
+}
+.location-edition .location-results strong { color: var(--ink); font-size: 1.15rem; }
+.location-edition .location-results .eyebrow { color: var(--accent); }
+.location-edition .location-floors > li { padding-block: 1.25rem; }
+.location-edition .location-rooms { margin-top: .75rem; }
+.location-edition :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.location-edition .location-search .button { color: var(--paper); background: var(--accent); }
+.location-edition .location-search .button:hover { background: var(--accent-hover); }
+@media (min-width: 48rem) {
+    .location-edition .events-heading { padding-inline-end: 8rem; }
+    .location-edition .events-heading::before {
+        position: absolute;
+        right: 1rem;
+        top: 35%;
+        width: 5rem;
+        height: 2rem;
+        transform: skewY(-12deg);
+        box-shadow: .4rem .35rem 0 var(--accent-soft), .8rem .7rem 0 var(--line);
+        z-index: -1;
+    }
+}
+@media (prefers-color-scheme: dark) {
+    main:has(> .location-edition) {
+        color-scheme: dark;
+        --paper: #191624;
+        --surface: #252033;
+        --ink: #f6f2fc;
+        --muted: #cdc6da;
+        --line: #544a63;
+        --accent: #c5b7ff;
+        --accent-hover: #ded5ff;
+        --accent-soft: #352b50;
+        --error: #ffb5b5;
+    }
+}

@@ -5,7 +5,7 @@
 @endsection
 
 @section('content')
-    <article class="shell events-page campus-public">
+    <article class="shell events-page location-edition campus-public">
         <a class="event-action campus-back" href="{{ route('portal.locations.index') }}"><span aria-hidden="true">←</span> Kembali ke daftar gedung</a>
         <header class="events-heading">
             <p class="eyebrow">{{ $building['code'] }}</p>

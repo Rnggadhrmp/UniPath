@@ -5,7 +5,7 @@
 @section('title', $title.' · UniPath')
 
 @section('content')
-    <div class="shell events-page">
+    <div class="shell events-page location-edition">
         <header class="events-heading">
             <p class="eyebrow">Lokasi kampus</p>
             <h1>{{ $title }}</h1>

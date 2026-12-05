@@ -3,9 +3,9 @@
 @section('title', 'Lokasi kampus · UniPath')
 
 @section('content')
-    <div class="shell events-page campus-public">
+    <div class="shell events-page location-edition campus-public">
         <header class="events-heading">
-            <p class="eyebrow">FT UNP</p>
+            <p class="eyebrow">Direktori FT UNP</p>
             <h1>Lokasi kampus</h1>
             <p class="intro">Cari gedung yang sudah dipublikasikan dan lihat informasi lantai serta ruang yang tersedia.</p>
         </header>

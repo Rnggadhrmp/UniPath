@@ -41,27 +41,45 @@
         </div>
 
         <div class="shell home-content">
-            <section id="layanan" tabindex="-1" aria-labelledby="judul-layanan">
-                <h2 id="judul-layanan">Layanan kampus</h2>
+            <section class="home-services" id="layanan" tabindex="-1" aria-labelledby="judul-layanan">
+                <header class="home-services-heading">
+                    <div>
+                        <p class="home-services-eyebrow">Layanan</p>
+                        <h2 id="judul-layanan">Temukan yang Anda butuhkan</h2>
+                    </div>
+                    <p class="home-services-intro">Empat layanan untuk aktivitas kampus pengunjung dan mahasiswa.</p>
+                </header>
                 <div class="home-service-grid">
-                    <section aria-labelledby="layanan-publik">
-                        <h3 id="layanan-publik">Untuk semua pengunjung</h3>
-                        <p class="service-context">Bisa dibuka tanpa masuk.</p>
-                        @include('portal.service-links', ['links' => [
-                            ['Direktori lokasi', 'portal.locations.index', 'Cari gedung dan lihat informasi lokasi yang dipublikasikan.'],
-                            ['Agenda kampus', 'portal.events.index', 'Lihat jadwal kegiatan yang sudah diterbitkan.'],
-                            ['Barang hilang dan temuan', 'portal.lost-found.index', 'Telusuri laporan barang yang dipublikasikan.'],
-                        ]])
-                    </section>
-                    <section aria-labelledby="layanan-mahasiswa">
-                        <h3 id="layanan-mahasiswa">Untuk mahasiswa</h3>
-                        <p class="service-context">Memerlukan sesi mahasiswa aktif.</p>
-                        @include('portal.service-links', ['links' => [
-                            ['Cari ruang tersedia', 'portal.classrooms.index', 'Temukan kandidat ruang kelas berdasarkan jadwal yang tercatat.'],
-                            ['Laporkan masalah fasilitas', 'portal.reports.create', 'Kirim laporan dan pantau tindak lanjut dari akun Anda.'],
-                            ['Riwayat reservasi', 'portal.reservations.index', 'Periksa status pengajuan ruang Anda.'],
-                        ]])
-                    </section>
+                    <a class="home-service-card home-service-feature" href="{{ route('portal.locations.index') }}">
+                        <span class="home-service-category">Direktori kampus</span>
+                        <span class="home-service-feature-copy">
+                            <strong>Lokasi Kampus</strong>
+                            <span>Cari gedung, lantai, dan ruang di lingkungan FT UNP yang informasinya tersedia untuk publik.</span>
+                        </span>
+                        <span class="home-service-feature-action">Buka direktori lokasi</span>
+                    </a>
+                    <ul class="home-service-list">
+                        @foreach ([
+                            ['room', 'Cari Ruang', 'Periksa ketersediaan berdasarkan jadwal tercatat. Perlu akun mahasiswa.', 'portal.classrooms.index'],
+                            ['facility', 'Lapor Fasilitas', 'Laporkan kerusakan fasilitas kampus dengan akun mahasiswa.', 'portal.reports.create'],
+                            ['lost-found', 'Barang Hilang & Ditemukan', 'Lihat barang yang dipublikasikan dan akses layanan pelaporan.', 'portal.lost-found.index'],
+                        ] as [$icon, $title, $description, $destination])
+                            <li>
+                                <a class="home-service-card home-service-row" href="{{ route($destination) }}">
+                                    <span class="home-service-icon home-service-icon-{{ $icon }}" aria-hidden="true"></span>
+                                    <span class="home-service-row-copy">
+                                        <strong>{{ $title }}</strong>
+                                        <span>{{ $description }}</span>
+                                    </span>
+                                    <span class="home-service-chevron" aria-hidden="true"></span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <p class="home-service-reservation">
+                        <a href="{{ route('portal.reservations.index') }}">Riwayat reservasi</a>
+                        <span>Untuk mahasiswa</span>
+                    </p>
                 </div>
             </section>
 

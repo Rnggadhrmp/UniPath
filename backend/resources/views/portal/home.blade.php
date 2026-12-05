@@ -1,13 +1,45 @@
 @extends('layouts.portal')
 
 @section('content')
-    <div class="home-overview">
-        <div class="shell home-overview-grid">
-            <section class="home-intro" aria-labelledby="judul-beranda">
-                <p class="eyebrow">Fakultas Teknik Universitas Negeri Padang</p>
-                <h1 id="judul-beranda">Portal layanan kampus FT UNP</h1>
-                <p class="intro">Gunakan UniPath untuk menemukan lokasi, melihat agenda, dan mengakses layanan mahasiswa sehari-hari.</p>
-                <a class="button" href="#layanan">Jelajahi layanan <span aria-hidden="true">↓</span></a>
+    <div class="home-edition">
+        <div class="home-overview">
+            <div class="shell home-overview-grid">
+                <section class="home-intro" aria-labelledby="judul-beranda">
+                    <p class="eyebrow">Fakultas Teknik Universitas Negeri Padang</p>
+                    <h1 id="judul-beranda">Portal layanan kampus <span>FT UNP</span></h1>
+                    <p class="intro">Gunakan UniPath untuk menemukan lokasi, melihat agenda, dan mengakses layanan mahasiswa sehari-hari.</p>
+                    <div class="home-actions">
+                        <a class="button" href="#layanan">Jelajahi layanan <span aria-hidden="true">↓</span></a>
+                        <a class="event-action" href="{{ route('portal.locations.index') }}">Buka direktori lokasi <span aria-hidden="true">→</span></a>
+                    </div>
+                </section>
+                <div class="home-atrium" aria-hidden="true"><span></span></div>
+            </div>
+        </div>
+
+        <div class="shell home-content">
+            <section id="layanan" tabindex="-1" aria-labelledby="judul-layanan">
+                <h2 id="judul-layanan">Layanan kampus</h2>
+                <div class="home-service-grid">
+                    <section aria-labelledby="layanan-publik">
+                        <h3 id="layanan-publik">Untuk semua pengunjung</h3>
+                        <p class="service-context">Bisa dibuka tanpa masuk.</p>
+                        @include('portal.service-links', ['links' => [
+                            ['Direktori lokasi', 'portal.locations.index', 'Cari gedung dan lihat informasi lokasi yang dipublikasikan.'],
+                            ['Agenda kampus', 'portal.events.index', 'Lihat jadwal kegiatan yang sudah diterbitkan.'],
+                            ['Barang hilang dan temuan', 'portal.lost-found.index', 'Telusuri laporan barang yang dipublikasikan.'],
+                        ]])
+                    </section>
+                    <section aria-labelledby="layanan-mahasiswa">
+                        <h3 id="layanan-mahasiswa">Untuk mahasiswa</h3>
+                        <p class="service-context">Memerlukan sesi mahasiswa aktif.</p>
+                        @include('portal.service-links', ['links' => [
+                            ['Cari ruang tersedia', 'portal.classrooms.index', 'Temukan kandidat ruang kelas berdasarkan jadwal yang tercatat.'],
+                            ['Laporkan masalah fasilitas', 'portal.reports.create', 'Kirim laporan dan pantau tindak lanjut dari akun Anda.'],
+                            ['Riwayat reservasi', 'portal.reservations.index', 'Periksa status pengajuan ruang Anda.'],
+                        ]])
+                    </section>
+                </div>
             </section>
 
             <section class="home-agenda" id="agenda" aria-labelledby="judul-agenda">
@@ -20,53 +52,42 @@
                 @elseif ($events->isEmpty())
                     <p class="agenda-message">Belum ada agenda mendatang yang dipublikasikan.</p>
                 @else
-                    <ul class="event-list">
+                    <ul class="event-list campus-agenda">
                         @foreach ($events as $event)
-                            <li>
-                                <h3>{{ $event->title }}</h3>
-                                <p>@include('portal.events.time')</p>
-                                @if ($event->location)
-                                    <p>{{ $event->location }}</p>
-                                @endif
+                            @php($date = $event->starts_at->setTimezone(\App\Models\Event::TIMEZONE)->locale('id'))
+                            <li class="event-row">
+                                <time class="campus-agenda-date" datetime="{{ $date->toDateString() }}">
+                                    <strong>{{ $date->day }}</strong>
+                                    <span>{{ $date->translatedFormat('M Y') }}</span>
+                                </time>
+                                <div>
+                                    <h3>{{ $event->title }}</h3>
+                                    <p>@include('portal.events.time', ['agendaDateShown' => true])</p>
+                                    @if ($event->location)
+                                        <p>{{ $event->location }}</p>
+                                    @endif
+                                </div>
                             </li>
                         @endforeach
                     </ul>
                 @endif
             </section>
+
+            <section class="home-directory" aria-labelledby="judul-direktori">
+                <div>
+                    <h2 id="judul-direktori">Gedung dan ruang FT UNP</h2>
+                    <p>Cari gedung berdasarkan nama atau kode, lalu buka informasi lantai dan ruang yang tersedia untuk publik.</p>
+                </div>
+                <a class="event-action" href="{{ route('portal.locations.index') }}">Buka direktori <span aria-hidden="true">↗</span></a>
+            </section>
+
+            <section class="home-android" id="android" tabindex="-1" aria-labelledby="judul-android">
+                <div>
+                    <p class="eyebrow">Khusus aplikasi Android</p>
+                    <h2 id="judul-android">Navigasi di dalam gedung</h2>
+                </div>
+                <p>Gunakan UniPath Android untuk mencari rute antarruang, membuka denah 2D interaktif, dan memindai QR lokasi.</p>
+            </section>
         </div>
-    </div>
-
-    <div class="shell home-content">
-        <section id="layanan" tabindex="-1" aria-labelledby="judul-layanan">
-            <h2 id="judul-layanan">Layanan kampus</h2>
-            <div class="home-service-grid">
-                <section aria-labelledby="layanan-publik">
-                    <h3 id="layanan-publik">Untuk semua pengunjung</h3>
-                    <p class="service-context">Bisa dibuka tanpa masuk.</p>
-                    @include('portal.service-links', ['links' => [
-                        ['Direktori lokasi', 'portal.locations.index', 'Cari gedung dan lihat informasi lokasi yang dipublikasikan.'],
-                        ['Agenda kampus', 'portal.events.index', 'Lihat jadwal kegiatan yang sudah diterbitkan.'],
-                        ['Barang hilang dan temuan', 'portal.lost-found.index', 'Telusuri laporan barang yang dipublikasikan.'],
-                    ]])
-                </section>
-                <section aria-labelledby="layanan-mahasiswa">
-                    <h3 id="layanan-mahasiswa">Untuk mahasiswa</h3>
-                    <p class="service-context">Memerlukan sesi mahasiswa aktif.</p>
-                    @include('portal.service-links', ['links' => [
-                        ['Cari ruang tersedia', 'portal.classrooms.index', 'Temukan kandidat ruang kelas berdasarkan jadwal yang tercatat.'],
-                        ['Laporkan masalah fasilitas', 'portal.reports.create', 'Kirim laporan dan pantau tindak lanjut dari akun Anda.'],
-                        ['Riwayat reservasi', 'portal.reservations.index', 'Periksa status pengajuan ruang Anda.'],
-                    ]])
-                </section>
-            </div>
-        </section>
-
-        <section class="home-android" id="android" tabindex="-1" aria-labelledby="judul-android">
-            <div>
-                <p class="eyebrow">Khusus aplikasi Android</p>
-                <h2 id="judul-android">Navigasi di dalam gedung</h2>
-            </div>
-            <p>Gunakan UniPath Android untuk mencari rute antarruang, membuka denah 2D interaktif, dan memindai QR lokasi.</p>
-        </section>
     </div>
 @endsection

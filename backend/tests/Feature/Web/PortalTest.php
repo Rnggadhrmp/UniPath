@@ -34,7 +34,7 @@ class PortalTest extends TestCase
         $this->get(route('portal.home'))
             ->assertOk()
             ->assertHeaderContains('Cache-Control', 'no-store')
-            ->assertSee('Portal layanan kampus FT UNP')
+            ->assertSeeText('Portal layanan kampus FT UNP')
             ->assertSee('Belum ada agenda mendatang yang dipublikasikan.')
             ->assertSee('Khusus aplikasi Android')
             ->assertDontSee('Sesi web aktif')
@@ -47,7 +47,7 @@ class PortalTest extends TestCase
     public function test_homepage_distinguishes_public_services_from_student_services(): void
     {
         $this->get(route('portal.home'))->assertOk()
-            ->assertSeeInOrder(['Jelajahi layanan', 'Agenda terdekat', 'Untuk semua pengunjung', 'Untuk mahasiswa', 'Khusus aplikasi Android'])
+            ->assertSeeInOrder(['Jelajahi layanan', 'Untuk semua pengunjung', 'Untuk mahasiswa', 'Agenda terdekat', 'Gedung dan ruang FT UNP', 'Khusus aplikasi Android'])
             ->assertSee('Memerlukan sesi mahasiswa aktif.')
             ->assertSee('memindai QR lokasi');
 

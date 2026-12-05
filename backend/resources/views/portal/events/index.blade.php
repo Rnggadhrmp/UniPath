@@ -3,9 +3,9 @@
 @section('title', 'Agenda kampus · UniPath')
 
 @section('content')
-    <div class="shell events-page campus-public">
+    <div class="shell agenda-edition events-page campus-public">
         <header class="events-heading">
-            <p class="eyebrow">FT UNP</p>
+            <p class="eyebrow">Agenda FT UNP</p>
             <h1>Agenda kampus</h1>
             <p class="intro">Lihat jadwal kegiatan yang sudah diterbitkan. Semua waktu ditampilkan dalam WIB.</p>
         </header>
@@ -41,6 +41,8 @@
                                 <span>{{ $event->category }}</span>
                             </div>
                             <h2><a href="{{ route('portal.events.show', $event->public_id) }}">{{ $event->title }}</a></h2>
+                        </div>
+                        <div class="agenda-schedule">
                             <p>@include('portal.events.time', ['agendaDateShown' => true])</p>
                             @if ($event->location)
                                 <p>{{ $event->location }}</p>

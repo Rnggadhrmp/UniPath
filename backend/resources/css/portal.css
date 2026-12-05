@@ -730,3 +730,67 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 @media (min-width: 48rem) {
     .login-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
 }
+
+/* Palet lokal untuk daftar, detail, dan respons acara yang tidak tersedia. */
+main:has(> .agenda-edition) {
+    --paper: #faf9f6;
+    --surface: #fff;
+    --ink: #261d3b;
+    --muted: #514b60;
+    --line: #d7d2df;
+    --accent: #45349c;
+    --accent-soft: #ece9fa;
+    --agenda-focus: #6038ad;
+    --agenda-live-bg: #deefe4;
+    --agenda-live-ink: #22553a;
+    background: var(--paper);
+    color: var(--ink);
+}
+.agenda-edition .events-heading {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: clamp(1rem, 3vw, 2rem);
+}
+.agenda-edition .eyebrow, .agenda-edition a { color: var(--accent); }
+.agenda-edition .intro, .agenda-edition .agenda-schedule { color: var(--muted); }
+.agenda-edition .event-status-live { background: var(--agenda-live-bg); color: var(--agenda-live-ink); }
+.agenda-edition :focus-visible { outline: 3px solid var(--agenda-focus); outline-offset: 3px; }
+.agenda-edition .campus-agenda { max-width: none; }
+.agenda-edition .campus-agenda-date {
+    border: 0;
+    border-inline-start: 2px solid var(--accent);
+    border-radius: 0;
+    background: var(--accent-soft);
+}
+.agenda-edition .event-row h2 a { color: var(--ink); display: inline-block; }
+.agenda-edition .event-row h2 a:hover { color: var(--accent); }
+.agenda-edition .agenda-schedule { grid-column: 2; }
+.agenda-edition .agenda-schedule p:first-child { font-variant-numeric: tabular-nums; }
+.agenda-edition .event-filters a[aria-current] { background: var(--accent); color: var(--paper); }
+.agenda-edition.event-detail .event-detail-grid { border-top: 0; padding-top: 0; }
+@media (min-width: 48rem) {
+    .agenda-edition .event-row { grid-template-columns: 5rem minmax(0, 3fr) minmax(0, 2fr); }
+    .agenda-edition .agenda-schedule { grid-column: auto; }
+    .agenda-edition:not(.event-detail) .events-heading {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: end;
+        column-gap: 2rem;
+    }
+    .agenda-edition:not(.event-detail) .events-heading h1 { grid-column: 1; }
+    .agenda-edition:not(.event-detail) .intro { justify-self: end; max-width: 42ch; text-align: end; }
+}
+@media (prefers-color-scheme: dark) {
+    main:has(> .agenda-edition) {
+        color-scheme: dark;
+        --paper: #191624;
+        --surface: #252033;
+        --ink: #f6f2fc;
+        --muted: #cdc6da;
+        --line: #544a63;
+        --accent: #c5b7ff;
+        --accent-soft: #352b50;
+        --agenda-focus: #f5d082;
+        --agenda-live-bg: #234136;
+        --agenda-live-ink: #c6efda;
+    }
+}

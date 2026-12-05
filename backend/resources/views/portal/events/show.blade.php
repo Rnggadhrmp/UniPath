@@ -5,7 +5,7 @@
 @endsection
 
 @section('content')
-    <article class="shell events-page campus-public event-detail">
+    <article class="shell agenda-edition events-page campus-public event-detail">
         <a class="event-action campus-back" href="{{ route('portal.events.index', $event->ends_at->lt($now) ? ['periode' => 'lampau'] : []) }}">
             <span aria-hidden="true">←</span> Kembali ke agenda
         </a>

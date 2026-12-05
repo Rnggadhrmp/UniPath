@@ -40,7 +40,7 @@ body {
 }
 #konten { flex: 1; }
 /* Pertahankan permukaan terang untuk konten yang belum memiliki tema gelap. */
-#konten:not(:has(> :is(.home-edition, .agenda-edition, .location-edition, .login-page))) {
+#konten:not(:has(> :is(.home-edition, .agenda-edition, .location-edition, .login-page, .student-dashboard))) {
     color-scheme: light;
     background: var(--paper);
     color: var(--ink);
@@ -238,8 +238,8 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
     border-radius: .375rem;
 }
 .button:hover { background: var(--accent-hover); }
-.home-content, .student-dashboard { padding-block: var(--section-space); }
-.student-dashboard-grid { display: grid; align-items: start; gap: clamp(1.75rem, 4vw, 4rem); }
+.home-content { padding-block: var(--section-space); }
+
 .service-context { margin-block-end: .5rem; color: var(--muted); }
 .portal-service-links { border-block-end: 1px solid var(--line); }
 .portal-service-links li { border-block-start: 1px solid var(--line); }
@@ -257,26 +257,184 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 .portal-service-links p, .event-list p { color: var(--muted); }
 .portal-service-links p { margin-top: .125rem; font-size: .9375rem; }
 .portal-service-arrow { flex: none; }
-.student-dashboard { max-width: 76rem; }
-.student-welcome { display: grid; align-items: start; gap: 1.25rem 3rem; margin-block-end: clamp(1.75rem, 3.5vw, 3rem); }
-.student-welcome h1 { max-width: 24ch; margin-block-end: 0; font-size: clamp(2rem, 4.6vw, 3.75rem); }
-.student-inbox { padding: .875rem 1rem; border-inline-start: .2rem solid var(--accent); background: var(--accent-soft); }
-.student-inbox h2, .student-profile h2 { margin-block: 0 .4rem; font-size: 1.25rem; }
-.student-inbox .event-action { margin-block-end: -.35rem; }
-.student-profile {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: .5rem 1.5rem;
-    margin-block-start: var(--section-space);
-    padding-block-start: 1.25rem;
-    border-block-start: 1px solid var(--line);
+/* Dasbor mahasiswa · Figma 5:6423 dan 5:8720. */
+.student-dashboard {
+    --student-width: 70rem;
+    --student-gap: 2.5rem;
+    --student-heading-gap: 2.5rem;
+    --student-feature-row: 1 / span 3;
+    --student-feature-padding: clamp(1rem, 4vw, 2.5rem);
+    --student-service-columns: minmax(0, 644fr) minmax(0, 460fr);
+    --student-room-icon: url('../images/home-services/room-light.svg');
+    --student-lost-icon: url('../images/home-services/lost-found-light.svg');
+    --student-location-icon: url('../images/student-dashboard/lokasi-light.svg');
+    --student-facility-icon: url('../images/student-dashboard/fasilitas-light.svg');
+    --student-welcome-art: url('../images/student-dashboard/modul-light.svg');
+    --student-route-art: url('../images/student-dashboard/jejak-light.svg');
+    --surface: light-dark(#fff, #1d1930);
+    --ink: light-dark(#282044, #edebf5);
+    --muted: light-dark(#625e75, #c2bdd9);
+    --line: light-dark(#ded9e8, #393252);
+    --accent: light-dark(#4338ca, #b8b0ff);
+    width: min(100% - 2rem, var(--student-width));
+    padding-block: clamp(1.25rem, 3.75vw, 3rem) clamp(2rem, 5vw, 4rem);
+    display: grid;
+    gap: clamp(1rem, 3vw, var(--student-gap));
+    color: var(--ink);
 }
-.student-profile dl { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin: 0; }
-.student-profile dt { font-weight: 750; }
-.student-profile dd { margin: 0; }
-.student-profile dd, .student-profile p { color: var(--muted); }
-.student-profile > a { align-self: start; }
+:root[data-theme="dark"] .student-dashboard {
+    --student-width: 75rem;
+    --student-gap: 1.5rem;
+    --student-heading-gap: .75rem;
+    --student-feature-row: auto;
+    --student-feature-padding: 1.25rem;
+    --student-service-columns: repeat(4, minmax(0, 1fr));
+    --student-room-icon: url('../images/home-services/room-dark.svg');
+    --student-lost-icon: url('../images/home-services/lost-found-dark.svg');
+    --student-location-icon: url('../images/student-dashboard/lokasi-dark.svg');
+    --student-facility-icon: url('../images/student-dashboard/fasilitas-dark.svg');
+    --student-welcome-art: url('../images/student-dashboard/modul-dark.svg');
+    --student-route-art: url('../images/student-dashboard/jejak-dark.svg');
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .student-dashboard {
+        --student-width: 75rem;
+        --student-gap: 1.5rem;
+        --student-heading-gap: .75rem;
+        --student-feature-row: auto;
+        --student-feature-padding: 1.25rem;
+        --student-service-columns: repeat(4, minmax(0, 1fr));
+        --student-room-icon: url('../images/home-services/room-dark.svg');
+        --student-lost-icon: url('../images/home-services/lost-found-dark.svg');
+        --student-location-icon: url('../images/student-dashboard/lokasi-dark.svg');
+        --student-facility-icon: url('../images/student-dashboard/fasilitas-dark.svg');
+        --student-welcome-art: url('../images/student-dashboard/modul-dark.svg');
+        --student-route-art: url('../images/student-dashboard/jejak-dark.svg');
+    }
+}
+main:has(> .student-dashboard) {
+    background: linear-gradient(light-dark(#f3f1f5, #181524), light-dark(#f8f7f4, #15121f) 78%);
+}
+.student-dashboard .student-welcome {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 2rem);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--student-welcome-art) right top / min(26%, 116px) auto no-repeat,
+        light-dark(#f8f7f4, #2e2850);
+}
+.student-dashboard .eyebrow { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+.student-dashboard .student-welcome h1 {
+    max-width: none;
+    margin: .5rem 0 0;
+    font-size: 1.75rem;
+    letter-spacing: -.022em;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+.student-dashboard .student-welcome-copy { margin-block-start: .5rem; max-width: 53ch; font-size: .875rem; color: var(--muted); }
+.student-dashboard .student-services { display: grid; gap: min(3vw, var(--student-heading-gap)); }
+.student-dashboard :is(.student-services-grid, .student-dashboard-grid) { display: grid; align-items: start; gap: 1rem; }
+.student-dashboard .student-featured {
+    display: grid;
+    align-content: space-between;
+    justify-items: start;
+    gap: .875rem;
+    min-width: 0;
+    padding: var(--student-feature-padding);
+    border: 1px solid light-dark(#282044, #7971a6);
+    border-radius: 1rem;
+    background: light-dark(#282044, #322b54);
+    color: #f6f2fc;
+}
+.student-dashboard .student-featured h3 { font-size: 1.5rem; line-height: 1.21; letter-spacing: -.01em; }
+.student-dashboard .student-featured p { margin-block-start: .5rem; max-width: 41ch; color: #d8d0ed; }
+.student-dashboard .student-service {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+    padding: clamp(.875rem, 2vw, 1.5rem);
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    background: var(--surface);
+    color: var(--ink);
+}
+.student-dashboard .student-service h3 { font-size: 1rem; line-height: 1.3; }
+.student-dashboard .student-service p { margin-block-start: .25rem; color: var(--muted); font-size: .8125rem; }
+.student-dashboard .student-service-arrow { color: var(--accent); }
+.student-dashboard .student-service-actions { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.student-dashboard .student-service-actions a { font-size: .875rem; }
+.student-dashboard .student-service-icon {
+    width: 2.375rem;
+    height: 2.375rem;
+    border-radius: .625rem;
+    background: var(--student-icon) center / 1.1875rem auto no-repeat var(--student-icon-surface);
+}
+.student-dashboard .student-service-room { --student-icon: var(--student-room-icon); --student-icon-surface: light-dark(#e6f2f9, #123047); }
+.student-dashboard .student-service-location { --student-icon: var(--student-location-icon); --student-icon-surface: light-dark(#e6f2f9, #2a2658); }
+.student-dashboard .student-service-facility { --student-icon: var(--student-facility-icon); --student-icon-surface: light-dark(#fbf1e3, #33270f); }
+.student-dashboard .student-service-items { --student-icon: var(--student-lost-icon); --student-icon-surface: light-dark(#e7f5ef, #12302a); }
+.student-dashboard a { min-height: 2.75rem; }
+.student-dashboard a:not(.student-service) { display: inline-flex; align-items: center; width: fit-content; max-width: 100%; }
+.student-dashboard .portal-service-links a { display: flex; width: 100%; }
+.student-dashboard .student-featured a { color: inherit; gap: .5rem; }
+.student-dashboard a.student-service { text-decoration: none; }
+.student-dashboard a.student-service:hover h3 { text-decoration: underline; }
+.student-dashboard :focus-visible { outline-color: var(--accent); }
+.student-dashboard .student-featured :focus-visible { outline-color: #d5cdff; }
+.student-dashboard :is(.student-activity, .student-inbox, .student-profile) {
+    min-width: 0;
+    padding: clamp(1rem, 2vw, 1.5rem);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--surface);
+    box-shadow: 0 1px 2px #1c143218;
+}
+.student-dashboard :is(.student-activity, .student-inbox, .student-profile) h2 { margin-block-end: .5rem; font-size: 1.0625rem; }
+.student-dashboard :is(.student-inbox p, .student-profile dd, .student-profile p) { color: var(--muted); font-size: .875rem; }
+.student-dashboard .student-profile dl { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin: 0; }
+.student-dashboard .student-profile dd { margin: 0; }
+.student-dashboard .student-profile dt { font-weight: 700; }
+.student-dashboard .student-welcome-reservation {
+    padding-inline: .875rem;
+    border-radius: .5rem;
+    background: light-dark(transparent, #edebf5);
+    color: light-dark(var(--accent), #282044);
+}
+
+@media (min-width: 48rem) {
+    .student-dashboard .student-welcome {
+        grid-template-columns: minmax(0, 1fr) auto;
+        background-image: var(--student-welcome-art), var(--student-route-art);
+        background-position: right top, 63% top .5rem;
+        background-size: 116px auto, 160px auto;
+        background-repeat: no-repeat;
+    }
+    .student-dashboard .student-welcome > div { position: relative; }
+}
+@media (min-width: 65rem) {
+    .student-dashboard .student-services-grid { grid-template-columns: var(--student-service-columns); align-items: stretch; }
+    .student-dashboard .student-featured { grid-row: var(--student-feature-row); }
+    .student-dashboard .student-dashboard-grid { grid-template-columns: minmax(0, 58fr) minmax(0, 42fr); gap: 1.5rem; }
+    :root[data-theme="light"] .student-dashboard .student-featured { align-self: start; min-height: 21.25rem; }
+    :root[data-theme="light"] .student-dashboard a.student-service { min-height: 10.125rem; }
+    :root[data-theme="dark"] .student-dashboard .student-service { grid-template-columns: minmax(0, 1fr); align-content: start; }
+    :root[data-theme="dark"] .student-dashboard :is(.student-service-actions, .student-service-arrow) { grid-column: 1; }
+}
+@media (min-width: 65rem) and (prefers-color-scheme: light) {
+    :root:not([data-theme]) .student-dashboard .student-featured { align-self: start; min-height: 21.25rem; }
+    :root:not([data-theme]) .student-dashboard a.student-service { min-height: 10.125rem; }
+}
+@media (min-width: 65rem) and (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .student-dashboard .student-service { grid-template-columns: minmax(0, 1fr); align-content: start; }
+    :root:not([data-theme]) .student-dashboard :is(.student-service-actions, .student-service-arrow) { grid-column: 1; }
+}
 .home-content [tabindex="-1"] { scroll-margin-block-start: 1rem; }
 .agenda-message { color: var(--muted); padding-block: .9rem; border-block: 1px solid var(--line); }
 .event-list li { border-top: 1px solid var(--line); padding-block: .875rem; }
@@ -556,7 +714,6 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 .classroom-results p { color: var(--muted); }
 
 @media (min-width: 45rem) {
-    .student-welcome, .student-dashboard-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
     .event-list .event-row, .event-detail-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
     :is(.report-list, .reservation-list) .event-row { grid-template-columns: minmax(0, 1fr) auto; }
 }

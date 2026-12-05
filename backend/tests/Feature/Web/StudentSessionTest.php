@@ -77,7 +77,7 @@ class StudentSessionTest extends TestCase
 
         $this->actingAs($student, 'web')->withSession([StudentSessionController::SESSION_KEY => true])
             ->get('/akun?user_id='.$other->id)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
-            ->assertSeeInOrder(['Halo, Mahasiswa dashboard', '1 notifikasi belum dibaca.', 'Akses cepat', 'Riwayat saya', 'Informasi akun'])
+            ->assertSeeInOrder(['Halo, Mahasiswa dashboard', 'Akses cepat', 'Riwayat saya', '1 notifikasi belum dibaca.', 'Informasi akun'])
             ->assertSee('Notifikasi, 1 belum dibaca')->assertSee('Program studi dan kelas belum tercatat')
             ->assertDontSee($other->name)->assertDontSee('Notifikasi rahasia akun lain');
         $this->assertSame([[$student->id]], $queries);

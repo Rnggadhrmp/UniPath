@@ -3,17 +3,40 @@
 @section('content')
     <div class="home-edition">
         <div class="home-overview">
-            <div class="shell home-overview-grid">
+            <div class="home-atrium" aria-hidden="true"></div>
+            <div class="home-wayfinding" aria-hidden="true"></div>
+            <div class="home-overview-grid">
                 <section class="home-intro" aria-labelledby="judul-beranda">
-                    <p class="eyebrow">Fakultas Teknik Universitas Negeri Padang</p>
-                    <h1 id="judul-beranda">Portal layanan kampus <span>FT UNP</span></h1>
-                    <p class="intro">Gunakan UniPath untuk menemukan lokasi, melihat agenda, dan mengakses layanan mahasiswa sehari-hari.</p>
+                    <p class="home-eyebrow">Portal layanan kampus FT UNP</p>
+                    <h1 id="judul-beranda">Kampus Anda,<br> <span>terpetakan</span> dalam satu platform.</h1>
+                    <p class="home-description">UniPath membantu mahasiswa Fakultas Teknik Universitas Negeri Padang menemukan gedung dan ruang, melihat agenda kampus, mengajukan peminjaman ruang, dan melaporkan fasilitas.</p>
                     <div class="home-actions">
                         <a class="button" href="#layanan">Jelajahi layanan <span aria-hidden="true">↓</span></a>
-                        <a class="event-action" href="{{ route('portal.locations.index') }}">Buka direktori lokasi <span aria-hidden="true">→</span></a>
+                        <a class="button home-action-secondary" href="{{ route('portal.locations.index') }}">Jelajahi Lokasi</a>
                     </div>
+                    <dl class="home-metadata">
+                        <div><dt>Gedung kampus</dt><dd>Data simulasi</dd></div>
+                        <div><dt>Layanan terpadu</dt><dd>Satu akun mahasiswa</dd></div>
+                        <div><dt>Navigasi gedung</dt><dd>Melalui aplikasi Android</dd></div>
+                    </dl>
                 </section>
-                <div class="home-atrium" aria-hidden="true"><span></span></div>
+                <figure class="home-preview">
+                    <div class="home-preview-heading">
+                        <div>
+                            <p class="home-preview-title">Contoh Gedung A, Lantai 2</p>
+                            <p>Pratinjau denah</p>
+                        </div>
+                        <p class="home-preview-badge">Ilustrasi</p>
+                    </div>
+                    <div class="home-preview-plan" aria-hidden="true">
+                        <span class="home-preview-pin home-preview-origin">Anda di sini</span>
+                        <span class="home-preview-pin home-preview-destination">Ruang A.204</span>
+                    </div>
+                    <figcaption>
+                        <span>Denah simulasi, bukan denah resmi</span>
+                        <span>Contoh jalur dalam gedung</span>
+                    </figcaption>
+                </figure>
             </div>
         </div>
 

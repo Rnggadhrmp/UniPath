@@ -1,0 +1,19 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="230" height="143.75" viewBox="0 0 230 143.75" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Latar UniPath / atrium" opacity="0.61">
+<path id="Vector" d="M21.5625 89.8438L107.812 46.7188L201.25 89.8438L115 132.969L21.5625 89.8438Z" fill="#AA9DCE" fill-opacity="0.27"/>
+<path id="Vector_2" d="M21.5625 79.0625L107.812 35.9375L201.25 79.0625L115 122.188L21.5625 79.0625Z" fill="#6352A0" fill-opacity="0.24"/>
+<path id="Vector_3" d="M21.5625 68.2812L107.812 25.1562L201.25 68.2812L115 111.406L21.5625 68.2812Z" fill="#AA9DCE" fill-opacity="0.28" stroke-width="1.61719" stroke="#6352A0"/>
+<path id="Vector_4" d="M80.8594 50.3125L143.75 80.8594M48.5156 66.4844L106.016 37.7344L170.703 68.2812L113.203 97.0312L48.5156 66.4844Z" stroke-width="1.61719" stroke="#6352A0"/>
+<path id="Vector_5" d="M163.516 80.8594C181.379 80.8594 195.859 66.3786 195.859 48.5156C195.859 30.6527 181.379 16.1719 163.516 16.1719C145.653 16.1719 131.172 30.6527 131.172 48.5156C131.172 66.3786 145.653 80.8594 163.516 80.8594Z" fill="url(#paint0_radial_0_30)"/>
+<path id="Vector_6" d="M14.375 109.609H61.0938L89.8438 95.2344H131.172L177.891 71.875H212.031" stroke-width="2.51562" stroke="#6352A0"/>
+<path id="Vector_7" d="M14.375 114.102C16.856 114.102 18.8672 112.09 18.8672 109.609C18.8672 107.128 16.856 105.117 14.375 105.117C11.894 105.117 9.88281 107.128 9.88281 109.609C9.88281 112.09 11.894 114.102 14.375 114.102Z" fill="#6352A0"/>
+<path id="Vector_8" d="M210.234 77.2656C213.212 77.2656 215.625 74.8522 215.625 71.875C215.625 68.8978 213.212 66.4844 210.234 66.4844C207.257 66.4844 204.844 68.8978 204.844 71.875C204.844 74.8522 207.257 77.2656 210.234 77.2656Z" fill="#A88775"/>
+</g>
+<defs>
+<radialGradient id="paint0_radial_0_30" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(149.284 32.3438) scale(51.75)">
+<stop stop-color="#AA9DCE" stop-opacity="0.15"/>
+<stop offset="0.72" stop-color="#AA9DCE" stop-opacity="0.55"/>
+<stop offset="1" stop-color="#6352A0" stop-opacity="0.7"/>
+</radialGradient>
+</defs>
+</svg>

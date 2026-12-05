@@ -3,10 +3,10 @@
 @section('title', 'Lokasi kampus · UniPath')
 
 @section('content')
-    <div class="shell events-page location-edition campus-public">
+    <div class="shell events-page location-edition location-edition-index campus-public">
         <header class="events-heading">
-            <p class="eyebrow">Direktori FT UNP</p>
-            <h1>Lokasi kampus</h1>
+            <p class="eyebrow">Direktori lokasi</p>
+            <h1>Gedung dan ruang FT UNP</h1>
             <p class="intro">Cari gedung yang sudah dipublikasikan dan lihat informasi lantai serta ruang yang tersedia.</p>
         </header>
 
@@ -49,7 +49,7 @@
                                 <a href="{{ route('portal.locations.show', $building->code) }}">
                                     <span class="eyebrow">{{ $building->code }}</span>
                                     <strong>{{ $building->name }}</strong>
-                                    <span class="location-result-arrow" aria-hidden="true">→</span>
+                                    <span class="location-result-arrow" aria-hidden="true">Lihat detail →</span>
                                 </a>
                             </li>
                         @endforeach

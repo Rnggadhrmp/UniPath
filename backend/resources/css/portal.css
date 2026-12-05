@@ -859,3 +859,79 @@ main:has(> .location-edition) {
         --error: #ffb5b5;
     }
 }
+
+.location-edition .events-heading h1 {
+    font-size: clamp(1.85rem, 3vw, 2.75rem);
+    line-height: 1.15;
+}
+.location-edition .location-layout h2 {
+    font-size: clamp(1.25rem, 2vw, 1.65rem);
+    line-height: 1.3;
+}
+.location-edition-index .location-layout { grid-template-columns: minmax(0, 1fr); }
+.location-edition-index .location-search {
+    max-width: 42rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+.location-edition-index .location-search-controls { gap: .5rem; }
+.location-edition-index .location-search input { flex-basis: 10rem; }
+.location-edition-index .location-results {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: clamp(.75rem, 2vw, 1.25rem);
+}
+.location-edition-index .location-results a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    align-content: start;
+    gap: .375rem;
+    border-top: 0;
+}
+.location-edition-index .location-results a::before {
+    content: "";
+    min-height: clamp(2.75rem, 6vw, 4.5rem);
+    margin-bottom: .375rem;
+    border-radius: .375rem;
+    background:
+        linear-gradient(var(--accent), var(--accent)) 18% 30% / 38% 2px no-repeat,
+        linear-gradient(var(--line), var(--line)) 65% 58% / 46% 2px no-repeat,
+        linear-gradient(var(--line), var(--line)) 37% 76% / 40% 2px no-repeat,
+        var(--accent-soft);
+}
+.location-edition .location-result-arrow {
+    grid-area: auto;
+    align-self: end;
+    color: var(--accent);
+    font-size: .875rem;
+    font-weight: 750;
+    padding-top: .5rem;
+}
+.location-edition .campus-empty {
+    padding: clamp(1rem, 3vw, 1.75rem);
+    border-radius: .375rem;
+}
+.location-edition .location-note {
+    max-width: 42rem;
+    border: 1px solid var(--line);
+    border-inline-start: 3px solid var(--accent);
+    border-radius: .375rem;
+}
+.location-edition .location-note h2 { font-size: 1.125rem; }
+.location-edition .location-rooms li {
+    align-content: start;
+    flex-direction: column;
+    border-radius: .375rem;
+    min-width: 0;
+}
+@media (min-width: 60rem) {
+    .location-edition-index .events-heading {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        align-items: end;
+        column-gap: 2rem;
+    }
+    .location-edition-index .events-heading h1 { grid-column: 1; }
+    .location-edition-index .events-heading .intro { margin: 0; }
+}

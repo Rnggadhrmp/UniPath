@@ -21,8 +21,8 @@
             <a href="{{ route($route) }}" @if (request()->routeIs($route, $routes)) aria-current="{{ request()->routeIs($route) ? 'page' : 'location' }}" @endif>{{ $label }}</a>
         </li>
     @endforeach
-    <li><a href="{{ route('portal.home') }}#layanan">Layanan</a></li>
-    <li><a href="{{ route('portal.home') }}#android">Aplikasi Android</a></li>
+    <li><a href="{{ request()->routeIs('portal.home') ? '#layanan' : route('portal.home').'#layanan' }}">Layanan</a></li>
+    <li><a href="{{ request()->routeIs('portal.home') ? '#android' : route('portal.home').'#android' }}">Aplikasi Android</a></li>
 </ul>
 
 @if ($hasStudentNavigation)

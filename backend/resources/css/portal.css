@@ -81,7 +81,12 @@ a { color: var(--accent); text-underline-offset: .22em; }
     text-decoration: none;
     white-space: nowrap;
 }
-.brand img { flex: none; }
+.brand img {
+    flex: none;
+    padding: .375rem;
+    border-radius: .5625rem;
+    background: #251a43;
+}
 .brand small { display: block; margin-top: .2rem; font-size: .75rem; color: var(--muted); }
 .portal-navigation { grid-column: 1 / -1; grid-row: 2; }
 .portal-campus-links { display: flex; flex-direction: column; }
@@ -129,33 +134,57 @@ summary::after { content: ''; inline-size: .5rem; block-size: .5rem; border: sol
 
 .portal-theme-toggle {
     grid-area: 1 / 3;
+    position: relative;
+    isolation: isolate;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 4px;
     min-height: 44px;
     padding: 3px;
-    border: 1px solid var(--muted);
-    border-radius: 10px;
-    background: var(--surface);
+    border: 1px solid light-dark(#b8aec8, #74698d);
+    border-radius: 999px;
+    background: light-dark(#eeeaf6, #282044);
+    box-shadow: inset 0 1px 2px light-dark(#251a4310, #0f0d1a40);
     cursor: pointer;
 }
 .portal-theme-toggle[hidden] { display: none; }
+.portal-theme-toggle::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-inline-start: 3px;
+    inset-block-start: 50%;
+    width: 31px;
+    height: 30px;
+    border-radius: 999px;
+    background: light-dark(#fff, #a89dff);
+    box-shadow: 0 1px 4px light-dark(#251a4326, #0f0d1a55);
+    transform: translateY(-50%);
+    transition: transform 240ms cubic-bezier(.2, .7, .25, 1), opacity 240ms ease;
+    pointer-events: none;
+}
+.portal-theme-toggle[aria-pressed="true"]::before {
+    transform: translate(35px, -50%);
+}
+.portal-theme-toggle:hover { border-color: var(--accent); }
+.portal-theme-toggle:active::before { opacity: .82; }
+@media (prefers-reduced-motion: reduce) {
+    .portal-theme-toggle::before { transition: none; }
+}
 .portal-theme-toggle span {
     width: 31px;
     height: 26px;
-    border-radius: 6px;
     background: center / 18px no-repeat;
 }
 .portal-theme-toggle .theme-sun { background-size: 18.7px; background-image: url('../images/portal-theme/sun-light.svg'); }
 .portal-theme-toggle .theme-moon { background-size: 16.0479px; background-image: url('../images/portal-theme/moon-light.svg'); }
 .portal-theme-toggle:hover .theme-moon { background-image: url('../images/portal-theme/moon-light-hover.svg'); }
-.portal-theme-toggle[aria-pressed="false"] .theme-sun { background-color: #eae8fc; }
 .portal-theme-toggle[aria-pressed="true"] .theme-sun { background-image: url('../images/portal-theme/sun-dark.svg'); }
 .portal-theme-toggle[aria-pressed="true"]:hover .theme-sun { background-image: url('../images/portal-theme/sun-dark-hover.svg'); }
 .portal-theme-toggle[aria-pressed="true"] .theme-moon {
-    background-image: url('../images/portal-theme/moon-dark.svg');
-    background-color: #6f69e6;
+    background: #251a43;
+    mask: url('../images/portal-theme/moon-dark.svg') center / 16.0479px no-repeat;
 }
 @media (width < 30rem) {
     .header-inner { grid-template-columns: minmax(0, 1fr) auto auto; }
@@ -435,7 +464,7 @@ main:has(> .student-dashboard) {
     :root:not([data-theme]) .student-dashboard .student-service { grid-template-columns: minmax(0, 1fr); align-content: start; }
     :root:not([data-theme]) .student-dashboard :is(.student-service-actions, .student-service-arrow) { grid-column: 1; }
 }
-.home-content [tabindex="-1"] { scroll-margin-block-start: 1rem; }
+.home-content :is(#layanan, #android) { scroll-margin-block-start: 1rem; }
 .agenda-message { color: var(--muted); padding-block: .9rem; border-block: 1px solid var(--line); }
 .event-list li { border-top: 1px solid var(--line); padding-block: .875rem; }
 .event-list h3 { font-size: 1.075rem; }
@@ -478,7 +507,8 @@ main:has(> .student-dashboard) {
     flex: 0 0 2rem;
     block-size: 2rem;
     border-radius: .5rem;
-    background: light-dark(#282044, #6f68e6) url('../images/portal-promotion/tanda-unipath.svg') center / .9375rem auto no-repeat;
+    padding: .3125rem;
+    background: light-dark(#282044, #6f68e6);
 }
 .site-footer .footer-description { max-width: 34ch; margin-block-start: 1rem; }
 .site-footer p, .site-footer a { color: var(--footer-copy); }
@@ -1267,10 +1297,6 @@ main:has(> .student-notifications) { background: light-dark(#f3f1f5, #191626); }
 
 /* Masuk Mahasiswa · Figma 5:7407 dan 5:9378. */
 .login-page {
-    --login-form-width: 23.75rem;
-    --login-identity-column: 45.454%;
-    --login-terrace: url('../images/student-login/teras-light.svg');
-    --login-portico: url('../images/student-login/portico-light.svg');
     --login-lock: url('../images/student-login/gembok-light.svg');
     --login-eye: url('../images/student-login/mata-light.svg');
     --login-input-line: light-dark(#827a99, #797493);
@@ -1286,19 +1312,11 @@ main:has(> .student-notifications) { background: light-dark(#f3f1f5, #191626); }
     color: var(--ink);
 }
 :root[data-theme="dark"] .login-page {
-    --login-form-width: 25rem;
-    --login-identity-column: 50%;
-    --login-terrace: url('../images/student-login/teras-dark.svg');
-    --login-portico: url('../images/student-login/portico-dark.svg');
     --login-lock: url('../images/student-login/gembok-dark.svg');
     --login-eye: url('../images/student-login/mata-dark.svg');
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme]) .login-page {
-        --login-form-width: 25rem;
-        --login-identity-column: 50%;
-        --login-terrace: url('../images/student-login/teras-dark.svg');
-        --login-portico: url('../images/student-login/portico-dark.svg');
         --login-lock: url('../images/student-login/gembok-dark.svg');
         --login-eye: url('../images/student-login/mata-dark.svg');
     }
@@ -1308,19 +1326,66 @@ main:has(> .student-notifications) { background: light-dark(#f3f1f5, #191626); }
     display: grid;
     place-items: center;
     min-width: 0;
-    padding: 4.5rem clamp(1rem, 3vw, 3.5rem) 2rem;
-    background: var(--login-terrace) right top / 72px 45px no-repeat,
-        var(--login-portico) right .5rem top 1.75rem / 7rem auto no-repeat,
-        linear-gradient(light-dark(#f5f2f5, #1d182a), light-dark(#f8f7f4, #0f0d1a) 78%);
+    padding: clamp(2rem, 5vh, 3.5rem) clamp(1rem, 3vw, 3.5rem);
+    background: light-dark(#f5f2f5, #1d182a);
+}
+@media (min-width: 60rem) {
+    .login-panel {
+        --login-orbit-line: light-dark(#8f7ccdb3, #a08bd366);
+        --login-orbit-width: clamp(15rem, 23vw, 20rem);
+        --login-orbit-stroke: 2px;
+        --login-orbit-dot: light-dark(#9d88c599, #b49eea80);
+        position: relative;
+        isolation: isolate;
+        overflow: clip;
+    }
+    .login-panel::before,
+    .login-panel::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        width: var(--login-orbit-width);
+        aspect-ratio: 2 / 1;
+        border: var(--login-orbit-stroke) solid var(--login-orbit-line);
+        border-radius: 50%;
+        outline: var(--login-orbit-stroke) solid var(--login-orbit-line);
+        outline-offset: .75rem;
+        background: radial-gradient(circle at 25% 7%, var(--login-orbit-dot) 2px, transparent 2.5px),
+            radial-gradient(circle at 78% 91%, var(--login-orbit-dot) 2px, transparent 2.5px);
+        pointer-events: none;
+    }
+    .login-panel::before {
+        inset-block-start: -2rem;
+        inset-inline-end: -2.25rem;
+        rotate: -24deg;
+    }
+    .login-panel::after {
+        inset-block-end: -3rem;
+        inset-inline-start: -2.75rem;
+        rotate: 156deg;
+    }
+}
+@media (min-width: 60rem) {
+    :root[data-theme="dark"] .login-panel {
+        --login-orbit-width: clamp(12rem, 24vw, 22rem);
+        --login-orbit-stroke: 1px;
+    }
+}
+@media (min-width: 60rem) and (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .login-panel {
+        --login-orbit-width: clamp(12rem, 24vw, 22rem);
+        --login-orbit-stroke: 1px;
+    }
 }
 .login-page .login-form {
-    width: min(100%, var(--login-form-width));
+    width: min(100%, 30rem);
     min-width: 0;
     gap: 1.25rem;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: light-dark(#fff, #252033);
+    box-shadow: 0 .25rem 1rem light-dark(#251a4310, #0f0d1a24);
     font-size: .875rem;
 }
 .login-heading h1 {
@@ -1387,53 +1452,60 @@ main:has(> .student-notifications) { background: light-dark(#f3f1f5, #191626); }
     text-underline-offset: .2em;
 }
 .login-identity {
+    --login-illustration-opacity: .20;
+    --login-identity-ink: light-dark(#282044, #f2f0f8);
+    --login-identity-muted: light-dark(#493f62, #e3ddf2);
+    --login-identity-accent: light-dark(#4338a0, #e7dfff);
     grid-area: identity;
+    position: relative;
+    isolation: isolate;
     display: grid;
     align-content: space-between;
     gap: 1.5rem;
     min-width: 0;
-    padding: clamp(1.25rem, 4vw, 3.5rem);
-    background: light-dark(#282044, #17142a);
-    background: linear-gradient(160deg, light-dark(#282044, #221e3a), light-dark(#282044, #0f0d1a));
-    color: #f2f0f8;
+    padding: clamp(1.25rem, 5vw, 3.5rem);
+    background: light-dark(#f3eef8, #241a41);
+    color: var(--login-identity-ink);
+}
+:root[data-theme="dark"] .login-identity { --login-illustration-opacity: .30; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .login-identity { --login-illustration-opacity: .30; }
+}
+.login-campus-illustration {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: center 45%;
+    opacity: var(--login-illustration-opacity);
+    pointer-events: none;
 }
 .login-brand { display: flex; align-items: center; gap: .75rem; line-height: 1.15; }
 .login-brand-mark {
-    display: grid;
     flex: 0 0 2.25rem;
     height: 2.25rem;
-    place-items: center;
+    padding: .375rem;
     border-radius: .625rem;
     background: light-dark(#fff, #8b84f5);
 }
-.login-brand-mark::before {
-    content: '';
-    width: 1.125rem;
-    height: 1.125rem;
-    background: light-dark(#4338ca, #17132d);
-    mask: url('../images/portal-promotion/tanda-unipath.svg') center / contain no-repeat;
-}
-.login-brand p > span { display: block; color: #c9c5e0; font-size: .75rem; }
-.login-identity-copy { max-width: 29rem; color: #d1cbe6; font-size: .9375rem; }
+.login-brand p > span { display: block; color: var(--login-identity-muted); font-size: .75rem; }
+.login-identity-copy { max-width: 29rem; color: var(--login-identity-muted); font-size: .9375rem; }
 .login-identity-copy p + p { margin-block-start: .75rem; }
-.login-kicker { color: #c2bcff; font-size: .75rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
-.login-identity-copy .login-tagline { color: #f2f0f8; font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 750; letter-spacing: -.01em; line-height: 1.1875; }
-@media (min-width: 42rem) {
-    .login-panel { padding-block: 5rem; background-size: 72px 45px, 160px 56px, auto; background-position: right top, right .5rem top 4.75rem, center; }
+.login-kicker { color: var(--login-identity-accent); font-size: .75rem; font-weight: 750; letter-spacing: .08em; }
+.login-tagline { color: var(--login-identity-ink); font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 750; line-height: 1.1875; }
+@media (width < 60rem) {
+    .login-campus-illustration { display: none; }
 }
 @media (min-width: 60rem) {
     .login-page {
         grid-template-areas: 'identity form';
-        grid-template-columns: minmax(0, var(--login-identity-column)) minmax(0, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0;
-        min-height: 50rem;
+        min-block-size: clamp(0px, 100svh - 4.5rem, 40rem);
     }
-    .login-identity { grid-template-rows: auto 1fr; }
-    .login-identity-copy { align-self: center; }
-    :root[data-theme="dark"] .login-identity-copy { align-self: end; }
-}
-@media (min-width: 60rem) and (prefers-color-scheme: dark) {
-    :root:not([data-theme]) .login-identity-copy { align-self: end; }
 }
 /* Palet lokal untuk daftar, detail, dan respons acara yang tidak tersedia. */
 main:has(> .agenda-edition) {

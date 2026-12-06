@@ -64,12 +64,14 @@
             </form>
         </div>
         <aside class="login-identity" aria-label="Portal mahasiswa FT UNP">
+            <img class="login-campus-illustration" src="{{ asset('branding/campus-login.webp') }}"
+                width="960" height="960" alt="" loading="lazy" decoding="async">
             <div class="login-brand">
-                <span class="login-brand-mark" aria-hidden="true"></span>
+                <img class="login-brand-mark" src="{{ asset('branding/unipath-symbol-light.png') }}" width="36" height="36" alt="">
                 <p><strong>UniPath</strong><span>FT UNP</span></p>
             </div>
             <div class="login-identity-copy">
-                <p class="login-kicker">Portal mahasiswa</p>
+                <p class="login-kicker">YOUR CAMPUS JOURNEY</p>
                 <p class="login-tagline">Satu akun untuk semua layanan kampus.</p>
                 <p>Akses pencarian ruang, laporan fasilitas, dan layanan mahasiswa UniPath.</p>
             </div>

@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Portal layanan kampus Fakultas Teknik Universitas Negeri Padang.">
     <title>@yield('title', 'UniPath · Portal FT UNP')</title>
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('branding/unipath-icon-16.png') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('branding/unipath-icon-32.png') }}">
     <script>
         try {
             const theme = localStorage.getItem('unipath.portal.theme');
@@ -24,7 +25,7 @@
     <header class="site-header" data-portal-header>
         <div class="shell header-inner">
             <a class="brand" href="{{ route('portal.home') }}" aria-label="UniPath, beranda">
-                <img src="{{ asset('favicon.svg') }}" width="40" height="40" alt="">
+                <img src="{{ asset('branding/unipath-symbol-dark.png') }}" width="40" height="40" alt="">
                 <span>UniPath <small>FT UNP</small></span>
             </a>
             <nav id="portal-navigation" class="portal-navigation" aria-label="Navigasi utama">
@@ -54,7 +55,7 @@
             <div class="footer-grid">
                 <div class="footer-column">
                     <div class="footer-brand">
-                        <span class="footer-brand-mark" aria-hidden="true"></span>
+                        <img class="footer-brand-mark" src="{{ asset('branding/unipath-symbol-dark.png') }}" width="32" height="32" alt="">
                         <div>
                             <strong>UniPath</strong>
                             <p>Fakultas Teknik Universitas Negeri Padang</p>

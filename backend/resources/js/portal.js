@@ -89,8 +89,16 @@ if (header) {
         if (!section) return;
 
         setMenu(false);
-        section.setAttribute('tabindex', '-1');
-        section.focus();
+        if (event.detail !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+        const heading = document.getElementById(section.getAttribute('aria-labelledby'));
+        if (!heading) return;
+
+        event.preventDefault();
+        if (location.hash === link.hash) section.scrollIntoView();
+        else location.hash = link.hash;
+        heading.setAttribute('tabindex', '-1');
+        heading.focus({ preventScroll: true });
     });
 
     desktop.addEventListener('change', () => {

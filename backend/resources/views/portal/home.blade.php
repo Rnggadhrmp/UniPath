@@ -41,7 +41,7 @@
         </div>
 
         <div class="shell home-content">
-            <section class="home-services" id="layanan" tabindex="-1" aria-labelledby="judul-layanan">
+            <section class="home-services" id="layanan" aria-labelledby="judul-layanan">
                 <header class="home-services-heading">
                     <div>
                         <p class="home-services-eyebrow">Layanan</p>
@@ -149,7 +149,7 @@
                 </ul>
             </section>
 
-            <section class="home-android" id="android" tabindex="-1" aria-labelledby="judul-android">
+            <section class="home-android" id="android" aria-labelledby="judul-android">
                 <div class="home-android-copy">
                     <p class="eyebrow">Khusus aplikasi Android</p>
                     <h2 id="judul-android">Navigasi dalam gedung, langsung di ponsel Anda.</h2>

@@ -22,6 +22,24 @@ class EventCalendarGrid extends StatelessWidget {
     final offset = first.weekday - 1;
     final total = DateUtils.getDaysInMonth(selected.year, selected.month);
 
+    const weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    final style = DefaultTextStyle.of(context).style;
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    );
+    // Use the same font and scaling as the visible headings.
+    var columnWidth = 48.0;
+    for (final label in [...weekdays, '28']) {
+      painter.text = TextSpan(text: label, style: style);
+      painter.layout();
+      final paddedWidth = (painter.width + 8).ceilToDouble();
+      if (paddedWidth > columnWidth) columnWidth = paddedWidth;
+    }
+    painter.dispose();
+    final gridWidth = columnWidth * weekdays.length;
+
     return Column(
       children: [
         Row(
@@ -49,35 +67,60 @@ class EventCalendarGrid extends StatelessWidget {
             ),
           ],
         ),
-        Row(
-          children: [
-            for (final day in const [
-              'Sen',
-              'Sel',
-              'Rab',
-              'Kam',
-              'Jum',
-              'Sab',
-              'Min',
-            ])
-              Expanded(child: Center(child: Text(day))),
-          ],
-        ),
-        for (var row = 0; row < (offset + total + 6) ~/ 7; row++)
-          Row(
-            children: [
-              for (var column = 0; column < 7; column++)
-                Expanded(
-                  child: _day(
-                    context,
-                    colors,
-                    locale,
-                    row * 7 + column - offset + 1,
-                    total,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final canScroll = gridWidth > constraints.maxWidth;
+            final grid = SizedBox(
+              width: canScroll ? gridWidth : constraints.maxWidth,
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      for (final day in weekdays)
+                        Expanded(
+                          child: Center(
+                            child: Text(day, style: style, softWrap: false),
+                          ),
+                        ),
+                    ],
+                  ),
+                  for (var row = 0; row < (offset + total + 6) ~/ 7; row++)
+                    Row(
+                      children: [
+                        for (var column = 0; column < 7; column++)
+                          Expanded(
+                            child: _day(
+                              context,
+                              colors,
+                              locale,
+                              row * 7 + column - offset + 1,
+                              total,
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            );
+            if (!canScroll) return grid;
+            return Column(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    'Geser untuk melihat hari lain',
+                    textAlign: TextAlign.center,
                   ),
                 ),
-            ],
-          ),
+                SingleChildScrollView(
+                  primary: false,
+                  scrollDirection: Axis.horizontal,
+                  child: grid,
+                ),
+              ],
+            );
+          },
+        ),
       ],
     );
   }
@@ -106,7 +149,7 @@ class EventCalendarGrid extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         onTap: () => onSelected(date),
         child: Container(
-          height: 48,
+          constraints: const BoxConstraints(minHeight: 48),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: active ? colors.primary : null,

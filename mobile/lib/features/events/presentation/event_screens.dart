@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/campus_service_page.dart';
 import '../application/event_providers.dart';
 import '../domain/event_models.dart';
 import '../domain/event_calendar_dates.dart';
@@ -32,209 +33,224 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
         ? null
         : ref.watch(campusEventsProvider(_filter));
     final categories = ref.watch(eventCategoriesProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Kegiatan Kampus')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.x4,
-              AppSpacing.x3,
-              AppSpacing.x4,
-              0,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(
-                      value: false,
-                      label: Text('Daftar'),
-                      icon: Icon(Icons.list),
-                    ),
-                    ButtonSegment(
-                      value: true,
-                      label: Text('Kalender'),
-                      icon: Icon(Icons.calendar_month_outlined),
-                    ),
-                  ],
-                  selected: {_showCalendar},
-                  onSelectionChanged: (selection) =>
-                      setState(() => _showCalendar = selection.first),
-                ),
-                const SizedBox(height: AppSpacing.x2),
-                if (!_showCalendar)
-                  Wrap(
-                    spacing: AppSpacing.x2,
+    return CampusServicePage(
+      title: 'Kegiatan Kampus',
+      body: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
+              child: SingleChildScrollView(
+                primary: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.x4,
+                    AppSpacing.x3,
+                    AppSpacing.x4,
+                    0,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _PeriodChip(
-                        label: 'Semua',
-                        value: null,
-                        selected: _period,
-                        onSelected: _selectPeriod,
+                      SegmentedButton<bool>(
+                        showSelectedIcon: false,
+                        style: SegmentedButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        segments: const [
+                          ButtonSegment(value: false, label: Text('Daftar')),
+                          ButtonSegment(value: true, label: Text('Kalender')),
+                        ],
+                        selected: {_showCalendar},
+                        onSelectionChanged: (selection) =>
+                            setState(() => _showCalendar = selection.first),
                       ),
-                      _PeriodChip(
-                        label: 'Akan datang',
-                        value: 'upcoming',
-                        selected: _period,
-                        onSelected: _selectPeriod,
-                      ),
-                      _PeriodChip(
-                        label: 'Selesai',
-                        value: 'past',
-                        selected: _period,
-                        onSelected: _selectPeriod,
+                      const SizedBox(height: AppSpacing.x2),
+                      if (!_showCalendar)
+                        Wrap(
+                          spacing: AppSpacing.x2,
+                          children: [
+                            _PeriodChip(
+                              label: 'Semua',
+                              value: null,
+                              selected: _period,
+                              onSelected: _selectPeriod,
+                            ),
+                            _PeriodChip(
+                              label: 'Akan datang',
+                              value: 'upcoming',
+                              selected: _period,
+                              onSelected: _selectPeriod,
+                            ),
+                            _PeriodChip(
+                              label: 'Selesai',
+                              value: 'past',
+                              selected: _period,
+                              onSelected: _selectPeriod,
+                            ),
+                          ],
+                        ),
+                      categories.when(
+                        loading: () => const Padding(
+                          padding: EdgeInsets.all(AppSpacing.x2),
+                          child: ServiceProgress('Memuat kategori…'),
+                        ),
+                        error: (_, _) => OutlinedButton(
+                          onPressed: () =>
+                              ref.invalidate(eventCategoriesProvider),
+                          child: const Text('Muat ulang kategori'),
+                        ),
+                        data: (items) => items.isEmpty
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: const EdgeInsets.only(
+                                  top: AppSpacing.x2,
+                                ),
+                                child: DropdownButtonFormField<String>(
+                                  isExpanded: true,
+                                  itemHeight: null,
+                                  initialValue: items.contains(_category)
+                                      ? _category
+                                      : null,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Kategori',
+                                  ),
+                                  items: [
+                                    const DropdownMenuItem(
+                                      value: null,
+                                      child: Text('Semua kategori'),
+                                    ),
+                                    ...items.map(
+                                      (item) => DropdownMenuItem(
+                                        value: item,
+                                        child: Text(item),
+                                      ),
+                                    ),
+                                  ],
+                                  onChanged: (value) => setState(() {
+                                    _category = value;
+                                    _page = 1;
+                                  }),
+                                ),
+                              ),
                       ),
                     ],
                   ),
-                categories.when(
-                  loading: () => const Padding(
-                    padding: EdgeInsets.all(AppSpacing.x2),
-                    child: LinearProgressIndicator(),
-                  ),
-                  error: (_, _) => const SizedBox.shrink(),
-                  data: (items) => items.isEmpty
-                      ? const SizedBox.shrink()
-                      : Padding(
-                          padding: const EdgeInsets.only(top: AppSpacing.x2),
-                          child: DropdownButtonFormField<String>(
-                            initialValue: items.contains(_category)
-                                ? _category
-                                : null,
-                            decoration: const InputDecoration(
-                              labelText: 'Kategori',
-                              border: OutlineInputBorder(),
-                              isDense: true,
-                            ),
-                            items: [
-                              const DropdownMenuItem(
-                                value: null,
-                                child: Text('Semua kategori'),
-                              ),
-                              ...items.map(
-                                (item) => DropdownMenuItem(
-                                  value: item,
-                                  child: Text(item),
-                                ),
-                              ),
-                            ],
-                            onChanged: (value) => setState(() {
-                              _category = value;
-                              _page = 1;
-                            }),
-                          ),
-                        ),
                 ),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.x2),
-          Expanded(
-            child: _showCalendar
-                ? _calendar(context)
-                : events!.when(
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
-                    error: (error, _) => _EventsError(
-                      error: error,
-                      onRetry: () =>
-                          ref.invalidate(campusEventsProvider(_filter)),
-                    ),
-                    data: (page) => page.items.isEmpty
-                        ? RefreshIndicator(
-                            onRefresh: () async =>
-                                ref.invalidate(campusEventsProvider(_filter)),
-                            child: ListView(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              children: [
-                                const SizedBox(height: 90),
-                                const Icon(
-                                  Icons.event_busy_outlined,
-                                  size: 42,
-                                  color: AppColors.textMuted,
-                                ),
-                                const SizedBox(height: AppSpacing.x3),
-                                Center(
-                                  child: Text(
-                                    page.publishedTotal == 0
-                                        ? 'Belum ada kegiatan yang dipublikasikan.'
-                                        : 'Tidak ada kegiatan yang sesuai dengan pilihan waktu atau kategori.',
-                                    textAlign: TextAlign.center,
+            const SizedBox(height: AppSpacing.x2),
+            Expanded(
+              child: _showCalendar
+                  ? _calendar(context)
+                  : events!.when(
+                      loading: () => const Center(
+                        child: ServiceProgress('Memuat kegiatan…'),
+                      ),
+                      error: (error, _) => _EventsError(
+                        error: error,
+                        onRetry: () =>
+                            ref.invalidate(campusEventsProvider(_filter)),
+                      ),
+                      data: (page) => page.items.isEmpty
+                          ? RefreshIndicator(
+                              onRefresh: () async =>
+                                  ref.invalidate(campusEventsProvider(_filter)),
+                              child: ListView(
+                                padding: const EdgeInsets.all(16),
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                children: [
+                                  const SizedBox(height: 24),
+                                  const Icon(
+                                    Icons.event_busy_outlined,
+                                    size: 42,
                                   ),
-                                ),
-                                if (page.publishedTotal > 0 &&
-                                    (_period != null || _category != null))
-                                  Center(
-                                    child: TextButton(
-                                      onPressed: () => setState(() {
-                                        _period = null;
-                                        _category = null;
-                                        _page = 1;
-                                      }),
-                                      child: const Text(
-                                        'Tampilkan semua kegiatan',
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          )
-                        : RefreshIndicator(
-                            onRefresh: () async =>
-                                ref.invalidate(campusEventsProvider(_filter)),
-                            child: ListView.separated(
-                              padding: const EdgeInsets.fromLTRB(
-                                AppSpacing.x4,
-                                AppSpacing.x2,
-                                AppSpacing.x4,
-                                AppSpacing.x8,
-                              ),
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              itemCount:
-                                  page.items.length +
-                                  (page.currentPage > 1 ? 1 : 0) +
-                                  (page.currentPage < page.lastPage ? 1 : 0),
-                              separatorBuilder: (_, _) =>
                                   const SizedBox(height: AppSpacing.x3),
-                              itemBuilder: (context, index) {
-                                if (page.currentPage > 1 && index == 0) {
-                                  return OutlinedButton.icon(
-                                    onPressed: () => setState(
-                                      () => _page = page.currentPage - 1,
-                                    ),
-                                    icon: const Icon(Icons.expand_less_rounded),
-                                    label: const Text('Halaman sebelumnya'),
-                                  );
-                                }
-                                final itemIndex =
-                                    index - (page.currentPage > 1 ? 1 : 0);
-                                if (itemIndex == page.items.length) {
-                                  return OutlinedButton.icon(
-                                    onPressed: () => setState(
-                                      () => _page = page.currentPage + 1,
-                                    ),
-                                    icon: const Icon(Icons.expand_more_rounded),
-                                    label: const Text('Halaman berikutnya'),
-                                  );
-                                }
-                                final event = page.items[itemIndex];
-                                return _EventCard(
-                                  event: event,
-                                  onTap: () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => CampusEventDetailScreen(
-                                        eventId: event.id,
-                                      ),
+                                  Center(
+                                    child: Text(
+                                      page.publishedTotal == 0
+                                          ? 'Belum ada kegiatan yang dipublikasikan.'
+                                          : 'Tidak ada kegiatan yang sesuai dengan pilihan waktu atau kategori.',
+                                      textAlign: TextAlign.center,
                                     ),
                                   ),
-                                );
-                              },
+                                  if (page.publishedTotal > 0 &&
+                                      (_period != null || _category != null))
+                                    Center(
+                                      child: TextButton(
+                                        onPressed: () => setState(() {
+                                          _period = null;
+                                          _category = null;
+                                          _page = 1;
+                                        }),
+                                        child: const Text(
+                                          'Tampilkan semua kegiatan',
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            )
+                          : RefreshIndicator(
+                              onRefresh: () async =>
+                                  ref.invalidate(campusEventsProvider(_filter)),
+                              child: ListView.separated(
+                                padding: const EdgeInsets.fromLTRB(
+                                  AppSpacing.x4,
+                                  AppSpacing.x2,
+                                  AppSpacing.x4,
+                                  AppSpacing.x8,
+                                ),
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                itemCount:
+                                    page.items.length +
+                                    (page.currentPage > 1 ? 1 : 0) +
+                                    (page.currentPage < page.lastPage ? 1 : 0),
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: AppSpacing.x3),
+                                itemBuilder: (context, index) {
+                                  if (page.currentPage > 1 && index == 0) {
+                                    return OutlinedButton.icon(
+                                      onPressed: () => setState(
+                                        () => _page = page.currentPage - 1,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.expand_less_rounded,
+                                      ),
+                                      label: const Text('Halaman sebelumnya'),
+                                    );
+                                  }
+                                  final itemIndex =
+                                      index - (page.currentPage > 1 ? 1 : 0);
+                                  if (itemIndex == page.items.length) {
+                                    return OutlinedButton.icon(
+                                      onPressed: () => setState(
+                                        () => _page = page.currentPage + 1,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.expand_more_rounded,
+                                      ),
+                                      label: const Text('Halaman berikutnya'),
+                                    );
+                                  }
+                                  final event = page.items[itemIndex];
+                                  return _EventCard(
+                                    event: event,
+                                    onTap: () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => CampusEventDetailScreen(
+                                          eventId: event.id,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
                             ),
-                          ),
-                  ),
-          ),
-        ],
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -296,7 +312,7 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           if (state.isLoading)
-            const LinearProgressIndicator()
+            const ServiceProgress('Memuat kalender…')
           else if (state.hasError)
             _EventsError(
               error: state.error!,
@@ -337,10 +353,10 @@ class CampusEventDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(campusEventDetailProvider(eventId));
-    return Scaffold(
-      appBar: AppBar(title: const Text('Detail kegiatan')),
+    return CampusServicePage(
+      title: 'Detail kegiatan',
       body: result.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: ServiceProgress('Memuat kegiatan…')),
         error: (error, _) => _EventsError(
           error: error,
           onRetry: () => ref.invalidate(campusEventDetailProvider(eventId)),
@@ -361,19 +377,21 @@ class CampusEventDetailScreen extends ConsumerWidget {
             ],
             Text(
               event.title,
-              style: Theme.of(context).textTheme.headlineSmall
+              style: CampusServicePage.themeOf(context).textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: AppSpacing.x2),
             Wrap(
               spacing: AppSpacing.x2,
               runSpacing: AppSpacing.x2,
-              children: [
-                Chip(label: Text(event.category)),
-                Chip(label: Text(event.organizer)),
-              ],
+              children: [Chip(label: Text(event.category))],
             ),
             const SizedBox(height: AppSpacing.x3),
+            _DetailLine(
+              icon: Icons.groups_outlined,
+              label: 'Penyelenggara',
+              value: event.organizer,
+            ),
             _DetailLine(
               icon: Icons.schedule_outlined,
               label: 'Waktu (WIB)',
@@ -382,7 +400,9 @@ class CampusEventDetailScreen extends ConsumerWidget {
             _DetailLine(
               icon: Icons.place_outlined,
               label: 'Lokasi',
-              value: event.location,
+              value: event.location.trim().isEmpty
+                  ? 'Lokasi belum tersedia'
+                  : event.location,
             ),
             if (event.building != null)
               _DetailLine(
@@ -393,7 +413,7 @@ class CampusEventDetailScreen extends ConsumerWidget {
             const Divider(height: AppSpacing.x8),
             Text(
               'Tentang kegiatan',
-              style: Theme.of(context).textTheme.titleLarge
+              style: CampusServicePage.themeOf(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: AppSpacing.x2),
@@ -433,24 +453,37 @@ class _EventCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppRadius.control),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: Text(
+                      MaterialLocalizations.of(context)
+                          .formatFullDate(jakartaCalendarDay(event.startsAt)),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.x3),
                 Text(
                   event.title,
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: AppSpacing.x2),
-                Wrap(
-                  spacing: AppSpacing.x2,
-                  runSpacing: AppSpacing.x1,
-                  children: [
-                    Chip(label: Text(event.category)),
-                    Text(
-                      event.organizer,
-                      style: const TextStyle(color: AppColors.textSecondary),
-                    ),
-                  ],
+                Text(
+                  event.category,
+                  style: Theme.of(context).textTheme.labelLarge,
                 ),
-                const SizedBox(height: AppSpacing.x1),
+                const SizedBox(height: AppSpacing.x2),
                 _DetailLine(
                   icon: Icons.schedule_outlined,
                   label: 'Waktu (WIB)',
@@ -459,7 +492,9 @@ class _EventCard extends StatelessWidget {
                 _DetailLine(
                   icon: Icons.place_outlined,
                   label: 'Lokasi',
-                  value: event.location,
+                  value: event.location.trim().isEmpty
+                      ? 'Lokasi belum tersedia'
+                      : event.location,
                 ),
               ],
             ),
@@ -482,7 +517,7 @@ class _EventPoster extends ConsumerWidget {
     child: ref
         .watch(campusEventPosterProvider(url))
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: ServiceProgress('Memuat poster…')),
           error: (_, _) =>
               const _PosterFallback(label: 'Poster tidak dapat dimuat'),
           data: (bytes) => Image.memory(
@@ -500,16 +535,13 @@ class _PosterFallback extends StatelessWidget {
   final String label;
   @override
   Widget build(BuildContext context) => Container(
-    color: AppColors.brandTint,
+    color: Theme.of(context).colorScheme.surfaceContainerHigh,
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(
-          Icons.image_not_supported_outlined,
-          color: AppColors.brandPrimary,
-        ),
+        const Icon(Icons.image_not_supported_outlined),
         const SizedBox(height: AppSpacing.x1),
-        Text(label, style: const TextStyle(color: AppColors.textSecondary)),
+        Text(label, textAlign: TextAlign.center),
       ],
     ),
   );
@@ -530,7 +562,7 @@ class _DetailLine extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 19, color: AppColors.brandPrimary),
+        Icon(icon, size: 19, color: Theme.of(context).colorScheme.primary),
         const SizedBox(width: AppSpacing.x2),
         Expanded(child: Text('$label: $value')),
       ],
@@ -579,19 +611,21 @@ class _EventsError extends StatelessWidget {
         ? 'Layanan kegiatan sedang mengalami kendala.'
         : 'Kegiatan belum dapat dimuat. Coba lagi.';
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.x6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: AppSpacing.x3),
-            OutlinedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Coba lagi'),
-            ),
-          ],
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.x6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(message, textAlign: TextAlign.center),
+              const SizedBox(height: AppSpacing.x3),
+              OutlinedButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Coba lagi'),
+              ),
+            ],
+          ),
         ),
       ),
     );

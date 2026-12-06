@@ -68,6 +68,7 @@ flutter:
 
   assets:
     - assets/branding/unipath-symbol.png
+    - assets/branding/campus-login.webp
 
   # To add assets to your application, add an assets section, like this:
   # assets:

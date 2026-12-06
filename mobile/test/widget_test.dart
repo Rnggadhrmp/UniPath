@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:unipath/app.dart';
 import 'package:unipath/core/widgets/campus_route_pattern.dart';
 import 'package:unipath/core/widgets/unipath_bottom_pill.dart';
 import 'package:unipath/core/network/api_exception.dart';
@@ -17,6 +18,83 @@ import 'package:unipath/features/reporting/domain/report_models.dart';
 import 'package:unipath/features/reservations/reservation_repository.dart';
 
 void main() {
+  testWidgets(
+    'standard login and shell follow system dark with legacy isolation',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 520);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await tester.pumpWidget(_testApp(_FakeAuthRepository(), standard: true));
+      await tester.pumpAndSettle();
+      expect(
+        Theme.of(tester.element(find.byType(LoginScreen))).brightness,
+        Brightness.dark,
+      );
+      expect(find.text('YOUR CAMPUS JOURNEY'), findsOneWidget);
+      await tester.ensureVisible(find.text('Masuk'));
+      await tester.tap(find.text('Masuk'));
+      await tester.pumpAndSettle();
+      expect(find.text('Login ID wajib diisi.'), findsOneWidget);
+      await tester.ensureVisible(find.text('Jelajahi sebagai tamu'));
+      // Exercise the legacy dashboard at its existing supported text scale.
+      tester.platformDispatcher.textScaleFactorTestValue = 1;
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Jelajahi sebagai tamu'));
+      await tester.tap(find.text('Jelajahi sebagai tamu'));
+      await tester.pumpAndSettle();
+      final shell = find.byType(UniPathBottomPill);
+      expect(Theme.of(tester.element(shell)).brightness, Brightness.light);
+      final exploreTab = find.descendant(
+        of: shell,
+        matching: find.text('Jelajah'),
+      );
+      expect(Theme.of(tester.element(exploreTab)).brightness, Brightness.dark);
+      expect(
+        tester
+            .getSize(
+              find
+                  .ancestor(of: exploreTab, matching: find.byType(InkWell))
+                  .first,
+            )
+            .height,
+        greaterThanOrEqualTo(48),
+      );
+    },
+  );
+
+  testWidgets('shell labels fit in 320 dp at double text scale', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 520);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    int? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar: UniPathBottomPill(
+            labels: const ['Beranda', 'Jelajah', 'Profil'],
+            icons: const [Icons.home, Icons.explore, Icons.person],
+            selectedIndex: 0,
+            onSelected: (index) => selected = index,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Profil'));
+    expect(selected, 2);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('campus background is decorative and does not block controls', (
     tester,
   ) async {
@@ -165,7 +243,7 @@ void main() {
 
     expect(
       find.text(
-        'Tidak dapat terhubung ke server. Periksa Laravel dan koneksi USB.',
+        'Periksa koneksi internet Anda, lalu coba lagi. Jika masih gagal, coba beberapa saat lagi.',
       ),
       findsOneWidget,
     );
@@ -194,27 +272,30 @@ void main() {
   );
 }
 
-Widget _testApp(_FakeAuthRepository repository) => ProviderScope(
-  overrides: [
-    authRepositoryProvider.overrideWithValue(repository),
-    campusEventsProvider.overrideWith(
-      (ref, filter) async => const CampusEventPage(
-        items: [],
-        currentPage: 1,
-        lastPage: 1,
-        publishedTotal: 0,
-      ),
-    ),
-    unreadNotificationsProvider.overrideWith((ref) async => 0),
-    profileReportsProvider.overrideWith(
-      (ref, account) async => <CampusReport>[],
-    ),
-    profileReservationsProvider.overrideWith(
-      (ref, account) async => <Reservation>[],
-    ),
-  ],
-  child: const MaterialApp(home: AuthGate()),
-);
+Widget _testApp(_FakeAuthRepository repository, {bool standard = false}) =>
+    ProviderScope(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(repository),
+        campusEventsProvider.overrideWith(
+          (ref, filter) async => const CampusEventPage(
+            items: [],
+            currentPage: 1,
+            lastPage: 1,
+            publishedTotal: 0,
+          ),
+        ),
+        unreadNotificationsProvider.overrideWith((ref) async => 0),
+        profileReportsProvider.overrideWith(
+          (ref, account) async => <CampusReport>[],
+        ),
+        profileReservationsProvider.overrideWith(
+          (ref, account) async => <Reservation>[],
+        ),
+      ],
+      child: standard
+          ? const UniPathApp()
+          : const MaterialApp(home: AuthGate()),
+    );
 
 class _FakeAuthRepository implements AuthRepository {
   AuthUser? restoredUser;

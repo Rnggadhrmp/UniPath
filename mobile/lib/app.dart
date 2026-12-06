@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -11,9 +12,12 @@ class UniPathApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final restoring = ref.watch(
+    final usesLegacyContent = ref.watch(
       authControllerProvider.select(
-        (state) => state.isCheckingSession || state.sessionCheckFailed,
+        (state) =>
+            !state.isCheckingSession &&
+            !state.sessionCheckFailed &&
+            (state.user != null || state.isGuest),
       ),
     );
     return MaterialApp(
@@ -30,8 +34,17 @@ class UniPathApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
       // Legacy screens and their routes still render fixed light surfaces.
-      builder: (context, child) =>
-          restoring ? child! : Theme(data: AppTheme.light, child: child!),
+      builder: (context, child) {
+        final theme = usesLegacyContent ? AppTheme.light : Theme.of(context);
+        final dark = theme.brightness == Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+              .copyWith(
+                systemNavigationBarColor: theme.scaffoldBackgroundColor,
+              ),
+          child: usesLegacyContent ? Theme(data: theme, child: child!) : child!,
+        );
+      },
       home: const AuthGate(),
     );
   }

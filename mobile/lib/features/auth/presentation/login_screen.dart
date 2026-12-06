@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/unipath_brand.dart';
-import '../../../core/widgets/campus_route_pattern.dart';
 import '../application/auth_controller.dart';
 import 'auth_messages.dart';
 
@@ -43,15 +42,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
     final error = authState.error;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minHeight: constraints.maxHeight - 64,
+                minHeight: (constraints.maxHeight - 40)
+                    .clamp(0, double.infinity)
+                    .toDouble(),
               ),
               child: Center(
                 child: ConstrainedBox(
@@ -60,48 +63,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SizedBox(
-                        height: 72,
-                        child: Stack(
-                          children: [
-                            const Positioned(
-                              top: 0,
-                              right: 0,
-                              width: 82,
-                              height: 72,
-                              child: CampusRoutePattern(
-                                style: CampusPatternStyle.route,
-                              ),
-                            ),
-                            const Center(child: UniPathBrand(markSize: 52)),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.x6),
-                      Text(
-                        'Temukan jalan di kampus',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.5,
-                            ),
-                      ),
-                      const SizedBox(height: AppSpacing.x2),
-                      Text(
-                        'Masuk dengan akun mahasiswa atau dosen untuk melanjutkan.',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyLarge
-                            ?.copyWith(color: AppColors.textSecondary),
-                      ),
-                      const SizedBox(height: AppSpacing.x6),
+                      const _LoginIdentity(),
+                      const SizedBox(height: AppSpacing.x4),
                       Card(
-                        elevation: 0,
-                        color: AppColors.surface,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.card),
-                          side: const BorderSide(color: AppColors.border),
-                        ),
                         child: Padding(
                           padding: const EdgeInsets.all(AppSpacing.x5),
                           child: Form(
@@ -136,11 +100,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   obscureText: _obscurePassword,
                                   textInputAction: TextInputAction.done,
                                   autofillHints: const [AutofillHints.password],
-                                  onFieldSubmitted: (_) => _submit(),
+                                  onFieldSubmitted: (_) {
+                                    if (!authState.isSubmitting) _submit();
+                                  },
                                   decoration: InputDecoration(
                                     labelText: 'Password',
                                     prefixIcon: const Icon(Icons.lock_outline),
                                     suffixIcon: IconButton(
+                                      constraints: const BoxConstraints(
+                                        minWidth: 48,
+                                        minHeight: 48,
+                                      ),
                                       tooltip: _obscurePassword
                                           ? 'Tampilkan password'
                                           : 'Sembunyikan password',
@@ -172,12 +142,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       ? null
                                       : _submit,
                                   child: authState.isSubmitting
-                                      ? const SizedBox(
+                                      ? SizedBox(
                                           width: 22,
                                           height: 22,
                                           child: CircularProgressIndicator(
                                             strokeWidth: 2.5,
-                                            color: Colors.white,
+                                            color: colors.onSurface,
+                                            semanticsLabel: 'Sedang masuk',
                                           ),
                                         )
                                       : const Text('Masuk'),
@@ -187,22 +158,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 20),
-                      TextButton.icon(
+                      const SizedBox(height: AppSpacing.x3),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
                         onPressed: authState.isSubmitting
                             ? null
                             : () => ref
                                   .read(authControllerProvider.notifier)
                                   .continueAsGuest(),
-                        icon: const Icon(Icons.explore_outlined),
-                        label: const Text('Jelajahi sebagai tamu'),
+                        child: const Text(
+                          'Jelajahi sebagai tamu',
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         'Akun admin menggunakan dashboard web.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: AppColors.textMuted),
+                            ?.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -222,24 +198,88 @@ class _InlineError extends StatelessWidget {
   final String message;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpacing.x3),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFEF2F2),
-      borderRadius: BorderRadius.circular(AppRadius.control),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(Icons.error_outline, color: AppColors.error, size: 20),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            message,
-            style: const TextStyle(color: Color(0xFF991B1B)),
-          ),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.x3),
+        decoration: BoxDecoration(
+          color: colors.errorContainer,
+          borderRadius: BorderRadius.circular(AppRadius.control),
         ),
-      ],
-    ),
-  );
+        child: Text(message, style: TextStyle(color: colors.onErrorContainer)),
+      ),
+    );
+  }
+}
+
+class _LoginIdentity extends StatelessWidget {
+  const _LoginIdentity();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ColoredBox(
+              color: colors.surfaceContainerHigh,
+              child: Opacity(
+                opacity: dark ? .24 : .14,
+                child: Image.asset(
+                  'assets/branding/campus-login.webp',
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0, -.4),
+                  excludeFromSemantics: true,
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.x4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: AppSpacing.x2,
+                  runSpacing: AppSpacing.x1,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const UniPathMark(size: 36),
+                    Text(
+                      'UniPath',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.x3),
+                Text(
+                  'YOUR CAMPUS JOURNEY',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colors.onSurface,
+                    letterSpacing: 1,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.x1),
+                Text(
+                  'Satu akun untuk semua layanan kampus.',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

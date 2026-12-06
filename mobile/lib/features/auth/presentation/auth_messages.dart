@@ -6,8 +6,7 @@ String authErrorMessage(Object? error) {
   }
 
   return switch (error.failure) {
-    ApiFailure.connection =>
-      'Tidak dapat terhubung ke server. Periksa Laravel dan koneksi USB.',
+    ApiFailure.connection => 'Periksa koneksi internet Anda, lalu coba lagi. Jika masih gagal, coba beberapa saat lagi.',
     ApiFailure.invalidCredentials => 'Login ID atau password tidak sesuai.',
     ApiFailure.accessDenied =>
       'Role akun ini tidak diizinkan masuk melalui aplikasi mobile.',

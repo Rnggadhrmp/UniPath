@@ -67,15 +67,16 @@ final class CampusAssistant
 
     private function findEvents(array $filters): array
     {
-        $from = isset($filters['date'])
-            ? CarbonImmutable::parse($filters['date'], Event::TIMEZONE)->startOfDay()
-            : null;
+        $start = $filters['date'] ?? $filters['date_from'] ?? null;
+        $end = $filters['date'] ?? $filters['date_to'] ?? null;
+        $from = $start === null ? null : CarbonImmutable::parse($start, Event::TIMEZONE)->startOfDay();
+        $until = $end === null ? null : CarbonImmutable::parse($end, Event::TIMEZONE)->startOfDay()->addDay();
         $term = $filters['q'] ?? null;
         $pattern = $term === null ? null : '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
         $items = Event::query()->published()
             ->when($pattern !== null, fn ($query) => $query->whereRaw("title LIKE ? ESCAPE '!'", [$pattern]))
             ->where('ends_at', '>=', $from?->utc() ?? now('UTC'))
-            ->when($from !== null, fn ($query) => $query->where('starts_at', '<', $from->addDay()->utc()))
+            ->when($until !== null, fn ($query) => $query->where('starts_at', '<', $until->utc()))
             ->orderBy('starts_at')->orderBy('id')->limit(self::LIMIT)
             ->get(['public_id', 'title', 'starts_at', 'ends_at', 'location'])
             ->map(fn (Event $event) => [

@@ -21,6 +21,37 @@
         </nav>
 
         <div class="assistant-content">
+            <section class="assistant-panel" aria-labelledby="assistant-question-title">
+                <h2 id="assistant-question-title">Tanya Asisten</h2>
+                @if ($question !== null)
+                    <p class="assistant-question"><strong>Pertanyaan Anda</strong><br>{{ $question }}</p>
+                @endif
+                @if ($intentMessage)
+                    <p class="assistant-errors" role="alert">{{ $intentMessage }}</p>
+                @endif
+                @if ($aiAvailable)
+                    <form method="post" action="{{ route('portal.assistant.ask') }}" data-assistant-form data-assistant-intent>
+                        @csrf
+                        <label for="assistant-question">Pertanyaan tentang kampus</label>
+                        <textarea id="assistant-question" name="question" minlength="3" maxlength="500" rows="3" required
+                            aria-describedby="assistant-privacy">{{ $question ?? '' }}</textarea>
+                        <p id="assistant-privacy">Pertanyaan dikirim ke Anthropic untuk mengenali maksud pencarian. Hindari nama lengkap, nomor identitas, dan informasi rahasia.</p>
+                        <label class="assistant-consent">
+                            <input type="checkbox" name="consent" value="1" required>
+                            <span>Saya setuju pertanyaan ini diproses oleh Anthropic.</span>
+                        </label>
+                        <button class="button" type="submit">{{ $intentMessage ? 'Kirim ulang pertanyaan' : 'Kirim pertanyaan' }}</button>
+                        <p class="assistant-loading" data-assistant-status role="status" hidden>Sedang membaca maksud pertanyaan…</p>
+                    </form>
+                    <ul class="assistant-examples" data-assistant-examples hidden>
+                        @foreach (['Di mana Laboratorium Komputer?', 'Carikan ruang untuk lima orang besok jam satu siang selama dua jam.', 'Ada kegiatan kampus minggu ini?'] as $example)
+                            <li><button type="button" data-assistant-example>{{ $example }}</button></li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p>Mode AI belum aktif. Gunakan pilihan pencarian terstruktur di halaman ini.</p>
+                @endif
+            </section>
             <section class="assistant-panel" aria-labelledby="assistant-form-title">
                 <h2 id="assistant-form-title">{{ $tools[$tool] }}</h2>
                 @if ($tool === 'ruang' && ! $canSearchRooms)
@@ -47,7 +78,16 @@
                                 aria-describedby="assistant-example">
                             <p id="assistant-example">Misalnya, cari judul yang memuat kata seminar. Kosongkan untuk melihat agenda mendatang.</p>
                             <label for="assistant-date">Tanggal (opsional, WIB)</label>
-                            <input id="assistant-date" type="date" name="date" value="{{ $values['date'] ?? '' }}">
+                            <input id="assistant-date" type="date" name="date" value="{{ $values['date'] ?? '' }}" aria-describedby="assistant-agenda-date-hint">
+                            <div class="assistant-fields">
+                                <label>Dari tanggal (WIB)
+                                    <input type="date" name="date_from" value="{{ $values['date_from'] ?? '' }}" aria-describedby="assistant-agenda-date-hint">
+                                </label>
+                                <label>Sampai tanggal (WIB)
+                                    <input type="date" name="date_to" value="{{ $values['date_to'] ?? '' }}" aria-describedby="assistant-agenda-date-hint">
+                                </label>
+                            </div>
+                            <p id="assistant-agenda-date-hint">Gunakan satu tanggal atau isi kedua tanggal untuk mencari dalam rentang.</p>
                         @else
                             <p id="assistant-example">Misalnya, cari ruang untuk 20 orang dengan waktu mulai 10.00 WIB dan durasi 60 menit.</p>
                             <div class="assistant-fields" aria-describedby="assistant-example">

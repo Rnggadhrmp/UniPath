@@ -5,14 +5,19 @@ namespace App\Http\Controllers;
 use App\Http\Middleware\EnsureStudentPortalSession;
 use App\Http\Requests\ClassroomAvailabilityFilters;
 use App\Services\CampusAssistant;
+use App\Services\CampusIntentParser;
+use App\Services\CampusIntentUnavailable;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 
 final class CampusAssistantController extends Controller
 {
+    public function __construct(private CampusIntentParser $intent) {}
+
     public function index(Request $request): Response
     {
         $tool = $request->query('mode');
@@ -22,9 +27,58 @@ final class CampusAssistantController extends Controller
 
     public function search(Request $request, CampusAssistant $assistant, string $tool): Response
     {
+        return $this->perform($request, $assistant, $tool, $request->except('_token'));
+    }
+
+    public function ask(Request $request, CampusAssistant $assistant): Response
+    {
+        if (! $this->intent->available()) {
+            return $this->page($request, 'lokasi', status: 503, intentMessage: 'Tanya Asisten sedang tidak tersedia. Gunakan pencarian terstruktur.');
+        }
+
+        $input = $request->except('_token');
+        $validation = Validator::make($input, ['question' => 'required|string|min:3|max:500', 'consent' => 'accepted']);
+        if ($validation->fails() || array_diff_key($input, ['question' => true, 'consent' => true])) {
+            return $this->page($request, 'lokasi', status: 422, intentMessage: 'Tulis pertanyaan 3–500 karakter dan setujui pemrosesan eksternal untuk mengirimnya.');
+        }
+        $question = $validation->validated()['question'];
+        if (preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b\d{8,}\b|\b(?:https?:\/\/|bearer\s+|sk-[a-z0-9]|kata\s+sandi|password|token\s*[:=])/iu', $question)) {
+            return $this->page($request, 'lokasi', status: 422, intentMessage: 'Hapus tautan, identitas, atau informasi rahasia dari pertanyaan.');
+        }
+
+        $lock = Cache::lock('campus-intent:'.hash('sha256', $request->session()->getId()), 20);
+        if (! $lock->get()) {
+            return $this->page($request, 'lokasi', status: 429, question: $question,
+                intentMessage: 'Pertanyaan sebelumnya sedang diproses. Tunggu sebentar sebelum mencoba lagi.');
+        }
+        try {
+            $intent = $this->intent->interpret($question, CarbonImmutable::now('Asia/Jakarta'), $this->canSearchRooms($request));
+        } catch (CampusIntentUnavailable) {
+            return $this->page($request, 'lokasi', status: 503, question: $question,
+                intentMessage: 'Tanya Asisten sedang tidak tersedia. Coba lagi atau gunakan pencarian terstruktur.');
+        } finally {
+            $lock->release();
+        }
+        if ($intent === null || ! isset(CampusAssistant::TOOLS[$intent['tool']])) {
+            return $this->page($request, 'lokasi', status: 422, question: $question,
+                intentMessage: 'Coba sebutkan nama lokasi, judul atau tanggal agenda, atau tanggal, waktu mulai, durasi, dan jumlah peserta untuk mencari ruang.');
+        }
+        $tool = $intent['tool'];
+        if ($tool === 'ruang' && ! $this->canSearchRooms($request)) {
+            return $this->page($request, 'ruang', status: 403, question: $question,
+                intentMessage: 'Pencarian kandidat ruang memerlukan sesi mahasiswa aktif.');
+        }
+
+        return $this->perform($request, $assistant, $tool, $intent['arguments'], $question);
+    }
+
+    private function perform(Request $request, CampusAssistant $assistant, string $tool, array $input, ?string $question = null): Response
+    {
         $rules = match ($tool) {
             'lokasi' => ['q' => 'required|string|min:2|max:80'],
-            'agenda' => ['q' => 'nullable|string|min:2|max:80', 'date' => 'nullable|date_format:Y-m-d'],
+            'agenda' => ['q' => 'nullable|string|min:2|max:80', 'date' => 'nullable|prohibits:date_from,date_to|date_format:Y-m-d',
+                'date_from' => 'nullable|required_with:date_to|date_format:Y-m-d',
+                'date_to' => 'nullable|required_with:date_from|date_format:Y-m-d|after_or_equal:date_from'],
             'ruang' => [
                 'date' => ClassroomAvailabilityFilters::RULES['date'],
                 'start_time' => ClassroomAvailabilityFilters::RULES['start_time'],
@@ -33,7 +87,6 @@ final class CampusAssistantController extends Controller
                 'min_capacity' => 'required|integer|min:1|max:65535',
             ],
         };
-        $input = $request->except('_token');
         $validator = Validator::make($input, $rules, [
             'q.required' => 'Masukkan nama atau kode lokasi.',
             'q.min' => 'Gunakan setidaknya dua karakter.',
@@ -41,10 +94,18 @@ final class CampusAssistantController extends Controller
             'end_time.required_without' => 'Isi jam selesai atau durasi.',
             'end_time.prohibits' => 'Pilih jam selesai atau durasi saja.',
             'min_capacity.required' => 'Masukkan jumlah peserta.',
+            'date.prohibits' => 'Pilih satu tanggal atau rentang agenda.',
+            'date_to.after_or_equal' => 'Tanggal akhir agenda harus sama atau setelah tanggal awal.',
         ] + ClassroomAvailabilityFilters::MESSAGES);
         $validator->after(function ($validator) use ($input, $rules, $tool): void {
             if (array_diff_key($input, $rules) !== []) {
                 $validator->errors()->add('search', 'Permintaan memuat parameter yang tidak didukung.');
+            }
+            if ($tool === 'agenda' && $validator->errors()->isEmpty() && isset($input['date_from'], $input['date_to'])) {
+                $from = CarbonImmutable::parse($input['date_from'], 'Asia/Jakarta');
+                if ($from->addDays(30)->toDateString() < $input['date_to']) {
+                    $validator->errors()->add('date_to', 'Rentang agenda maksimum 31 hari.');
+                }
             }
             if ($tool === 'ruang' && $validator->errors()->isEmpty() && isset($input['duration'])) {
                 $start = CarbonImmutable::parse($input['date'].' '.$input['start_time'], 'Asia/Jakarta');
@@ -54,12 +115,14 @@ final class CampusAssistantController extends Controller
             }
         });
 
-        $values = array_filter(array_intersect_key($input, $rules), 'is_scalar');
         if ($validator->fails()) {
-            return $this->page($request, $tool, $values, errors: $validator->errors()->all(), status: 422);
+            $values = $question === null ? array_filter(array_intersect_key($input, $rules), 'is_scalar') : [];
+
+            return $this->page($request, $tool, $values, errors: $validator->errors()->all(), status: 422, question: $question);
         }
 
         $filters = $validator->validated();
+        $values = $filters;
         if ($tool === 'ruang') {
             if (isset($filters['duration'])) {
                 $filters['end_time'] = CarbonImmutable::parse($filters['date'].' '.$filters['start_time'], 'Asia/Jakarta')
@@ -69,15 +132,20 @@ final class CampusAssistantController extends Controller
         }
 
         try {
-            return $this->page($request, $tool, $values, $assistant->search($tool, $filters));
+            return $this->page($request, $tool, $values, $assistant->search($tool, $filters), question: $question);
         } catch (QueryException $exception) {
             report($exception);
 
-            return $this->page($request, $tool, $values, errors: ['Data kampus sedang tidak dapat diakses. Silakan coba lagi.'], status: 503);
+            return $this->page($request, $tool, $values, errors: ['Data kampus sedang tidak dapat diakses. Silakan coba lagi.'], status: 503, question: $question);
         }
     }
 
-    private function page(Request $request, string $tool, array $values = [], ?array $result = null, array $errors = [], int $status = 200): Response
+    private function canSearchRooms(Request $request): bool
+    {
+        return EnsureStudentPortalSession::marked($request) && EnsureStudentPortalSession::activeStudent($request);
+    }
+
+    private function page(Request $request, string $tool, array $values = [], ?array $result = null, array $errors = [], int $status = 200, ?string $question = null, ?string $intentMessage = null): Response
     {
         return response()->view('portal.assistant.index', [
             'tool' => $tool,
@@ -85,7 +153,10 @@ final class CampusAssistantController extends Controller
             'values' => $values,
             'result' => $result,
             'searchErrors' => $errors,
-            'canSearchRooms' => EnsureStudentPortalSession::marked($request) && EnsureStudentPortalSession::activeStudent($request),
+            'canSearchRooms' => $this->canSearchRooms($request),
+            'aiAvailable' => $this->intent->available(),
+            'question' => $question,
+            'intentMessage' => $intentMessage,
         ], $status)->header('Cache-Control', 'private, no-store');
     }
 }

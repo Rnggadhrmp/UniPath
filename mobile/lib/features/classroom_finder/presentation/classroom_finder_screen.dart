@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../reservations/reservation_repository.dart';
 import '../../reservations/reservation_screens.dart';
+import '../../reservations/smart_spaces_widgets.dart';
 import '../application/classroom_finder_providers.dart';
 import '../domain/availability_models.dart';
 
@@ -40,59 +41,62 @@ class _ClassroomFinderScreenState extends ConsumerState<ClassroomFinderScreen> {
   @override
   Widget build(BuildContext context) {
     final buildings = ref.watch(classroomBuildingsProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Cari Kelas Kosong')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.x4,
-            AppSpacing.x3,
-            AppSpacing.x4,
-            AppSpacing.x8,
-          ),
+    return SmartSpacesPage(
+      title: 'Cari Kelas Kosong',
+      children: [
+        const SpacesIntro(
+          text: 'Cari ruang berdasarkan jadwal yang tercatat. Semua waktu menggunakan WIB.',
+        ),
+        const SizedBox(height: AppSpacing.x4),
+        SpacesSection(
+          title: 'Jadwal pencarian',
           children: [
-            Text(
-              'Cari ruang kelas tanpa bentrok pada jadwal yang tercatat.',
-              style: Theme.of(context).textTheme.bodyLarge
-                  ?.copyWith(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: AppSpacing.x2),
-            const _Notice(
-              icon: Icons.info_outline_rounded,
-              text: 'Semua waktu menggunakan WIB. Hasil menunjukkan jadwal yang tercatat dan bukan kepastian bahwa ruangan secara fisik sedang kosong.',
-            ),
-            const SizedBox(height: AppSpacing.x4),
-            _DateField(value: _date, onTap: _chooseDate),
+            _DateField(value: _date, onTap: _searching ? null : _chooseDate),
             const SizedBox(height: AppSpacing.x3),
-            Row(
-              children: [
-                Expanded(
-                  child: _TimeField(
-                    label: 'Mulai (WIB)',
-                    value: _startTime,
-                    error: _fieldErrors['start_time'],
-                    onTap: () => _chooseTime(isStart: true),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.x3),
-                Expanded(
-                  child: _TimeField(
-                    label: 'Selesai (WIB)',
-                    value: _endTime,
-                    error: _fieldErrors['end_time'],
-                    onTap: () => _chooseTime(isStart: false),
-                  ),
-                ),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final start = _TimeField(
+                  label: 'Mulai (WIB)',
+                  value: _startTime,
+                  error: _fieldErrors['start_time'],
+                  onTap: _searching ? null : () => _chooseTime(isStart: true),
+                );
+                final end = _TimeField(
+                  label: 'Selesai (WIB)',
+                  value: _endTime,
+                  error: _fieldErrors['end_time'],
+                  onTap: _searching ? null : () => _chooseTime(isStart: false),
+                );
+                if (constraints.maxWidth < 360 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 18) {
+                  return Column(
+                    children: [
+                      start,
+                      const SizedBox(height: AppSpacing.x3),
+                      end,
+                    ],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: start),
+                    const SizedBox(width: AppSpacing.x3),
+                    Expanded(child: end),
+                  ],
+                );
+              },
             ),
             if (_fieldErrors['time_range'] != null) ...[
               const SizedBox(height: AppSpacing.x1),
-              Text(
-                _fieldErrors['time_range']!,
-                style: const TextStyle(color: AppColors.error, fontSize: 12),
-              ),
+              SpacesFeedback(_fieldErrors['time_range']!, error: true),
             ],
-            const SizedBox(height: AppSpacing.x3),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.x3),
+        SpacesSection(
+          title: 'Filter opsional',
+          children: [
             buildings.when(
               loading: () => const InputDecorator(
                 decoration: InputDecoration(
@@ -104,9 +108,11 @@ class _ClassroomFinderScreenState extends ConsumerState<ClassroomFinderScreen> {
               error: (_, _) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Daftar gedung tidak dapat dimuat. Pencarian tanpa filter gedung tetap tersedia.',
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   TextButton(
                     onPressed: () => ref.invalidate(classroomBuildingsProvider),
@@ -115,6 +121,7 @@ class _ClassroomFinderScreenState extends ConsumerState<ClassroomFinderScreen> {
                 ],
               ),
               data: (items) => DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _buildingId,
                 decoration: const InputDecoration(
                   labelText: 'Gedung (opsional)',
@@ -151,40 +158,30 @@ class _ClassroomFinderScreenState extends ConsumerState<ClassroomFinderScreen> {
               decoration: InputDecoration(
                 labelText: 'Kapasitas minimum (opsional)',
                 helperText: 'Masukkan jumlah orang minimum.',
+                helperMaxLines: 3,
+                errorMaxLines: 3,
                 errorText: _fieldErrors['min_capacity'],
                 border: const OutlineInputBorder(),
               ),
               onChanged: (_) => setState(_clearResult),
             ),
-            const SizedBox(height: AppSpacing.x4),
-            FilledButton.icon(
-              onPressed: _searching ? null : _search,
-              icon: _searching
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.search_rounded),
-              label: Text(_searching ? 'Mencari…' : 'Cari ruang kelas'),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: AppSpacing.x3),
-              _ErrorPanel(
-                error: _error!,
-                onLogin: widget.onLogin,
-                onRetry: _searching ? null : _search,
-              ),
-            ],
-            if (_result != null) ...[
-              const SizedBox(height: AppSpacing.x6),
-              _ResultsPanel(result: _result!, search: _searchedWith!),
-            ],
           ],
         ),
-      ),
+        const SizedBox(height: AppSpacing.x4),
+        _SearchAction(searching: _searching, onSearch: _search),
+        if (_error != null) ...[
+          const SizedBox(height: AppSpacing.x3),
+          _ErrorPanel(
+            error: _error!,
+            onLogin: widget.onLogin,
+            onRetry: _searching ? null : _search,
+          ),
+        ],
+        if (_result != null) ...[
+          const SizedBox(height: AppSpacing.x6),
+          _ResultsPanel(result: _result!, search: _searchedWith!),
+        ],
+      ],
     );
   }
 
@@ -192,6 +189,7 @@ class _ClassroomFinderScreenState extends ConsumerState<ClassroomFinderScreen> {
     final today = _jakartaToday();
     final selected = await showDatePicker(
       context: context,
+      builder: spacesPickerTheme,
       initialDate: _date,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
@@ -211,6 +209,7 @@ class _ClassroomFinderScreenState extends ConsumerState<ClassroomFinderScreen> {
   Future<void> _chooseTime({required bool isStart}) async {
     final selected = await showTimePicker(
       context: context,
+      builder: spacesPickerTheme,
       initialTime:
           (isStart ? _startTime : _endTime) ??
           const TimeOfDay(hour: 8, minute: 0),
@@ -296,10 +295,68 @@ class _ClassroomFinderScreenState extends ConsumerState<ClassroomFinderScreen> {
   }
 }
 
+class _SearchAction extends StatelessWidget {
+  const _SearchAction({required this.searching, required this.onSearch});
+
+  final bool searching;
+  final VoidCallback onSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final style = FilledButton.styleFrom(
+      textStyle: theme.textTheme.labelLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+      ),
+      // An in-flight request needs readable status rather than disabled styling.
+      disabledBackgroundColor: searching ? colors.surfaceContainerHigh : null,
+      disabledForegroundColor: searching ? colors.onSurface : null,
+    );
+    final button = FilledButton.icon(
+      style: style,
+      onPressed: searching ? null : onSearch,
+      icon: SizedBox.square(
+        dimension: 24,
+        child: searching
+            ? Center(
+                child: SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(
+                    color: colors.onSurface,
+                    strokeWidth: 2,
+                  ),
+                ),
+              )
+            : const Icon(Icons.search_rounded),
+      ),
+      label: Stack(
+        alignment: Alignment.center,
+        children: [
+          Visibility(
+            visible: !searching,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: const Text('Cari ruang kelas', textAlign: TextAlign.center),
+          ),
+          if (searching)
+            Text('Mencari…', style: TextStyle(color: colors.onSurface)),
+        ],
+      ),
+    );
+    return Semantics(
+      liveRegion: searching,
+      label: searching ? 'Pencarian ruang sedang berlangsung' : null,
+      child: searching ? ExcludeSemantics(child: button) : button,
+    );
+  }
+}
+
 class _DateField extends StatelessWidget {
   const _DateField({required this.value, required this.onTap});
   final DateTime value;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -329,7 +386,7 @@ class _TimeField extends StatelessWidget {
   });
   final String label;
   final TimeOfDay? value;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final String? error;
 
   @override
@@ -353,33 +410,6 @@ class _TimeField extends StatelessWidget {
   );
 }
 
-class _Notice extends StatelessWidget {
-  const _Notice({required this.icon, required this.text});
-  final IconData icon;
-  final String text;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpacing.x3),
-    decoration: BoxDecoration(
-      color: AppColors.brandTint,
-      borderRadius: BorderRadius.circular(AppRadius.control),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 20, color: AppColors.brandDeep),
-        const SizedBox(width: AppSpacing.x2),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(color: AppColors.textPrimary),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 class _ResultsPanel extends ConsumerWidget {
   const _ResultsPanel({required this.result, required this.search});
   final AvailabilityResult result;
@@ -391,7 +421,9 @@ class _ResultsPanel extends ConsumerWidget {
     final rooms = result.items.isEmpty
         ? null
         : ref.watch(reservableRooms(date)).asData?.value;
-    final eligibleIds = rooms?.map((room) => room['id']).toSet() ?? {};
+    final optionsById = {
+      for (final room in rooms ?? <Payload>[]) room['id']: room,
+    };
     final coverage = result.coverage;
     final noEligible = coverage.eligible == 0;
     final noCoverage = coverage.eligible > 0 && coverage.withSchedule == 0;
@@ -407,21 +439,22 @@ class _ResultsPanel extends ConsumerWidget {
         const SizedBox(height: AppSpacing.x1),
         Text(
           '${_dateLabel(search.date)} · ${search.startTime}–${search.endTime} WIB',
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: AppSpacing.x3),
-        _Notice(
-          icon: coverage.completenessVerified
-              ? Icons.verified_outlined
-              : Icons.info_outline_rounded,
-          text: coverage.completenessVerified
+        SpacesFeedback(
+          coverage.completenessVerified
               ? 'Cakupan jadwal dinyatakan lengkap oleh layanan untuk periode ini. Hasil tetap berdasarkan jadwal, bukan kondisi fisik ruang.'
               : 'Kelengkapan jadwal belum terverifikasi. Hasil hanya mencerminkan jadwal yang tercatat; ketiadaan bentrok bukan kepastian ruang kosong.',
         ),
         const SizedBox(height: AppSpacing.x3),
         Text(
           'Cakupan: ${coverage.withSchedule} dari ${coverage.eligible} ruang memenuhi syarat memiliki jadwal terkait.',
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: AppSpacing.x3),
         TextButton(
@@ -446,22 +479,23 @@ class _ResultsPanel extends ConsumerWidget {
           _EmptyResult(icon: Icons.search_off_rounded, text: result.message)
         else ...[
           for (final room in result.items) ...[
-            _RoomResultTile(room: room),
-            if (eligibleIds.contains(room.id))
-              TextButton(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ReservationForm(
-                      initialRoom: room.id,
-                      initialDate: search.date,
-                      initialStart: search.startTime,
-                      initialEnd: search.endTime,
-                    ),
-                  ),
-                ),
-                child: const Text('Periksa pilihan reservasi'),
-              ),
+            _RoomResultTile(
+              room: room,
+              capacity: optionsById[room.id]?['capacity'] as int?,
+              onReserve: optionsById.containsKey(room.id)
+                  ? () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ReservationForm(
+                          initialRoom: room.id,
+                          initialDate: search.date,
+                          initialStart: search.startTime,
+                          initialEnd: search.endTime,
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
             const SizedBox(height: AppSpacing.x2),
           ],
         ],
@@ -471,8 +505,10 @@ class _ResultsPanel extends ConsumerWidget {
 }
 
 class _RoomResultTile extends StatelessWidget {
-  const _RoomResultTile({required this.room});
+  const _RoomResultTile({required this.room, this.capacity, this.onReserve});
   final AvailableClassroom room;
+  final int? capacity;
+  final VoidCallback? onReserve;
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(
@@ -489,32 +525,41 @@ class _RoomResultTile extends StatelessWidget {
             const SizedBox(height: AppSpacing.x1),
             Text(
               room.code!,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
           const SizedBox(height: AppSpacing.x2),
           Text('${room.building} · ${room.floor}'),
+          if (capacity != null) Text('Kapasitas $capacity orang'),
           const SizedBox(height: AppSpacing.x2),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+              Icon(
                 Icons.info_outline,
                 size: 18,
-                color: AppColors.warning,
+                color: AppColors.warningFor(Theme.of(context).brightness),
               ),
               const SizedBox(width: AppSpacing.x2),
               Expanded(
                 child: Text(
                   room.status,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ],
           ),
+          if (onReserve != null)
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size.square(48)),
+              onPressed: onReserve,
+              child: const Text('Periksa pilihan reservasi'),
+            ),
         ],
       ),
     ),
@@ -531,7 +576,11 @@ class _EmptyResult extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.x5),
       child: Column(
         children: [
-          Icon(icon, color: AppColors.textMuted, size: 30),
+          Icon(
+            icon,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            size: 30,
+          ),
           const SizedBox(height: AppSpacing.x2),
           Text(text, textAlign: TextAlign.center),
         ],
@@ -562,27 +611,24 @@ class _ErrorPanel extends StatelessWidget {
       _ => 'Pencarian ruang gagal dimuat. Periksa informasi lalu coba lagi.',
     };
     final needsLogin = apiError?.failure == ApiFailure.unauthenticated;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.x4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF7ED),
-        border: Border.all(color: AppColors.warning),
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(message),
-          if (needsLogin && onLogin != null)
-            TextButton(onPressed: onLogin, child: const Text('Masuk kembali'))
-          else if (onRetry != null)
-            TextButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Coba lagi'),
-            ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SpacesFeedback(message, error: true),
+        if (needsLogin && onLogin != null)
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size.square(48)),
+            onPressed: onLogin,
+            child: const Text('Masuk kembali'),
+          )
+        else if (onRetry != null)
+          TextButton.icon(
+            style: TextButton.styleFrom(minimumSize: const Size.square(48)),
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Coba lagi'),
+          ),
+      ],
     );
   }
 }

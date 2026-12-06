@@ -8,17 +8,20 @@ use App\Models\NavigationEdge;
 use App\Models\NavigationNode;
 use App\Models\QrCheckpoint;
 use App\Models\Room;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PublicNavigationApiTest extends TestCase
 {
-    use RefreshDatabase;
-
     protected function setUp(): void
     {
         parent::setUp();
+        // These are the schema dependencies of public navigation; the test database guard still applies.
+        $this->artisan('migrate', ['--path' => [
+            'database/migrations/0001_01_01_000000_create_users_table.php',
+            'database/migrations/2026_11_21_000000_create_unipath_must_have_tables.php',
+            'database/migrations/2026_11_30_000001_allow_draft_buildings_without_coordinates.php',
+        ]])->assertSuccessful();
         Storage::fake('local');
     }
 
@@ -44,13 +47,39 @@ class PublicNavigationApiTest extends TestCase
             ->assertJsonMissing(['code' => 'SIM-BLD-DRAFT']);
 
         $this->getJson('/api/v1/buildings/'.$published->getKey())->assertOk();
-        $this->getJson('/api/v1/buildings/1')->assertNotFound();
-        $this->getJson('/api/v1/buildings/1/graph')
+        $this->getJson('/api/v1/buildings/'.$draft->getKey())->assertNotFound();
+        $this->getJson('/api/v1/buildings/'.$draft->getKey().'/graph')
             ->assertNotFound()
             ->assertJsonPath('code', 'GRAPH_NOT_PUBLISHED');
         $this->getJson('/api/v1/qr/'.$draftToken)
             ->assertNotFound()
             ->assertJsonPath('code', 'QR_NOT_FOUND');
+    }
+
+    public function test_published_single_floor_graph_serializes_connected_nodes_and_edge(): void
+    {
+        [$building, $floors, $nodes, $edges] = $this->publishedGraphFixture(1);
+
+        $this->getJson('/api/v1/buildings/'.$building->getKey().'/graph')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.floors')
+            ->assertJsonCount(2, 'data.nodes')
+            ->assertJsonCount(1, 'data.edges')
+            ->assertJsonPath('data.nodes.0.floor_id', (string) $floors[0]->getKey())
+            ->assertJsonPath('data.nodes.0.type', 'entrance')
+            ->assertJsonPath('data.edges.0.id', (string) $edges[0]->getKey())
+            ->assertJsonPath('data.edges.0.source', (string) $nodes[0]->getKey())
+            ->assertJsonPath('data.edges.0.target', (string) $nodes[1]->getKey())
+            ->assertJsonPath('data.edges.0.connection_type', 'corridor')
+            ->assertJsonPath('data.destinations.0.node_id', (string) $nodes[1]->getKey());
+
+        NavigationNode::query()->where('floor_id', $floors[0]->getKey())->update(['is_active' => false]);
+        NavigationEdge::query()->whereKey($edges[0]->getKey())->update(['is_active' => false]);
+
+        $this->getJson('/api/v1/buildings/'.$building->getKey().'/graph')
+            ->assertServiceUnavailable()
+            ->assertJsonPath('code', 'GRAPH_UNAVAILABLE')
+            ->assertJsonMissingPath('data');
     }
 
     public function test_graph_returns_public_dto_with_active_edges_and_safe_floorplan_urls(): void
@@ -72,11 +101,14 @@ class PublicNavigationApiTest extends TestCase
             ->assertJsonPath('data.edges.0.distance_meters', 5)
             ->assertJsonPath('data.edges.0.bidirectional', false)
             ->assertJsonPath('data.edges.0.active', true)
+            ->assertJsonPath('data.edges.2.source', (string) $nodes[2]->getKey())
+            ->assertJsonPath('data.edges.2.target', (string) $nodes[3]->getKey())
+            ->assertJsonPath('data.edges.2.connection_type', 'stairs')
             ->assertJsonMissingPath('data.nodes.0.code')
             ->assertJsonMissingPath('data.edges.0.distance_source');
 
         $this->assertCount(5, $response->json('data.nodes'));
-        $this->assertCount(3, $response->json('data.edges'));
+        $this->assertCount(4, $response->json('data.edges'));
         $this->assertCount(2, $response->json('data.destinations'));
         $this->assertSame('SIM-R-01', $response->json('data.destinations.0.code'));
         $this->assertSame('Ruang Simulasi 1', $response->json('data.destinations.0.label'));
@@ -107,10 +139,10 @@ class PublicNavigationApiTest extends TestCase
     public function test_location_search_validates_query_and_only_returns_published_destinations(): void
     {
         $draft = $this->building(status: 'draft', code: 'SIM-BLD-DRAFT', name: 'Draft Hall');
-        $published = $this->building(status: 'published', code: 'TEST-BLD-PUB', name: 'Gedung terverifikasi');
-        [$floor] = $this->floors($published);
-        $room = $this->room($floor, 'SIM-R-01', 'Published Laboratory');
-        $node = $this->node($floor, $room, 'SIM-N-01', 0.25, 0.25);
+        [, , $nodes, , $rooms] = $this->publishedGraphFixture(1);
+        $room = $rooms[0];
+        $room->update(['name' => 'Published Laboratory']);
+        $node = $nodes[1];
 
         $this->room($this->floors($draft)[0], 'SIM-R-DRAFT', 'Draft Laboratory');
 
@@ -217,10 +249,7 @@ class PublicNavigationApiTest extends TestCase
 
     public function test_floorplan_is_available_only_for_published_active_floor_and_safe_image(): void
     {
-        $building = $this->building(status: 'published');
-        [$floor] = $this->floors($building);
-        $floor->update(['floorplan_path' => 'navigation/floor-1.png']);
-        Storage::disk('local')->put('navigation/floor-1.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pZsAAAAASUVORK5CYII='));
+        [$building, [$floor]] = $this->publishedGraphFixture(1);
 
         $this->get('/api/v1/buildings/'.$building->getKey().'/floors/'.$floor->getKey().'/floorplan')
             ->assertOk()
@@ -235,8 +264,7 @@ class PublicNavigationApiTest extends TestCase
 
     public function test_simulation_svg_asset_is_supported_by_published_floorplan_endpoint(): void
     {
-        $building = $this->building(status: 'published');
-        [$floor] = $this->floors($building);
+        [$building, [$floor]] = $this->publishedGraphFixture(1);
         $path = 'simulation/floorplans/floor-1.svg';
         $source = file_get_contents(base_path('../design/floor-plans/simulation/floor-1.svg'));
         $this->assertIsString($source);
@@ -252,10 +280,10 @@ class PublicNavigationApiTest extends TestCase
         $this->assertStringNotContainsString('code_hash', $response->getContent());
     }
 
-    private function publishedGraphFixture(): array
+    private function publishedGraphFixture(int $floorCount = 2): array
     {
         $building = $this->building(status: 'published');
-        $floors = $this->floors($building, 2);
+        $floors = $this->floors($building, $floorCount);
         $nodes = [];
         $rooms = [];
 
@@ -269,18 +297,19 @@ class PublicNavigationApiTest extends TestCase
             $rooms[] = $room;
             $nodes[] = $this->node($floor, null, 'SIM-N-0'.(count($nodes) + 1), 0.1, 0.5);
             $nodes[] = $this->node($floor, $room, 'SIM-N-0'.(count($nodes) + 1), 0.5, 0.5);
-            if ($index === 0) {
+            if ($index === 0 && $floorCount === 2) {
                 $nodes[] = $this->node($floor, null, 'SIM-N-03', 0.9, 0.5);
             }
         }
 
-        $edges = [
-            $this->edge($nodes[0], $nodes[1], 'corridor', true),
-            $this->edge($nodes[1], $nodes[2], 'corridor', false),
-            $this->edge($nodes[2], $nodes[3], 'stairs', true),
-            $this->edge($nodes[3], $nodes[4], 'corridor', true),
-            $this->edge($nodes[4], $nodes[3], 'corridor', false),
-        ];
+        $nodes[0]->update(['node_type' => 'entrance']);
+        $edges = [$this->edge($nodes[0], $nodes[1], 'corridor', true)];
+        if ($floorCount === 2) {
+            $edges[] = $this->edge($nodes[1], $nodes[2], 'corridor', true);
+            $edges[] = $this->edge($nodes[2], $nodes[3], 'stairs', true);
+            $edges[] = $this->edge($nodes[3], $nodes[4], 'corridor', true);
+            $edges[] = $this->edge($nodes[4], $nodes[3], 'corridor', false);
+        }
 
         return [$building, $floors, $nodes, $edges, $rooms];
     }

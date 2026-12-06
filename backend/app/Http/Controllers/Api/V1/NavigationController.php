@@ -8,6 +8,7 @@ use App\Http\Requests\Api\BuildingIndexRequest;
 use App\Http\Requests\Api\LocationSearchRequest;
 use App\Models\Building;
 use App\Models\Floor;
+use App\Models\NavigationEdge;
 use App\Models\NavigationNode;
 use App\Models\QrCheckpoint;
 use App\Models\Room;

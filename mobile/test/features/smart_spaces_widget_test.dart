@@ -289,6 +289,145 @@ void main() {
     );
     expect(api.lastPayload?['participant_count'], 4);
   });
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'Pending reservation submission remains readable and locked in ${brightness.name}',
+      (tester) async {
+        viewport(tester, width: 320, scale: 2);
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        final pending = Completer<Payload>();
+        final api = SpacesApi()..pendingSubmit = pending.future;
+        bool? saved;
+        await tester.pumpWidget(
+          spacesFixture(
+            api,
+            Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () async {
+                    saved = await Navigator.of(
+                      context,
+                    ).push<bool>(MaterialPageRoute(builder: (_) => testForm()));
+                  },
+                  child: const Text('Buka formulir'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Buka formulir'));
+        await tester.pumpAndSettle();
+        final count = find.byType(TextField);
+        await reveal(tester, count);
+        await tester.enterText(count, '4');
+        final purpose = find.byType(DropdownButton<String>).last;
+        await reveal(tester, purpose);
+        await tester.tap(purpose);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Belajar kelompok').last);
+        await tester.pumpAndSettle();
+        final action = find.widgetWithText(FilledButton, 'Kirim pengajuan');
+        await reveal(tester, action);
+        final size = tester.getSize(action);
+        final position = tester.getCenter(action);
+        await tester.tapAt(position);
+        await tester.pump();
+        await tester.tapAt(position);
+        await _expectPendingReservation(
+          tester,
+          'Mengirim pengajuan…',
+          FilledButton,
+          size,
+        );
+        expect(api.submissions, 1);
+        pending.complete({'data': api.reservation});
+        await tester.pumpAndSettle();
+        expect(saved, isTrue);
+        expect(find.byType(ReservationForm), findsNothing);
+      },
+    );
+    testWidgets(
+      'Pending cancellation is locked and can be retried in ${brightness.name}',
+      (tester) async {
+        viewport(tester, width: 320, scale: 2);
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        final pending = Completer<Payload>();
+        final api = SpacesApi()..pendingCancel = pending.future;
+        await tester.pumpWidget(spacesFixture(api, const ReservationsScreen()));
+        await tester.pumpAndSettle();
+        await tapScrolled(tester, 'Ruang tidak tersedia');
+        final action = find.widgetWithText(
+          OutlinedButton,
+          'Batalkan pengajuan',
+        );
+        await reveal(tester, action);
+        final size = tester.getSize(action);
+        await tapScrolled(tester, 'Batalkan pengajuan');
+        final dialog = find.byType(AlertDialog);
+        await tester.tap(
+          find.descendant(
+            of: dialog,
+            matching: find.text('Batalkan pengajuan'),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await _expectPendingReservation(
+          tester,
+          'Membatalkan pengajuan…',
+          OutlinedButton,
+          size,
+        );
+        final busyAction = find.widgetWithText(
+          OutlinedButton,
+          'Membatalkan pengajuan…',
+        );
+        await tester.tap(busyAction);
+        expect(api.cancellations, 1);
+        pending.completeError(
+          const ApiException(failure: ApiFailure.connection),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Batalkan pengajuan'), findsOneWidget);
+        api.pendingCancel = null;
+        await tapScrolled(tester, 'Batalkan pengajuan');
+        await tester.tap(
+          find.descendant(
+            of: dialog,
+            matching: find.text('Batalkan pengajuan'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(api.cancellations, 2);
+      },
+    );
+  }
+}
+
+Future<void> _expectPendingReservation(
+  WidgetTester tester,
+  String label,
+  Type buttonType,
+  Size size,
+) async {
+  final button = find.widgetWithText(buttonType, label);
+  expect(tester.getSize(button), size);
+  final widget = tester.widget<ButtonStyleButton>(button);
+  expect(widget.onPressed, isNull);
+  final background = widget.style!.backgroundColor!.resolve({
+    WidgetState.disabled,
+  })!;
+  final text = tester.widget<Text>(find.text(label));
+  expect(_contrast(text.style!.color!, background), greaterThanOrEqualTo(4.5));
+  final progress = tester.widget<CircularProgressIndicator>(
+    find.descendant(
+      of: button,
+      matching: find.byType(CircularProgressIndicator),
+    ),
+  );
+  expect(_contrast(progress.color!, background), greaterThanOrEqualTo(3));
+  expect(find.bySemanticsLabel(label), findsOneWidget);
+  expect(tester.takeException(), isNull);
 }
 
 double _contrast(Color foreground, Color background) {
@@ -401,11 +540,13 @@ Payload availability({int coverage = 1, bool hasCandidates = true}) => {
 
 class SpacesApi implements JsonApi {
   Future<Payload>? pendingAvailability;
+  Future<Payload>? pendingSubmit, pendingCancel;
   bool offline = false,
       hasCandidates = true,
       failSubmit = false,
       canCancel = true;
   int coverage = 1, cancellations = 0, submissions = 0;
+  bool cancelled = false;
   final searches = <Uri>[];
   Map<String, Object?>? lastPayload;
 
@@ -413,12 +554,12 @@ class SpacesApi implements JsonApi {
     'id': '7',
     'room': null,
     'building': null,
-    'status': cancellations > 0 ? 'cancelled' : 'pending',
+    'status': cancelled ? 'cancelled' : 'pending',
     'purpose': 'study_group',
     'starts_at': '2027-02-12T09:00:00+07:00',
     'ends_at': '2027-02-12T10:00:00+07:00',
     'participant_count': 4,
-    'can_cancel': canCancel && cancellations == 0,
+    'can_cancel': canCancel && !cancelled,
     'history': [
       {'status': 'pending', 'created_at': '2027-02-11T09:00:00+07:00'},
     ],
@@ -457,10 +598,13 @@ class SpacesApi implements JsonApi {
     if (method == 'POST' && uri.path == '/reservations') {
       submissions++;
       lastPayload = body;
+      if (pendingSubmit case final pending?) return pending;
       if (failSubmit) throw const ApiException(failure: ApiFailure.connection);
     }
     if (method == 'PATCH' && uri.path == '/reservations/7/cancel') {
       cancellations++;
+      if (pendingCancel case final pending?) return pending;
+      cancelled = true;
     }
     if (method == 'GET' && uri.path == '/reservations') {
       return {

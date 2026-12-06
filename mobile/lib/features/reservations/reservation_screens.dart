@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../core/widgets/campus_service_page.dart';
 import 'reservation_repository.dart';
 import 'smart_spaces_widgets.dart';
 
@@ -16,6 +17,25 @@ String _clock(DateTime d) => '${_two(d.hour)}:${_two(d.minute)}';
 String _interval(Reservation r) {
   final start = _wib(r.start);
   return '${_date(start)} · ${_clock(start)}–${_clock(_wib(r.end))} WIB';
+}
+
+class _ReservationActionLabel extends StatelessWidget {
+  const _ReservationActionLabel(this.label, this.busyLabel, this.busy);
+
+  final String label, busyLabel;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) => IndexedStack(
+    index: busy ? 1 : 0,
+    alignment: Alignment.center,
+    children: [
+      Text(label, textAlign: TextAlign.center),
+      // Keep the busy label measured while the action is idle, without
+      // ticking the hidden spinner.
+      TickerMode(enabled: busy, child: ServiceProgress(busyLabel)),
+    ],
+  );
 }
 
 Widget _retry(Object error, VoidCallback action) => Column(
@@ -316,8 +336,17 @@ class _DetailState extends ConsumerState<ReservationDetailScreen> {
                     const SizedBox(height: AppSpacing.x4),
                     OutlinedButton(
                       onPressed: busy ? null : cancel,
-                      child: Text(
-                        busy ? 'Membatalkan pengajuan…' : 'Batalkan pengajuan',
+                      style: busy
+                          ? OutlinedButton.styleFrom(
+                              disabledBackgroundColor: SmartSpacesPage.themeOf(
+                                context,
+                              ).colorScheme.surfaceContainerHigh,
+                            )
+                          : null,
+                      child: _ReservationActionLabel(
+                        'Batalkan pengajuan',
+                        'Membatalkan pengajuan…',
+                        busy,
                       ),
                     ),
                   ],
@@ -604,8 +633,18 @@ class _FormState extends ConsumerState<ReservationForm> {
                         onPressed: busy || outcomeUnknown
                             ? null
                             : () => submit(selected),
-                        child: Text(
-                          busy ? 'Mengirim pengajuan…' : 'Kirim pengajuan',
+                        style: busy
+                            ? FilledButton.styleFrom(
+                                disabledBackgroundColor:
+                                    SmartSpacesPage.themeOf(context)
+                                        .colorScheme
+                                        .surfaceContainerHigh,
+                              )
+                            : null,
+                        child: _ReservationActionLabel(
+                          'Kirim pengajuan',
+                          'Mengirim pengajuan…',
+                          busy,
                         ),
                       ),
                     ],

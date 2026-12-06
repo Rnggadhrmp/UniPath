@@ -87,16 +87,22 @@ class _NavigationMapScreenState extends ConsumerState<NavigationMapScreen> {
     showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Pindah tampilan lantai?'),
         content: Text(
           'Tampilkan segmen rute pada $floorLabel. Petunjuk tangga atau lift mengikuti data koneksi yang tersedia.',
         ),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size.square(48)),
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Batal'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.square(48),
+              textStyle: Theme.of(dialogContext).textTheme.labelLarge,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Lanjutkan'),
           ),
@@ -194,23 +200,27 @@ class _NavigationMapScreenState extends ConsumerState<NavigationMapScreen> {
                   }
                 }
 
-                return _NavigationMapContent(
-                  building: buildingData,
-                  graph: graphData,
-                  floor: floor,
-                  floorPickerRevision: _floorPickerRevision,
-                  destination: destination,
-                  startNodeId: requestedStartId,
-                  route: visibleRoute,
-                  routeFailure: visibleRouteFailure,
-                  onFloorChanged: (id) =>
-                      _confirmFloorChange(context, graphData, id),
-                  onStartSelected: (id) => _chooseStart(graphData, id),
-                  onScanQr: () => _scanQr(graphData),
-                  onRetry: () {
-                    ref.invalidate(buildingDetailProvider(widget.buildingId));
-                    ref.invalidate(navigationGraphProvider(widget.buildingId));
-                  },
+                return Builder(
+                  builder: (explorerContext) => _NavigationMapContent(
+                    building: buildingData,
+                    graph: graphData,
+                    floor: floor,
+                    floorPickerRevision: _floorPickerRevision,
+                    destination: destination,
+                    startNodeId: requestedStartId,
+                    route: visibleRoute,
+                    routeFailure: visibleRouteFailure,
+                    onFloorChanged: (id) =>
+                        _confirmFloorChange(explorerContext, graphData, id),
+                    onStartSelected: (id) => _chooseStart(graphData, id),
+                    onScanQr: () => _scanQr(graphData),
+                    onRetry: () {
+                      ref.invalidate(buildingDetailProvider(widget.buildingId));
+                      ref.invalidate(
+                        navigationGraphProvider(widget.buildingId),
+                      );
+                    },
+                  ),
                 );
               },
             ),

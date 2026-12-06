@@ -11,6 +11,59 @@ import 'package:unipath/features/navigation/presentation/map_viewport_geometry.d
 import 'package:unipath/features/navigation/presentation/navigation_map_screen.dart';
 
 void main() {
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'Floor dialog follows ${brightness.name} and preserves selection on dismissal',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 780);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(_mapApp(secondFloor: true));
+        await tester.pumpAndSettle();
+        Future<void> chooseSecondFloor() async {
+          await tester.tap(find.byType(DropdownButton<String>).first);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Lantai Simulasi 2').last);
+          await tester.pumpAndSettle();
+        }
+
+        await chooseSecondFloor();
+        final dialog = find.byType(AlertDialog);
+        expect(Theme.of(tester.element(dialog)).brightness, brightness);
+        expect(
+          find.textContaining('Petunjuk tangga atau lift'),
+          findsOneWidget,
+        );
+        for (final label in ['Batal', 'Lanjutkan']) {
+          expect(
+            tester
+                .getSize(
+                  find.ancestor(
+                    of: find.text(label),
+                    matching: find.byWidgetPredicate(
+                      (widget) => widget is ButtonStyleButton,
+                    ),
+                  ),
+                )
+                .height,
+            greaterThanOrEqualTo(48),
+          );
+        }
+        await tester.tap(find.text('Batal'));
+        await tester.pumpAndSettle();
+        expect(find.text('Lantai Simulasi 1'), findsWidgets);
+        await chooseSecondFloor();
+        await tester.tap(find.text('Lanjutkan'));
+        await tester.pumpAndSettle();
+        expect(find.text('Lantai Simulasi 2'), findsWidgets);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
   for (final width in [320.0, 360.0, 390.0, 412.0, 768.0]) {
     for (final scale in [1.0, 1.5, 2.0]) {
       testWidgets(
@@ -189,11 +242,31 @@ Widget _mapApp({
   String? initialStartNodeId,
   Uint8List? floorplanBytes,
   bool missingFloorplan = false,
+  bool secondFloor = false,
   String floorplanContentType = 'image/svg+xml',
 }) => ProviderScope(
   overrides: [
     buildingDetailProvider('1').overrideWith((ref) async => _building),
-    navigationGraphProvider('1').overrideWith((ref) async => _graph),
+    navigationGraphProvider('1').overrideWith(
+      (ref) async => secondFloor
+          ? NavigationGraph(
+              buildingId: _graph.buildingId,
+              graphVersion: _graph.graphVersion,
+              isSimulation: _graph.isSimulation,
+              floors: [_floor, _otherFloor],
+              nodes: _graph.nodes,
+              edges: _graph.edges,
+              destinations: _graph.destinations,
+            )
+          : _graph,
+    ),
+    if (secondFloor)
+      floorplanProvider(_otherFloor).overrideWith(
+        (ref) async => FloorplanAsset(
+          bytes: Uint8List.fromList(utf8.encode(_svg)),
+          contentType: 'image/svg+xml',
+        ),
+      ),
     floorplanProvider(_floor).overrideWith((ref) async {
       if (missingFloorplan) {
         throw const ApiException(
@@ -223,6 +296,15 @@ const _floor = NavigationFloor(
   floorplanUrl: '/api/v1/buildings/1/floors/1/floorplan',
   widthM: 70,
   heightM: 46.667,
+);
+
+const _otherFloor = NavigationFloor(
+  id: '2',
+  number: 2,
+  label: 'Lantai Simulasi 2',
+  widthM: 70,
+  heightM: 46.667,
+  floorplanUrl: '/api/v1/buildings/1/floors/2/floorplan',
 );
 
 const _building = NavigationBuilding(

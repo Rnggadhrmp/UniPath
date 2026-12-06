@@ -18,6 +18,70 @@ import 'package:unipath/features/reporting/domain/report_models.dart';
 import 'package:unipath/features/reservations/reservation_repository.dart';
 
 void main() {
+  for (final width in [320.0, 360.0, 390.0, 412.0, 768.0]) {
+    for (final scale in [1.0, 1.5, 2.0]) {
+      testWidgets('Beranda dark accommodates $width dp at text scale $scale', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, 720);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final repository = _FakeAuthRepository()
+          ..restoredUser = const AuthUser(
+            id: '1',
+            role: 'student',
+            loginId: 'SIM-LONG',
+            name: 'Mahasiswa Simulasi Dengan Nama Panjang Untuk Pengujian',
+          );
+        await tester.pumpWidget(_testApp(repository, standard: true));
+        await tester.pumpAndSettle();
+        final primary = find.text('Cari Kelas Kosong');
+        expect(primary, findsOneWidget);
+        expect(Theme.of(tester.element(primary)).brightness, Brightness.dark);
+        final button = find.widgetWithText(FilledButton, 'Cari Kelas Kosong');
+        expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+        await tester.scrollUntilVisible(find.text('Aktivitas Saya'), 240);
+        expect(
+          find.text('Belum ada kegiatan mendatang yang dipublikasikan.'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('guest is redirected to sign in from each protected Home link', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_testApp(_FakeAuthRepository(), standard: true));
+    await tester.pumpAndSettle();
+    for (final label in [
+      'Cari Kelas Kosong',
+      'Reservasi Ruangan',
+      'Pelaporan Kampus',
+    ]) {
+      final guest = find.text('Jelajahi sebagai tamu');
+      await tester.ensureVisible(guest);
+      await tester.tap(guest);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text(label), 180);
+      await Scrollable.ensureVisible(
+        tester.element(find.text(label)),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(label).hitTestable(), findsOneWidget);
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+    }
+  });
+
   testWidgets(
     'standard login and shell follow system dark with legacy isolation',
     (tester) async {

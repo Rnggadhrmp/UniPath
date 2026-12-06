@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../data/navigation_repository.dart';
 import '../domain/navigation_models.dart';
@@ -77,7 +78,9 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
       if (!mounted) return;
       Navigator.of(context).pop(checkpoint);
     } on FormatException {
-      _showFailure('QR tidak didukung atau respons checkpoint tidak valid.');
+      _showFailure(
+        'QR tidak dikenali. Coba pindai ulang atau pilih posisi manual.',
+      );
     } on QrResolutionValidationException catch (error) {
       _showFailure(_validationMessage(error.issue));
     } on ApiException catch (error) {
@@ -152,8 +155,9 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
           },
         );
 
+    final typography = AppTheme.dark.textTheme;
     return Scaffold(
-      backgroundColor: AppColors.brandDeep,
+      backgroundColor: const Color(0xFF241A41),
       body: SafeArea(
         child: Stack(
           fit: StackFit.expand,
@@ -178,135 +182,164 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                 ),
               ),
             ),
-            Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.x3,
-                    AppSpacing.x2,
-                    AppSpacing.x4,
-                    0,
-                  ),
-                  child: Row(
-                    children: [
-                      IconButton.filledTonal(
-                        tooltip: 'Tutup pemindai',
-                        onPressed: _chooseManual,
-                        style: IconButton.styleFrom(
-                          minimumSize: const Size.square(AppSizes.touchTarget),
-                          backgroundColor: Colors.white.withValues(alpha: .18),
-                          foregroundColor: Colors.white,
-                        ),
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-                      const SizedBox(width: AppSpacing.x2),
-                      const Expanded(
-                        child: Text(
-                          'Pindai checkpoint',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final frameSize = (constraints.maxHeight * .30).clamp(
+                  100.0,
+                  244.0,
+                );
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.x3,
+                            AppSpacing.x2,
+                            AppSpacing.x4,
+                            0,
+                          ),
+                          child: Row(
+                            children: [
+                              IconButton.filledTonal(
+                                tooltip: 'Tutup pemindai',
+                                onPressed: _chooseManual,
+                                style: IconButton.styleFrom(
+                                  minimumSize: const Size.square(
+                                    AppSizes.touchTarget,
+                                  ),
+                                  backgroundColor: Colors.white.withValues(
+                                    alpha: .18,
+                                  ),
+                                  foregroundColor: Colors.white,
+                                ),
+                                icon: const Icon(Icons.close_rounded),
+                              ),
+                              const SizedBox(width: AppSpacing.x2),
+                              Expanded(
+                                child: Text(
+                                  'Pindai checkpoint',
+                                  style: typography.titleLarge?.copyWith(
+                                    color: Colors.white,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Spacer(),
-                if (_permissionDenied)
-                  _CameraNotice(
-                    icon: Icons.no_photography_outlined,
-                    title: 'Izin kamera belum tersedia',
-                    message: 'Izinkan kamera untuk memindai checkpoint. Kamu tetap dapat menentukan posisi dari denah.',
-                    actionLabel: 'Coba izin kamera lagi',
-                    onAction: _retry,
-                  )
-                else ...[
-                  Container(
-                    width: 244,
-                    height: 244,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.white, width: 2.5),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.qr_code_2_rounded,
-                        color: Colors.white70,
-                        size: 34,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.x5),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 40),
-                    child: Text(
-                      _resolving
-                          ? 'Memeriksa checkpoint...'
-                          : 'Arahkan kamera ke QR checkpoint gedung ini.',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  if (_message != null) ...[
-                    const SizedBox(height: AppSpacing.x3),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.x5,
-                      ),
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          _message!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
+                        const SizedBox(height: AppSpacing.x4),
+                        if (_permissionDenied)
+                          _CameraNotice(
+                            icon: Icons.no_photography_outlined,
+                            title: 'Izin kamera belum tersedia',
+                            message: 'Izinkan kamera untuk memindai checkpoint. Kamu tetap dapat menentukan posisi dari denah.',
+                            actionLabel: 'Coba izin kamera lagi',
+                            onAction: _retry,
+                          )
+                        else ...[
+                          Container(
+                            width: frameSize,
+                            height: frameSize,
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: Colors.white,
+                                width: 2.5,
+                              ),
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.qr_code_2_rounded,
+                                color: Colors.white70,
+                                size: 34,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.x5),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 40),
+                            child: Text(
+                              _resolving ? 'Memeriksa checkpoint...' : 'Arahkan kamera ke QR checkpoint gedung ini.',
+                              textAlign: TextAlign.center,
+                              style: typography.bodyLarge?.copyWith(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (_message != null) ...[
+                            const SizedBox(height: AppSpacing.x3),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.x5,
+                              ),
+                              child: Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  _message!,
+                                  textAlign: TextAlign.center,
+                                  style: typography.bodyMedium?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.x2),
+                            OutlinedButton.icon(
+                              onPressed: _retry,
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(
+                                  48,
+                                  AppSizes.touchTarget,
+                                ),
+                                foregroundColor: Colors.white,
+                                textStyle: typography.labelLarge,
+                                side: const BorderSide(color: Colors.white70),
+                              ),
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Coba pindai lagi'),
+                            ),
+                          ],
+                        ],
+                        const SizedBox(height: AppSpacing.x4),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.x5,
+                            AppSpacing.x4,
+                            AppSpacing.x5,
+                            AppSpacing.x4,
+                          ),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: _chooseManual,
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(
+                                  48,
+                                  AppSizes.touchTarget + 4,
+                                ),
+                                backgroundColor: AppColors.surface,
+                                textStyle: typography.labelLarge,
+                                foregroundColor: AppColors.brandDeep,
+                              ),
+                              icon: const Icon(Icons.touch_app_rounded),
+                              label: const Text('Pilih posisi manual'),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.x2),
-                    OutlinedButton.icon(
-                      onPressed: _retry,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(48, AppSizes.touchTarget),
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: Colors.white70),
-                      ),
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: const Text('Coba pindai lagi'),
-                    ),
-                  ],
-                ],
-                const Spacer(),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.x5,
-                    AppSpacing.x4,
-                    AppSpacing.x5,
-                    AppSpacing.x4,
-                  ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _chooseManual,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(48, AppSizes.touchTarget + 4),
-                        backgroundColor: AppColors.surface,
-                        foregroundColor: AppColors.brandDeep,
-                      ),
-                      icon: const Icon(Icons.touch_app_rounded),
-                      label: const Text('Pilih posisi manual'),
+                      ],
                     ),
                   ),
-                ),
-              ],
+                );
+              },
             ),
           ],
         ),

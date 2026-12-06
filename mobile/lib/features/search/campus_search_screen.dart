@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_tokens.dart';
 import '../events/presentation/event_screens.dart';
+import '../navigation/presentation/navigation_components.dart';
 import '../navigation/application/navigation_providers.dart';
 import '../navigation/presentation/building_navigation_screen.dart';
 import '../navigation/presentation/navigation_map_screen.dart';
@@ -130,64 +131,68 @@ class _CampusSearchState extends ConsumerState<CampusSearchScreen> {
               state.asData?.value.items.isEmpty == true,
         );
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Pencarian Kampus')),
-      body: SafeArea(
-        child: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.all(AppSpacing.x4),
-          children: [
-            TextField(
-              controller: _input,
-              textInputAction: TextInputAction.search,
-              inputFormatters: [LengthLimitingTextInputFormatter(120)],
-              onChanged: _change,
-              onSubmitted: (value) => _change(value, immediate: true),
-              decoration: InputDecoration(
-                labelText: 'Cari gedung, ruang, atau kegiatan',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _input.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Hapus kata kunci',
-                        onPressed: () {
-                          _input.clear();
-                          _change('', immediate: true);
-                        },
-                        icon: const Icon(Icons.clear),
-                      ),
+    return ExplorerSurface(
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Pencarian Kampus')),
+        body: SafeArea(
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.all(AppSpacing.x4),
+            children: [
+              TextField(
+                controller: _input,
+                textInputAction: TextInputAction.search,
+                inputFormatters: [LengthLimitingTextInputFormatter(120)],
+                onChanged: _change,
+                onSubmitted: (value) => _change(value, immediate: true),
+                decoration: InputDecoration(
+                  labelText: 'Cari gedung, ruang, atau kegiatan',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _input.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Hapus kata kunci',
+                          onPressed: () {
+                            _input.clear();
+                            _change('', immediate: true);
+                          },
+                          icon: const Icon(Icons.clear),
+                        ),
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.x3),
-            if (_opening)
-              const LinearProgressIndicator(semanticsLabel: 'Memeriksa tujuan'),
-            Wrap(
-              spacing: AppSpacing.x2,
-              children: [
-                for (final kind in <CampusSearchKind?>[
-                  null,
-                  ...CampusSearchKind.values,
-                ])
-                  ChoiceChip(
-                    label: Text(kind?.label ?? 'Semua'),
-                    selected: kind == _kind,
-                    onSelected: (_) => setState(() => _kind = kind),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.x3),
-            if (_input.text.trim().runes.length < 2)
-              const Text('Masukkan minimal dua karakter untuk mencari.')
-            else if (pending)
-              const LinearProgressIndicator(
-                semanticsLabel: 'Menyiapkan pencarian',
-              )
-            else if (allEmpty)
-              const Text('Belum ada hasil pencarian yang tersedia.')
-            else
-              for (final entry in sections.entries)
-                _section(context, entry.key, entry.value),
-          ],
+              const SizedBox(height: AppSpacing.x3),
+              if (_opening)
+                const LinearProgressIndicator(
+                  semanticsLabel: 'Memeriksa tujuan',
+                ),
+              Wrap(
+                spacing: AppSpacing.x2,
+                children: [
+                  for (final kind in <CampusSearchKind?>[
+                    null,
+                    ...CampusSearchKind.values,
+                  ])
+                    ChoiceChip(
+                      label: Text(kind?.label ?? 'Semua'),
+                      selected: kind == _kind,
+                      onSelected: (_) => setState(() => _kind = kind),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.x3),
+              if (_input.text.trim().runes.length < 2)
+                const Text('Masukkan minimal dua karakter untuk mencari.')
+              else if (pending)
+                const LinearProgressIndicator(
+                  semanticsLabel: 'Menyiapkan pencarian',
+                )
+              else if (allEmpty)
+                const Text('Belum ada hasil pencarian yang tersedia.')
+              else
+                for (final entry in sections.entries)
+                  _section(context, entry.key, entry.value),
+            ],
+          ),
         ),
       ),
     );

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/campus_route_pattern.dart';
+import '../../../core/widgets/unipath_brand.dart';
 import '../application/navigation_providers.dart';
 import '../domain/navigation_models.dart';
 import 'building_navigation_screen.dart';
@@ -88,7 +88,8 @@ class _NavigationDiscoveryScreenState
     final content = SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(0, 0, 0, 120),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.only(bottom: widget.embedded ? 120 : 24),
         children: [
           _DiscoveryHero(
             searchController: _searchController,
@@ -178,8 +179,9 @@ class _NavigationDiscoveryScreenState
         ],
       ),
     );
-    if (widget.embedded) return content;
-    return Scaffold(body: content);
+    return ExplorerSurface(
+      child: widget.embedded ? content : Scaffold(body: content),
+    );
   }
 }
 
@@ -195,81 +197,39 @@ class _DiscoveryHero extends StatelessWidget {
   final VoidCallback onClear;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.x5,
-      AppSpacing.x5,
-      AppSpacing.x5,
-      AppSpacing.x4,
-    ),
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [AppColors.brandDeep, AppColors.brandPrimary],
-      ),
-      borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-    ),
-    child: Stack(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Positioned(
-          top: 0,
-          right: 0,
-          width: 104,
-          height: 92,
-          child: CampusRoutePattern(
-            style: CampusPatternStyle.route,
-            onBrand: true,
+        const UniPathBrand(markSize: 36, compact: true),
+        const SizedBox(height: AppSpacing.x4),
+        Semantics(
+          header: true,
+          child: Text(
+            'Jelajahi kampus',
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'JELAJAHI KAMPUS',
-              style: TextStyle(
-                color: AppColors.brandSoft,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.3,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.x2),
-            Text(
-              'Temukan\ntujuanmu.',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-                height: 1.02,
-                letterSpacing: -.8,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.x2),
-            const Text(
-              'Pilih gedung atau cari ruang berdasarkan kode dan nama.',
-              style: TextStyle(color: AppColors.brandSoft, height: 1.35),
-            ),
-            const SizedBox(height: AppSpacing.x4),
-            TextField(
-              controller: searchController,
-              textInputAction: TextInputAction.search,
-              onChanged: onChanged,
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: AppColors.surface,
-                labelText: 'Gedung atau ruangan',
-                hintText: 'Cari berdasarkan kode atau nama gedung',
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: searchController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Hapus pencarian',
-                        onPressed: onClear,
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-              ),
-            ),
-          ],
+        const SizedBox(height: AppSpacing.x2),
+        const Text('Pilih gedung atau cari ruang berdasarkan kode dan nama.'),
+        const SizedBox(height: AppSpacing.x4),
+        TextField(
+          controller: searchController,
+          textInputAction: TextInputAction.search,
+          onChanged: onChanged,
+          decoration: InputDecoration(
+            labelText: 'Gedung atau ruangan',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: searchController.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Hapus pencarian',
+                    onPressed: onClear,
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+          ),
         ),
       ],
     ),
@@ -288,8 +248,8 @@ class _SectionLabel extends StatelessWidget {
     children: [
       Text(
         eyebrow,
-        style: const TextStyle(
-          color: AppColors.textMuted,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
           fontSize: 10,
           fontWeight: FontWeight.w800,
           letterSpacing: 1.2,
@@ -332,12 +292,12 @@ class _BuildingTile extends StatelessWidget {
                   width: 54,
                   height: 54,
                   decoration: BoxDecoration(
-                    color: AppColors.brandTint,
+                    color: Theme.of(context).colorScheme.secondaryContainer,
                     borderRadius: BorderRadius.circular(18),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.apartment_rounded,
-                    color: AppColors.brandDeep,
+                    color: Theme.of(context).colorScheme.onSecondaryContainer,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.x3),
@@ -349,8 +309,8 @@ class _BuildingTile extends StatelessWidget {
                         building.isSimulation
                             ? 'BELUM DIVERIFIKASI · ${building.code}'
                             : building.code,
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           letterSpacing: .4,
@@ -368,16 +328,17 @@ class _BuildingTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.x2),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_rounded,
-                  color: AppColors.brandPrimary,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ],
             ),
           ),
         ),
       ),
-      if (!last) const Divider(height: 1, color: AppColors.border),
+      if (!last)
+        Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
     ],
   );
 }
@@ -410,7 +371,7 @@ class _LocationTile extends StatelessWidget {
                       ? Icons.meeting_room_outlined
                       : Icons.apartment_outlined,
                   size: 24,
-                  color: AppColors.brandPrimary,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
                 const SizedBox(width: AppSpacing.x3),
                 Expanded(
@@ -420,8 +381,8 @@ class _LocationTile extends StatelessWidget {
                       if (result.code != null)
                         Text(
                           result.code!,
-                          style: const TextStyle(
-                            color: AppColors.brandPrimary,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
                             letterSpacing: .7,
@@ -439,8 +400,8 @@ class _LocationTile extends StatelessWidget {
                       const SizedBox(height: AppSpacing.x1),
                       Text(
                         result.type == 'room' ? 'Ruangan' : 'Gedung',
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12,
                         ),
                       ),
@@ -448,9 +409,9 @@ class _LocationTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.x2),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_rounded,
-                  color: AppColors.textMuted,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   size: 20,
                 ),
               ],
@@ -458,7 +419,8 @@ class _LocationTile extends StatelessWidget {
           ),
         ),
       ),
-      if (!last) const Divider(height: 1, color: AppColors.border),
+      if (!last)
+        Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
     ],
   );
 }

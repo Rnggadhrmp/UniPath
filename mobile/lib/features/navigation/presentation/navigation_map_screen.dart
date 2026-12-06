@@ -116,100 +116,104 @@ class _NavigationMapScreenState extends ConsumerState<NavigationMapScreen> {
     final building = ref.watch(buildingDetailProvider(widget.buildingId));
     final graph = ref.watch(navigationGraphProvider(widget.buildingId));
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Navigasi kampus')),
-      body: SafeArea(
-        child: building.when(
-          loading: () => const NavigationLoading(label: 'Memuat gedung...'),
-          error: (error, _) => NavigationErrorPanel(
-            error: error,
-            onRetry: () =>
-                ref.invalidate(buildingDetailProvider(widget.buildingId)),
-          ),
-          data: (buildingData) => graph.when(
-            loading: () => const NavigationLoading(label: 'Memuat graph...'),
+    return ExplorerSurface(
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Navigasi kampus')),
+        body: SafeArea(
+          child: building.when(
+            loading: () => const NavigationLoading(label: 'Memuat gedung...'),
             error: (error, _) => NavigationErrorPanel(
               error: error,
               onRetry: () =>
-                  ref.invalidate(navigationGraphProvider(widget.buildingId)),
+                  ref.invalidate(buildingDetailProvider(widget.buildingId)),
             ),
-            data: (graphData) {
-              if (buildingData.graphVersion != graphData.graphVersion ||
-                  graphData.buildingId != widget.buildingId) {
-                return _VersionMismatch(
-                  onReload: () {
+            data: (buildingData) => graph.when(
+              loading: () => const NavigationLoading(label: 'Memuat graph...'),
+              error: (error, _) => NavigationErrorPanel(
+                error: error,
+                onRetry: () =>
+                    ref.invalidate(navigationGraphProvider(widget.buildingId)),
+              ),
+              data: (graphData) {
+                if (buildingData.graphVersion != graphData.graphVersion ||
+                    graphData.buildingId != widget.buildingId) {
+                  return _VersionMismatch(
+                    onReload: () {
+                      ref.invalidate(buildingDetailProvider(widget.buildingId));
+                      ref.invalidate(
+                        navigationGraphProvider(widget.buildingId),
+                      );
+                    },
+                  );
+                }
+                final destination = _firstOrNull(
+                  graphData.nodes.where(
+                    (node) => node.id == widget.destinationNodeId,
+                  ),
+                );
+                if (destination == null || !destination.active) {
+                  return const _InvalidDestination();
+                }
+                final requestedStartId =
+                    _startNodeId ?? widget.initialStartNodeId;
+                final initialStartNode = requestedStartId == null
+                    ? null
+                    : _firstOrNull(
+                        graphData.nodes.where(
+                          (node) => node.id == requestedStartId,
+                        ),
+                      );
+                final floor =
+                    _firstOrNull(
+                      graphData.floors.where(
+                        (item) =>
+                            item.id ==
+                            (_floorId ??
+                                initialStartNode?.floorId ??
+                                destination.floorId),
+                      ),
+                    ) ??
+                    _firstOrNull(graphData.floors);
+                if (floor == null || graphData.floors.isEmpty) {
+                  return const _InvalidDestination();
+                }
+                _floorId = floor.id;
+                var visibleRoute = _route;
+                var visibleRouteFailure = _routeFailure;
+                if (visibleRoute == null &&
+                    visibleRouteFailure == null &&
+                    requestedStartId != null) {
+                  try {
+                    visibleRoute = const DijkstraService().findRoute(
+                      graphData,
+                      startNodeId: requestedStartId,
+                      destinationNodeId: destination.id,
+                    );
+                  } on RouteException catch (error) {
+                    visibleRouteFailure = error.failure;
+                  }
+                }
+
+                return _NavigationMapContent(
+                  building: buildingData,
+                  graph: graphData,
+                  floor: floor,
+                  floorPickerRevision: _floorPickerRevision,
+                  destination: destination,
+                  startNodeId: requestedStartId,
+                  route: visibleRoute,
+                  routeFailure: visibleRouteFailure,
+                  onFloorChanged: (id) =>
+                      _confirmFloorChange(context, graphData, id),
+                  onStartSelected: (id) => _chooseStart(graphData, id),
+                  onScanQr: () => _scanQr(graphData),
+                  onRetry: () {
                     ref.invalidate(buildingDetailProvider(widget.buildingId));
                     ref.invalidate(navigationGraphProvider(widget.buildingId));
                   },
                 );
-              }
-              final destination = _firstOrNull(
-                graphData.nodes.where(
-                  (node) => node.id == widget.destinationNodeId,
-                ),
-              );
-              if (destination == null || !destination.active) {
-                return const _InvalidDestination();
-              }
-              final requestedStartId =
-                  _startNodeId ?? widget.initialStartNodeId;
-              final initialStartNode = requestedStartId == null
-                  ? null
-                  : _firstOrNull(
-                      graphData.nodes.where(
-                        (node) => node.id == requestedStartId,
-                      ),
-                    );
-              final floor =
-                  _firstOrNull(
-                    graphData.floors.where(
-                      (item) =>
-                          item.id ==
-                          (_floorId ??
-                              initialStartNode?.floorId ??
-                              destination.floorId),
-                    ),
-                  ) ??
-                  _firstOrNull(graphData.floors);
-              if (floor == null || graphData.floors.isEmpty) {
-                return const _InvalidDestination();
-              }
-              _floorId = floor.id;
-              var visibleRoute = _route;
-              var visibleRouteFailure = _routeFailure;
-              if (visibleRoute == null &&
-                  visibleRouteFailure == null &&
-                  requestedStartId != null) {
-                try {
-                  visibleRoute = const DijkstraService().findRoute(
-                    graphData,
-                    startNodeId: requestedStartId,
-                    destinationNodeId: destination.id,
-                  );
-                } on RouteException catch (error) {
-                  visibleRouteFailure = error.failure;
-                }
-              }
-
-              return _NavigationMapContent(
-                building: buildingData,
-                graph: graphData,
-                floor: floor,
-                floorPickerRevision: _floorPickerRevision,
-                destination: destination,
-                startNodeId: requestedStartId,
-                route: visibleRoute,
-                routeFailure: visibleRouteFailure,
-                onFloorChanged: (id) =>
-                    _confirmFloorChange(context, graphData, id),
-                onStartSelected: (id) => _chooseStart(graphData, id),
-                onScanQr: () => _scanQr(graphData),
-                onRetry: () {
-                  ref.invalidate(buildingDetailProvider(widget.buildingId));
-                  ref.invalidate(navigationGraphProvider(widget.buildingId));
-                },
-              );
-            },
+              },
+            ),
           ),
         ),
       ),
@@ -273,60 +277,55 @@ class _NavigationMapContent extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final sheetMaxHeight = math.min(
-          340.0,
-          math.max(210.0, constraints.maxHeight * .40),
-        );
-        final mapBottomInset = math.min(sheetMaxHeight, 180.0) + AppSpacing.x3;
-        const headerTop = 10.0;
-        const mapTop = 108.0;
-
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned(
-              top: mapTop,
-              left: AppSpacing.x3,
-              right: AppSpacing.x3,
-              bottom: mapBottomInset,
-              child: floorplan.when(
-                loading: () =>
-                    const NavigationLoading(label: 'Memuat denah...'),
-                error: (error, _) => NavigationErrorPanel(
-                  error: error,
-                  onRetry: onRetry,
-                  compact: true,
+        // Layout controls outside the gesture surface. Scroll the guidance
+        // independently at large text sizes so the map keeps usable space.
+        return Padding(
+          padding: const EdgeInsets.all(AppSpacing.x3),
+          child: Column(
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: constraints.maxHeight * .24,
                 ),
-                data: (asset) => NavigationFloorplanCanvas(
-                  asset: asset,
-                  floor: floor,
-                  graph: graph,
-                  isSimulation: building.isSimulation || graph.isSimulation,
-                  startNodeId: startNodeId,
-                  destinationNodeId: destination.id,
-                  route: route,
-                  onStartSelected: onStartSelected,
+                child: SingleChildScrollView(
+                  child: _MapHeader(
+                    isSimulation: building.isSimulation || graph.isSimulation,
+                    floor: floor,
+                    floors: graph.floors,
+                    pickerRevision: floorPickerRevision,
+                    onFloorChanged: onFloorChanged,
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              top: headerTop,
-              left: AppSpacing.x3,
-              right: AppSpacing.x3,
-              child: _MapHeader(
-                isSimulation: building.isSimulation || graph.isSimulation,
-                floor: floor,
-                floors: graph.floors,
-                pickerRevision: floorPickerRevision,
-                onFloorChanged: onFloorChanged,
+              const SizedBox(height: AppSpacing.x2),
+              Expanded(
+                child: floorplan.when(
+                  loading: () =>
+                      const NavigationLoading(label: 'Memuat denah...'),
+                  error: (error, _) => SingleChildScrollView(
+                    child: NavigationErrorPanel(
+                      error: error,
+                      onRetry: onRetry,
+                      compact: true,
+                    ),
+                  ),
+                  data: (asset) => NavigationFloorplanCanvas(
+                    asset: asset,
+                    floor: floor,
+                    graph: graph,
+                    isSimulation: building.isSimulation || graph.isSimulation,
+                    startNodeId: startNodeId,
+                    destinationNodeId: destination.id,
+                    route: route,
+                    onStartSelected: onStartSelected,
+                  ),
+                ),
               ),
-            ),
-            Positioned(
-              left: AppSpacing.x3,
-              right: AppSpacing.x3,
-              bottom: AppSpacing.x3,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: sheetMaxHeight),
+              const SizedBox(height: AppSpacing.x2),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: math.min(320, constraints.maxHeight * .33),
+                ),
                 child: SingleChildScrollView(
                   child: _RouteSheet(
                     destinationLabel: destinationLabel,
@@ -345,8 +344,8 @@ class _NavigationMapContent extends ConsumerWidget {
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -370,7 +369,7 @@ class _MapHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.surface,
+    color: Theme.of(context).colorScheme.surface,
     elevation: 2,
     borderRadius: BorderRadius.circular(AppRadius.card),
     child: Padding(
@@ -378,61 +377,42 @@ class _MapHeader extends StatelessWidget {
         horizontal: AppSpacing.x3,
         vertical: AppSpacing.x2,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (isSimulation) ...[
-            const Icon(
-              Icons.info_outline_rounded,
-              size: 17,
-              color: AppColors.warning,
-            ),
-            const SizedBox(width: AppSpacing.x1),
-            const Flexible(
-              child: Text(
-                'BELUM DIVERIFIKASI',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.warning,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: .6,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.x2),
-            Container(width: 1, height: 30, color: AppColors.border),
-            const SizedBox(width: AppSpacing.x1),
-          ],
-          Expanded(
-            child: DropdownButtonFormField<String>(
-              key: ValueKey('${floor.id}-$pickerRevision'),
-              initialValue: floor.id,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Lantai',
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: AppSpacing.x2,
-                  vertical: AppSpacing.x1,
-                ),
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-              ),
-              items: floors
-                  .map(
-                    (item) => DropdownMenuItem(
-                      value: item.id,
-                      child: Text(item.label, overflow: TextOverflow.ellipsis),
+          DropdownButtonFormField<String>(
+            key: ValueKey('${floor.id}-$pickerRevision'),
+            initialValue: floor.id,
+            isExpanded: true,
+            isDense: false,
+            itemHeight: null,
+            decoration: const InputDecoration(labelText: 'Lantai'),
+            items: floors
+                .map(
+                  (item) => DropdownMenuItem(
+                    value: item.id,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.x2,
+                      ),
+                      child: Text(item.label),
                     ),
-                  )
-                  .toList(growable: false),
-              onChanged: (value) {
-                if (value != null) onFloorChanged(value);
-              },
-            ),
+                  ),
+                )
+                .toList(growable: false),
+            onChanged: (value) {
+              if (value != null) onFloorChanged(value);
+            },
           ),
+          if (isSimulation) ...[
+            const SizedBox(height: AppSpacing.x2),
+            Text(
+              'BELUM DIVERIFIKASI',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: AppColors.warningFor(Theme.of(context).brightness),
+              ),
+            ),
+          ],
         ],
       ),
     ),
@@ -1096,26 +1076,17 @@ class _RouteSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.surface,
+    color: Theme.of(context).colorScheme.surface,
     elevation: 3,
-    borderRadius: BorderRadius.circular(24),
+    borderRadius: BorderRadius.circular(AppRadius.card),
     child: Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.x4, 10, AppSpacing.x4, 14),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(99),
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.x2),
+          Text('Tujuan', style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: AppSpacing.x1),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1126,8 +1097,8 @@ class _RouteSheet extends StatelessWidget {
                     if (destinationCode != null)
                       Text(
                         destinationCode!,
-                        style: const TextStyle(
-                          color: AppColors.brandPrimary,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           letterSpacing: .7,
@@ -1150,13 +1121,13 @@ class _RouteSheet extends StatelessWidget {
                     vertical: AppSpacing.x1,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.brandTint,
+                    color: Theme.of(context).colorScheme.secondaryContainer,
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
                     '${route!.nodePath.length} TITIK',
-                    style: const TextStyle(
-                      color: AppColors.brandDeep,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSecondaryContainer,
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                     ),
@@ -1165,6 +1136,7 @@ class _RouteSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.x1),
+          const Text('A: titik awal  ·  B: tujuan'),
           if (startNodeId == null)
             const Text('Ketuk node pada denah untuk memilih titik awal manual.')
           else if (routeFailure != null)
@@ -1174,8 +1146,8 @@ class _RouteSheet extends StatelessWidget {
           else if (route != null) ...[
             Text(
               'Rute ditemukan · ${route!.totalWeight.toStringAsFixed(0)} m · $floorLabel',
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1205,9 +1177,12 @@ class _RouteSheet extends StatelessWidget {
           ),
           if (isSimulation) ...[
             const SizedBox(height: AppSpacing.x2),
-            const Text(
+            Text(
               'Denah belum diverifikasi di lapangan; jarak rute bukan ukuran lapangan.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 12,
+              ),
             ),
           ],
         ],

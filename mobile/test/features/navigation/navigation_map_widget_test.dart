@@ -4,12 +4,47 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart' hide NavigationDestination;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:unipath/core/network/api_exception.dart';
 import 'package:unipath/features/navigation/application/navigation_providers.dart';
 import 'package:unipath/features/navigation/domain/navigation_models.dart';
 import 'package:unipath/features/navigation/presentation/map_viewport_geometry.dart';
 import 'package:unipath/features/navigation/presentation/navigation_map_screen.dart';
 
 void main() {
+  for (final width in [320.0, 360.0, 390.0, 412.0, 768.0]) {
+    for (final scale in [1.0, 1.5, 2.0]) {
+      testWidgets(
+        'indoor viewport $width dp has usable controls at scale $scale',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 640);
+          tester.view.devicePixelRatio = 1;
+          tester.platformDispatcher.platformBrightnessTestValue =
+              Brightness.dark;
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await tester.pumpWidget(_mapApp());
+          await tester.pumpAndSettle();
+          final map = find.byType(InteractiveViewer);
+          expect(tester.getSize(map).height, greaterThan(200));
+          expect(Theme.of(tester.element(map)).brightness, Brightness.dark);
+          expect(
+            find.byTooltip('Perbesar denah').hitTestable(),
+            findsOneWidget,
+          );
+          final scan = find.text('Pindai QR posisi awal');
+          await tester.ensureVisible(scan);
+          expect(scan.hitTestable(), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
   testWidgets(
     'map badge stays readable and map controls fit a 320x640 screen',
     (tester) async {
@@ -76,6 +111,23 @@ void main() {
     },
   );
 
+  testWidgets('missing floor plan preserves recovery and route controls', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_mapApp(missingFloorplan: true));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Data lokasi tidak ditemukan atau belum tersedia untuk publik.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Coba lagi'), findsOneWidget);
+    expect(find.byType(InteractiveViewer), findsNothing);
+    expect(find.text('Pindai QR posisi awal'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('shows a safe error for invalid raster bytes', (tester) async {
     await tester.pumpWidget(
       _mapApp(
@@ -136,17 +188,24 @@ void _expectImageAspect(WidgetTester tester, double aspectRatio) {
 Widget _mapApp({
   String? initialStartNodeId,
   Uint8List? floorplanBytes,
+  bool missingFloorplan = false,
   String floorplanContentType = 'image/svg+xml',
 }) => ProviderScope(
   overrides: [
     buildingDetailProvider('1').overrideWith((ref) async => _building),
     navigationGraphProvider('1').overrideWith((ref) async => _graph),
-    floorplanProvider(_floor).overrideWith(
-      (ref) async => FloorplanAsset(
+    floorplanProvider(_floor).overrideWith((ref) async {
+      if (missingFloorplan) {
+        throw const ApiException(
+          failure: ApiFailure.unexpected,
+          statusCode: 404,
+        );
+      }
+      return FloorplanAsset(
         bytes: floorplanBytes ?? Uint8List.fromList(utf8.encode(_svg)),
         contentType: floorplanContentType,
-      ),
-    ),
+      );
+    }),
   ],
   child: MaterialApp(
     home: NavigationMapScreen(

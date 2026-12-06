@@ -1,7 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_tokens.dart';
+
+/// Themes only the Standard explorer subtree. Unmigrated routes keep the
+/// light fallback inherited from the application navigator.
+class ExplorerSurface extends StatelessWidget {
+  const ExplorerSurface({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    final theme = dark ? AppTheme.dark : AppTheme.light;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(systemNavigationBarColor: theme.scaffoldBackgroundColor),
+      child: Theme(
+        data: theme,
+        child: Material(color: theme.scaffoldBackgroundColor, child: child),
+      ),
+    );
+  }
+}
 
 class NavigationVerificationBadge extends StatelessWidget {
   const NavigationVerificationBadge({super.key});
@@ -66,9 +90,9 @@ class NavigationErrorPanel extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(AppSpacing.x4),
     decoration: BoxDecoration(
-      color: AppColors.surface,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(AppRadius.card),
-      border: Border.all(color: AppColors.border),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,10 +100,11 @@ class NavigationErrorPanel extends StatelessWidget {
       children: [
         Text(
           navigationErrorMessage(error),
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
         ),
         const SizedBox(height: AppSpacing.x2),
         TextButton.icon(
+          style: TextButton.styleFrom(minimumSize: const Size.square(48)),
           onPressed: onRetry,
           icon: const Icon(Icons.refresh_rounded),
           label: const Text('Coba lagi'),

@@ -80,7 +80,7 @@ class NotificationRepository {
 }
 
 final notificationRepositoryProvider = Provider((ref) {
-  ref.watch(authControllerProvider.select((state) => state.user?.id));
+  ref.watch(authControllerProvider.select((state) => state.user));
   return NotificationRepository(
     ref.watch(jsonApiProvider),
     ref.watch(tokenStorageProvider),

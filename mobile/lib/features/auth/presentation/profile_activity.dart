@@ -95,11 +95,7 @@ class ProfileActivity extends ConsumerWidget {
             retry: () => ref.invalidate(reports),
             openAll: () => _open(context, const MyReportsScreen()),
             item: (report) => ListTile(
-              title: Text(
-                report.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+              title: Text(report.title),
               subtitle: Text(
                 '${reportStatusLabel(report.status)} · ${_date(context, report.createdAt)}',
               ),
@@ -122,8 +118,6 @@ class ProfileActivity extends ConsumerWidget {
                 reservation.room.isEmpty
                     ? 'Ruang tidak tersedia'
                     : reservation.room,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
               subtitle: Text(
                 '${reservation.status} · ${_date(context, DateTime.parse(reservation.start))}',
@@ -159,10 +153,23 @@ class _ActivitySection<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final body = state.when(
       skipLoadingOnRefresh: false,
-      loading: () =>
-          const LinearProgressIndicator(semanticsLabel: 'Memuat aktivitas'),
+      loading: () => Semantics(
+        liveRegion: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Memuat aktivitas…'),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+              color: colors.onSurface,
+              backgroundColor: colors.surface,
+            ),
+          ],
+        ),
+      ),
       error: (error, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

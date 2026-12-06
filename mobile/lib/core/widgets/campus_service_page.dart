@@ -9,12 +9,14 @@ class CampusServicePage extends StatelessWidget {
     required this.title,
     required this.body,
     this.floatingActionButton,
+    this.actions,
     super.key,
   });
 
   final String title;
   final Widget body;
   final Widget? floatingActionButton;
+  final List<Widget>? actions;
   static final _light = AppTheme.light;
   static final _dark = AppTheme.dark;
 
@@ -27,7 +29,7 @@ class CampusServicePage extends StatelessWidget {
   Widget build(BuildContext context) => Theme(
     data: themeOf(context),
     child: Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: Text(title), actions: actions),
       floatingActionButton: floatingActionButton,
       body: SafeArea(
         child: Center(

@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/unipath_bottom_pill.dart';
+import '../../../core/widgets/campus_service_page.dart';
 import '../../../core/widgets/unipath_brand.dart';
-import '../../../core/widgets/campus_route_pattern.dart';
 import '../../navigation/presentation/navigation_discovery_screen.dart';
 import '../../notifications/notification_center.dart';
 import '../../notifications/notification_repository.dart';
@@ -80,7 +80,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Icons.person_outline_rounded,
           ];
 
-    final isDashboard = _selectedIndex == 0;
+    final isDashboard = _selectedIndex != 1;
     final darkDashboard =
         isDashboard &&
         MediaQuery.platformBrightnessOf(context) == Brightness.dark;
@@ -92,15 +92,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       extendBody: true,
       body: switch (_selectedIndex) {
         1 => const NavigationDiscoveryScreen(embedded: true),
-        2 when user != null => _ProfilePanel(
-          key: ObjectKey(user),
-          user: user,
-          authError: authState.error,
-          isSigningOut: authState.isSigningOut,
-          onSignOut: () => ref.read(authControllerProvider.notifier).signOut(),
+        2 when user != null => Theme(
+          data: dashboardTheme,
+          child: _ProfilePanel(
+            key: ObjectKey(user),
+            user: user,
+            authError: authState.error,
+            isSigningOut: authState.isSigningOut,
+            onSignOut: () =>
+                ref.read(authControllerProvider.notifier).signOut(),
+          ),
         ),
-        // Keep the theme inside the dashboard. Other tabs and pushed routes
-        // still inherit the light theme provided by the application shell.
+        // Pushed routes choose their own theme while legacy screens still use the shell fallback.
         _ => AnnotatedRegion<SystemUiOverlayStyle>(
           value:
               (darkDashboard
@@ -117,28 +120,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               authError: authState.error,
               notificationBell: isGuest
                   ? null
-                  : IconButton(
-                      tooltip: 'Buka notifikasi',
+                  : _NotificationBell(
+                      unread: ref.watch(unreadNotificationsProvider),
                       onPressed: () => Navigator.of(context).push<void>(
                         MaterialPageRoute(
                           builder: (_) => const NotificationCenter(),
                         ),
-                      ),
-                      icon: Badge.count(
-                        count:
-                            ref
-                                .watch(unreadNotificationsProvider)
-                                .asData
-                                ?.value ??
-                            0,
-                        isLabelVisible:
-                            (ref
-                                    .watch(unreadNotificationsProvider)
-                                    .asData
-                                    ?.value ??
-                                0) >
-                            0,
-                        child: const Icon(Icons.notifications_outlined),
                       ),
                     ),
               onSearchTap: () => Navigator.of(context).push<void>(
@@ -566,20 +553,32 @@ class _HomeSearch extends StatelessWidget {
   }
 }
 
-class _SectionEyebrow extends StatelessWidget {
-  const _SectionEyebrow({required this.label});
-  final String label;
+class _NotificationBell extends StatelessWidget {
+  const _NotificationBell({required this.unread, required this.onPressed});
+
+  final AsyncValue<int> unread;
+  final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Text(
-    label,
-    style: const TextStyle(
-      color: AppColors.textMuted,
-      fontSize: 10,
-      fontWeight: FontWeight.w800,
-      letterSpacing: 1.2,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final count = unread.asData?.value;
+    return Semantics(
+      value: unread.when(
+        data: (value) => '$value belum dibaca',
+        error: (_, _) => 'Jumlah belum tersedia',
+        loading: () => 'Memuat jumlah notifikasi',
+      ),
+      child: IconButton(
+        tooltip: 'Buka notifikasi',
+        onPressed: onPressed,
+        icon: Badge.count(
+          count: count ?? 0,
+          isLabelVisible: count != null && count > 0,
+          child: const Icon(Icons.notifications_outlined),
+        ),
+      ),
+    );
+  }
 }
 
 class _ProfilePanel extends StatelessWidget {
@@ -600,209 +599,106 @@ class _ProfilePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final role = user.isStudent ? 'MAHASISWA' : 'DOSEN';
     final details = <(String, String)>[
-      if (user.loginId.trim().isNotEmpty) ('ID akun', user.loginId),
+      if (user.loginId.trim().isNotEmpty)
+        (user.isStudent ? 'NIM' : 'NIP', user.loginId),
       if (user.program?.trim().isNotEmpty == true)
         ('Program studi', user.program!),
       if (user.className?.trim().isNotEmpty == true) ('Kelas', user.className!),
     ];
 
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(0, 0, 0, 120),
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.x5,
-              AppSpacing.x5,
-              AppSpacing.x5,
-              AppSpacing.x8,
-            ),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.brandDeep, AppColors.brandPrimary],
-              ),
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-            ),
-            child: Stack(
-              children: [
-                const Positioned(
-                  top: 0,
-                  right: 0,
-                  width: 116,
-                  height: 72,
-                  child: CampusRoutePattern(
-                    style: CampusPatternStyle.contours,
-                    onBrand: true,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF241A41),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const UniPathMark(size: 36),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Profil Saya',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        user.name,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      _HeroRolePill(label: role),
+                    ],
                   ),
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              ),
+              const SizedBox(height: 12),
+              if (isSigningOut)
+                const ServiceProgress('Sedang keluar dari akun…')
+              else
+                OutlinedButton.icon(
+                  onPressed: onSignOut,
+                  icon: const Icon(Icons.logout_rounded),
+                  label: const Tooltip(
+                    message: 'Keluar dari akun',
+                    child: Text('Keluar dari akun'),
+                  ),
+                ),
+              if (details.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text('Informasi akun', style: theme.textTheme.titleLarge),
+                for (final (label, value) in details)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const UniPathMark(size: 38),
-                        const SizedBox(width: AppSpacing.x2),
-                        const Expanded(
-                          child: Text(
-                            'Profil Saya',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                        Text(
+                          label,
+                          style: TextStyle(color: colors.onSurfaceVariant),
                         ),
-                        IconButton(
-                          tooltip: 'Keluar dari akun',
-                          onPressed: isSigningOut ? null : onSignOut,
-                          style: IconButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            backgroundColor: Colors.white.withValues(
-                              alpha: .14,
-                            ),
-                            minimumSize: const Size(
-                              AppSizes.touchTarget,
-                              AppSizes.touchTarget,
-                            ),
-                          ),
-                          icon: isSigningOut
-                              ? const SizedBox.square(
-                                  dimension: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(Icons.logout_rounded),
-                        ),
+                        Text(value, style: theme.textTheme.titleSmall),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.x8),
-                    Row(
-                      children: [
-                        _InitialsAvatar(name: user.name),
-                        const SizedBox(width: AppSpacing.x4),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                user.name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.headlineSmall
-                                    ?.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -.5,
-                                    ),
-                              ),
-                              const SizedBox(height: AppSpacing.x2),
-                              _HeroRolePill(label: role),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
               ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.x5,
-              AppSpacing.x6,
-              AppSpacing.x5,
-              0,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const _SectionEyebrow(label: 'INFORMASI AKUN'),
-                const SizedBox(height: AppSpacing.x2),
-                Text(
-                  'Identitas UniPath',
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w800),
+              const SizedBox(height: 20),
+              ProfileActivity(account: user),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => const LostFoundScreen()),
                 ),
-                const SizedBox(height: AppSpacing.x2),
-                for (var i = 0; i < details.length; i++) ...[
-                  _ProfileDetailRow(label: details[i].$1, value: details[i].$2),
-                  if (i < details.length - 1)
-                    const Divider(height: 1, color: AppColors.border),
-                ],
-                const SizedBox(height: AppSpacing.x4),
-                if (authError != null)
-                  _HomeError(message: authErrorMessage(authError)),
-                ProfileActivity(account: user),
+                icon: const Icon(Icons.inventory_2_outlined),
+                label: const Text('Laporan dan klaim Lost & Found'),
+              ),
+              if (authError != null) ...[
+                const SizedBox(height: 16),
+                _HomeError(message: authErrorMessage(authError)),
               ],
-            ),
+              const SizedBox(height: 16),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
-}
-
-class _InitialsAvatar extends StatelessWidget {
-  const _InitialsAvatar({required this.name});
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty);
-    final initials = parts.take(2).map((part) => part[0].toUpperCase()).join();
-    return CircleAvatar(
-      radius: 34,
-      backgroundColor: Colors.white.withValues(alpha: .16),
-      foregroundColor: Colors.white,
-      child: Text(
-        initials.isEmpty ? 'U' : initials,
-        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-      ),
-    );
-  }
-}
-
-class _ProfileDetailRow extends StatelessWidget {
-  const _ProfileDetailRow({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppSpacing.x3),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 112,
-          child: Text(
-            label,
-            style: const TextStyle(color: AppColors.textMuted),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.x2),
-        Expanded(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 class _HomeError extends StatelessWidget {

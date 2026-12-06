@@ -109,4 +109,55 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+    'Profil dosen memakai NIP dan tersedia pada tema gelap dengan teks besar',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 760);
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      const account = AuthUser(
+        id: 'fixture',
+        role: 'lecturer',
+        loginId: 'SIM-D-1',
+        name: 'Nama Dosen yang Panjang untuk Simulasi',
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(() => _Session(account)),
+            unreadNotificationsProvider.overrideWith((_) async => 0),
+            campusEventsProvider.overrideWith(
+              (_, _) async => const CampusEventPage(
+                items: [],
+                currentPage: 1,
+                lastPage: 1,
+                publishedTotal: 0,
+              ),
+            ),
+            profileReportsProvider(account)
+                .overrideWith((_) async => <CampusReport>[]),
+            profileReservationsProvider(account)
+                .overrideWith((_) async => <Reservation>[]),
+          ],
+          child: const MaterialApp(home: HomeScreen(user: account)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Profil'));
+      await tester.pumpAndSettle();
+      final name = find.text(account.name);
+      expect(tester.widget<Text>(name).maxLines, isNull);
+      expect(Theme.of(tester.element(name)).brightness, Brightness.dark);
+      expect(find.text('DOSEN'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('NIP'), 160);
+      expect(find.text('NIM'), findsNothing);
+      expect(find.text('Program studi'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

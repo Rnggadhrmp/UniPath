@@ -5,7 +5,7 @@
 @section('content')
 @php
     $graphEditorLocked = request()->routeIs('admin.buildings.floors.editor', 'admin.buildings.floors.editor.save')
-        && \Illuminate\Support\Facades\Gate::allows('use-admin-web-session');
+        && auth('admin')->user()?->can('use-admin-web-session');
 @endphp
 <main class="flex min-h-screen items-center justify-center px-4 py-10">
     <section class="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-sm sm:p-10" aria-labelledby="forbidden-heading">

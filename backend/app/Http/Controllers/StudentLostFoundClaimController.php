@@ -14,7 +14,7 @@ final class StudentLostFoundClaimController
     public function index(Request $request): Response
     {
         try {
-            $claims = $request->user('web')->lostFoundClaims()
+            $claims = $request->user('student')->lostFoundClaims()
                 ->with(['item' => fn ($item) => $item->publiclyAvailable()->select('id', 'public_id', 'title')])
                 ->latest('created_at')
                 ->orderByDesc('id')
@@ -33,7 +33,7 @@ final class StudentLostFoundClaimController
         $claim = null;
         if (Str::isUuid($publicId)) {
             try {
-                $claim = $request->user('web')->lostFoundClaims()
+                $claim = $request->user('student')->lostFoundClaims()
                     ->with(['item' => fn ($item) => $item->publiclyAvailable()->select('id', 'public_id', 'title')])
                     ->where('public_id', $publicId)
                     ->first(self::FIELDS);

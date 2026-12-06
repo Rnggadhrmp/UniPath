@@ -26,7 +26,7 @@ final class StudentFacilityReportSubmissionController extends Controller
 
     public function create(Request $request): Response
     {
-        return $this->form(StudentSubmissionToken::issue(self::PURPOSE, (string) $request->user('web')->id));
+        return $this->form(StudentSubmissionToken::issue(self::PURPOSE, (string) $request->user('student')->id));
     }
 
     /** The student session supplies the owner. Only the four text form fields are passed to the workflow. */
@@ -39,7 +39,7 @@ final class StudentFacilityReportSubmissionController extends Controller
             throw new TokenMismatchException;
         }
 
-        $student = $request->user('web');
+        $student = $request->user('student');
         $studentId = (string) $student->id;
         $rules = FacilityReportText::rules(manualLocationRequired: true);
         $fields = array_intersect_key($body, $rules);

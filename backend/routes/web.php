@@ -82,14 +82,14 @@ Route::middleware(EnsureStudentPortalSession::class)->group(function (): void {
     Route::get('/akun/klaim-barang-hilang', [StudentLostFoundClaimController::class, 'index'])->name('portal.lost-found.claims');
     Route::get('/akun/klaim-barang-hilang/{publicId}', [StudentLostFoundClaimController::class, 'show'])->name('portal.lost-found.claims.show');
 });
-Route::post('/keluar', [StudentSessionController::class, 'destroy'])->middleware('auth:web')->name('portal.logout');
+Route::post('/keluar', [StudentSessionController::class, 'destroy'])->middleware('auth:student')->name('portal.logout');
 
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/login', [AdminSessionController::class, 'create'])->name('login');
     Route::post('/login', [AdminSessionController::class, 'store'])->middleware('throttle:admin-login')->name('login.store');
-    Route::post('/logout', [AdminSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
+    Route::post('/logout', [AdminSessionController::class, 'destroy'])->middleware('auth:admin')->name('logout');
 
-    Route::middleware(['auth:web', 'admin.web', 'can:use-admin-web-session'])->group(function (): void {
+    Route::middleware(['auth:admin', 'admin.web', 'can:use-admin-web-session'])->group(function (): void {
         Route::get('schedules/availability', ClassroomAvailabilityController::class)->name('schedules.preview');
         Route::resource('schedules', ScheduleController::class)->except('show');
         Route::get('/', DashboardController::class)->name('dashboard');

@@ -13,7 +13,7 @@
         </ul>
     @else
         <p>Masuk dengan akun mahasiswa aktif untuk membuat laporan dan melihat riwayatnya.</p>
-        @if (! request()->user('web'))
+        @if (! request()->user('student'))
             <a class="event-action" href="{{ route('portal.login') }}">Masuk ke akun mahasiswa</a>
         @endif
     @endif

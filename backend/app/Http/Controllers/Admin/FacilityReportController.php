@@ -77,9 +77,9 @@ class FacilityReportController extends Controller
                 $locked->resolution_note = $data['resolution_note'];
                 $locked->resolved_at = now('UTC');
             }
-            if ($data['status'] === 'verified') $locked->verified_by_user_id = $request->user()->id;
+            if ($data['status'] === 'verified') $locked->verified_by_user_id = $request->user('admin')->id;
             $locked->save();
-            $history = ReportStatusHistory::create(['facility_report_id' => $locked->id, 'actor_user_id' => $request->user()->id,
+            $history = ReportStatusHistory::create(['facility_report_id' => $locked->id, 'actor_user_id' => $request->user('admin')->id,
                 'from_status' => $from, 'to_status' => $locked->status,
                 'note' => $data['reason'] ?? $data['resolution_note'] ?? $data['note'] ?? null, 'changed_at' => now('UTC')]);
             InAppNotifications::record($locked->reporter_user_id, 'report', (string) ($locked->public_id ?? $locked->id), $history->id, $locked->status);

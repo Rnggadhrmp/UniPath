@@ -182,6 +182,6 @@ class AdminGraphEditorTest extends TestCase
 
     private function signIn(string $role = 'admin'): void
     {
-        $this->actingAs(new User(['name' => 'Akun uji', 'role' => $role, 'is_active' => true]), 'web');
+        $this->actingAs(new User(['name' => 'Akun uji', 'role' => $role, 'is_active' => true]), 'admin');
     }
 }

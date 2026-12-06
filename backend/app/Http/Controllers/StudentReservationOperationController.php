@@ -53,7 +53,7 @@ final class StudentReservationOperationController
             return $this->unavailable();
         }
 
-        $student = $request->user('web');
+        $student = $request->user('student');
         $pendingToken = $body['_submission'] ?? null;
         $baseline = StudentReservationToken::baseline($pendingToken, $student->id, $room);
         $input = Arr::only($body, self::FORM_FIELDS);
@@ -130,7 +130,7 @@ final class StudentReservationOperationController
         }
 
         try {
-            $reservation = $request->user('web')->reservations()->find($reference);
+            $reservation = $request->user('student')->reservations()->find($reference);
         } catch (QueryException $exception) {
             return $this->unavailable($exception);
         }
@@ -153,7 +153,7 @@ final class StudentReservationOperationController
             return $this->unavailable();
         }
 
-        $student = $request->user('web');
+        $student = $request->user('student');
         $limiter = 'student-reservation-cancel:'.$student->id;
         if (RateLimiter::hit($limiter, 60) > 5) {
             return $this->rateLimited($limiter);
@@ -217,7 +217,7 @@ final class StudentReservationOperationController
 
     private function issueToken(Request $request, int $room): string
     {
-        $student = $request->user('web');
+        $student = $request->user('student');
 
         return StudentReservationToken::issue($student->id, $room, (int) $student->reservations()->max('id'));
     }

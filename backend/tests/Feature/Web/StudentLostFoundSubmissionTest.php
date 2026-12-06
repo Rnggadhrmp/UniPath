@@ -53,10 +53,10 @@ final class StudentLostFoundSubmissionTest extends TestCase
         $this->post($submit, ['_token' => 'csrf-test'])->assertRedirect(route('portal.login'));
 
         $admin = $this->user('admin');
-        $this->actingAs($admin, 'web');
-        $this->get($form)->assertForbidden()->assertHeaderContains('Cache-Control', 'no-store');
-        $this->post($submit, ['_token' => 'csrf-test'])->assertForbidden();
-        $this->assertAuthenticatedAs($admin, 'web');
+        $this->actingAs($admin, 'admin');
+        $this->get($form)->assertRedirect(route('portal.login'))->assertHeaderContains('Cache-Control', 'no-store');
+        $this->post($submit, ['_token' => 'csrf-test'])->assertRedirect(route('portal.login'));
+        $this->assertAuthenticatedAs($admin, 'admin');
         $this->get('/admin/login')->assertRedirect(route('admin.dashboard'));
         $this->assertDatabaseCount('lost_found_items', 0);
     }
@@ -71,10 +71,10 @@ final class StudentLostFoundSubmissionTest extends TestCase
         DB::table('users')->where('id', $student->id)->update($change);
         Auth::forgetGuards();
 
-        $this->withCookie(config('session.cookie'), $sessionId)->post($this->submitPath($type), $payload)
+        $this->withCookie(config('session.cookie').'_student', $sessionId)->post($this->submitPath($type), $payload)
             ->assertForbidden()->assertHeaderContains('Cache-Control', 'no-store')
             ->assertSessionMissing(StudentSessionController::SESSION_KEY);
-        $this->assertGuest('web');
+        $this->assertGuest('student');
         $this->assertDatabaseCount('lost_found_items', 0);
     }
 
@@ -102,7 +102,7 @@ final class StudentLostFoundSubmissionTest extends TestCase
         $this->signIn($student);
         $payload = $this->payload($this->formToken(type: $type));
         DB::table('users')->where('id', $student->id)->update(['role' => 'lecturer']);
-        $this->assertSame('student', Auth::guard('web')->user()->role);
+        $this->assertSame('student', Auth::guard('student')->user()->role);
 
         $this->post($this->submitPath($type), $payload)->assertForbidden()->assertSessionMissing(StudentSessionController::SESSION_KEY);
         $this->assertDatabaseCount('lost_found_items', 0);
@@ -159,7 +159,7 @@ final class StudentLostFoundSubmissionTest extends TestCase
         $this->get($response->headers->get('Location'))->assertNotFound();
         $this->get(route('portal.lost-found.mine'))->assertOk()->assertDontSee($title);
 
-        $this->actingAs($this->user('admin'), 'web')->withSession([StudentSessionController::SESSION_KEY => false]);
+        $this->actingAs($this->user('admin'), 'admin')->withSession([StudentSessionController::SESSION_KEY => false]);
         $this->get(route('admin.lost-found.index', ['status' => 'submitted']))->assertOk()->assertSee($title);
     }
 
@@ -372,7 +372,7 @@ final class StudentLostFoundSubmissionTest extends TestCase
 
     private function signIn(User $student): void
     {
-        $this->actingAs($student, 'web')->withSession([StudentSessionController::SESSION_KEY => true, '_token' => 'csrf-test']);
+        $this->actingAs($student, 'student')->withSession([StudentSessionController::SESSION_KEY => true, '_token' => 'csrf-test']);
     }
 
     private function formToken(?TestResponse $response = null, string $type = 'lost'): string

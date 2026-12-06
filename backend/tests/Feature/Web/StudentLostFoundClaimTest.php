@@ -40,12 +40,12 @@ final class StudentLostFoundClaimTest extends TestCase
         $this->get('/masuk')->assertOk()->assertDontSee(route('portal.lost-found.claims'));
 
         $admin = $this->user('UJI-ADMIN', 'admin');
-        $this->actingAs($admin, 'web');
+        $this->actingAs($admin, 'admin');
         foreach ($paths as $path) {
-            $this->get($path)->assertForbidden()->assertSee('Panel Admin')
+            $this->get($path)->assertRedirect(route('portal.login'))->assertDontSee('Panel Admin')
                 ->assertHeaderContains('Cache-Control', 'private')->assertHeaderContains('Cache-Control', 'no-store');
         }
-        $this->assertAuthenticatedAs($admin, 'web');
+        $this->assertAuthenticatedAs($admin, 'admin');
         $this->get('/admin/login')->assertRedirect(route('admin.dashboard'));
     }
 
@@ -60,10 +60,10 @@ final class StudentLostFoundClaimTest extends TestCase
         DB::table('users')->where('id', $student->id)->update($change);
         Auth::forgetGuards();
 
-        $this->withCookie(config('session.cookie'), $sessionId)->get(route('portal.lost-found.claims.show', $claim))
+        $this->withCookie(config('session.cookie').'_student', $sessionId)->get(route('portal.lost-found.claims.show', $claim))
             ->assertForbidden()->assertHeaderContains('Cache-Control', 'no-store')
             ->assertSessionMissing(StudentSessionController::SESSION_KEY)->assertDontSee('Detail klaim');
-        $this->assertGuest('web');
+        $this->assertGuest('student');
     }
 
     public static function invalidAccountChanges(): array

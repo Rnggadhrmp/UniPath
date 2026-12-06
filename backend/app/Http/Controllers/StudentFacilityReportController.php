@@ -10,7 +10,7 @@ final class StudentFacilityReportController
 {
     public function index(Request $request): Response
     {
-        $reports = $request->user('web')->facilityReports()
+        $reports = $request->user('student')->facilityReports()
             ->with('category:id,name')
             ->latest('created_at')
             ->orderByDesc('id')
@@ -22,7 +22,7 @@ final class StudentFacilityReportController
     public function show(Request $request, string $publicId): Response
     {
         $report = Str::isUuid($publicId)
-            ? $request->user('web')->facilityReports()
+            ? $request->user('student')->facilityReports()
                 ->with('category:id,name')
                 ->where('public_id', $publicId)
                 ->first(['public_id', 'report_category_id', 'title', 'status', 'description', 'location_detail', 'created_at', 'updated_at'])

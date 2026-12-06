@@ -23,7 +23,7 @@ class AdminDashboardTest extends TestCase
 
         foreach (['student', 'lecturer', 'admin'] as $role) {
             $user = User::factory()->create(['role' => $role, 'is_active' => $role !== 'admin']);
-            $this->actingAs($user, 'web')->get('/admin')->assertForbidden();
+            $this->actingAs($user, 'admin')->get('/admin')->assertForbidden();
         }
     }
 
@@ -94,6 +94,6 @@ class AdminDashboardTest extends TestCase
     private function signInAdmin(): void
     {
         $this->withoutVite();
-        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]), 'web');
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]), 'admin');
     }
 }

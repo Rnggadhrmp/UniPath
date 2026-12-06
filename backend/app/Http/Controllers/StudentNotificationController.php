@@ -32,7 +32,7 @@ final class StudentNotificationController
             return response()->view('portal.notifications.index', ['error' => 'Halaman notifikasi tidak valid.'], 422);
         }
 
-        $student = $request->user('web');
+        $student = $request->user('student');
         $query = InAppNotifications::forRecipient($student->id);
 
         try {
@@ -93,7 +93,7 @@ final class StudentNotificationController
             throw new TokenMismatchException;
         }
 
-        $userId = $request->user('web')->id;
+        $userId = $request->user('student')->id;
 
         try {
             if ($id === null) {

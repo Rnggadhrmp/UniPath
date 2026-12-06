@@ -15,7 +15,7 @@ class StudentSessionController extends Controller
 
     public function create(Request $request): Response|RedirectResponse
     {
-        $user = $request->user('web');
+        $user = $request->user('student');
 
         if (EnsureStudentPortalSession::marked($request) && ! EnsureStudentPortalSession::activeStudent($request)) {
             EnsureStudentPortalSession::revoke($request);
@@ -28,11 +28,9 @@ class StudentSessionController extends Controller
                 return EnsureStudentPortalSession::unavailable();
             }
 
-            return redirect()->route(match ($user->role) {
-                'student' => EnsureStudentPortalSession::marked($request) ? 'portal.account' : 'portal.home',
-                'admin' => 'admin.dashboard',
-                default => 'portal.home',
-            });
+            return EnsureStudentPortalSession::marked($request)
+                ? redirect()->route('portal.account')
+                : EnsureStudentPortalSession::unavailable();
         }
 
         return response()->view('portal.auth.login', [
@@ -42,7 +40,7 @@ class StudentSessionController extends Controller
 
     public function store(Request $request): Response|RedirectResponse
     {
-        if ($request->user('web')) {
+        if ($request->user('student')) {
             return $this->create($request);
         }
 
@@ -67,7 +65,7 @@ class StudentSessionController extends Controller
 
         $credentials = $validator->validated();
 
-        if (! Auth::guard('web')->attempt($credentials + ['role' => 'student', 'is_active' => true])) {
+        if (! Auth::guard('student')->attempt($credentials + ['role' => 'student', 'is_active' => true])) {
             return redirect()->route('portal.login')
                 ->withErrors(['credentials' => 'NIM atau kata sandi tidak sesuai.'])
                 ->withInput(['login_id' => $credentials['login_id']]);
@@ -82,7 +80,7 @@ class StudentSessionController extends Controller
 
     public function account(Request $request): Response
     {
-        $user = $request->user('web');
+        $user = $request->user('student');
         $user->loadMissing(['studentProfile.studyProgram', 'studentProfile.campusClass']);
 
         return response()->view('portal.auth.account', [

@@ -58,9 +58,9 @@ final class StudentFacilityReportSubmissionTest extends TestCase
         $this->get(self::FORM)->assertRedirect(route('portal.login'));
         $this->post(self::POST)->assertRedirect(route('portal.login'));
         $admin = $this->user('admin');
-        $this->actingAs($admin, 'web')->get(self::FORM)->assertForbidden();
-        $this->post(self::POST)->assertForbidden();
-        $this->assertAuthenticatedAs($admin, 'web');
+        $this->actingAs($admin, 'admin')->get(self::FORM)->assertRedirect(route('portal.login'));
+        $this->post(self::POST)->assertRedirect(route('portal.login'));
+        $this->assertAuthenticatedAs($admin, 'admin');
         $this->signIn($this->user());
         $headers = ['Sec-Fetch-Site' => 'same-origin', 'X-CSRF-TOKEN' => 'csrf-uji'];
         $this->post(self::POST.'?_token=csrf-uji', [], $headers)->assertStatus(419)->assertHeaderContains('Cache-Control', 'no-store');
@@ -75,7 +75,7 @@ final class StudentFacilityReportSubmissionTest extends TestCase
         $this->signIn($student);
         $payload = $this->payload($this->formToken());
         DB::table('users')->where('id', $student->id)->update($change);
-        $this->assertSame('student', Auth::guard('web')->user()->role);
+        $this->assertSame('student', Auth::guard('student')->user()->role);
         $this->post(self::POST, $payload)->assertForbidden()->assertSessionMissing(StudentSessionController::SESSION_KEY);
         $this->assertDatabaseCount('facility_reports', 0);
     }
@@ -105,13 +105,13 @@ final class StudentFacilityReportSubmissionTest extends TestCase
         $this->signIn($this->user());
         $this->get($url)->assertNotFound()->assertHeaderContains('Cache-Control', 'no-store');
         $this->get(route('portal.reports.index'))->assertOk()->assertDontSee($title);
-        $this->actingAs($this->user('admin'), 'web')->withSession([StudentSessionController::SESSION_KEY => false]);
+        $this->actingAs($this->user('admin'), 'admin')->withSession([StudentSessionController::SESSION_KEY => false]);
         $this->get(route('admin.reports.index', ['status' => 'pending_verification']))->assertOk()->assertSee($title);
         $internal = 'RAHASIA-ALUR-LAPORAN-SINTETIS';
         $this->post(route('admin.reports.transition', $report), ['status' => 'verified', 'note' => $internal])
             ->assertRedirect(route('admin.reports.show', $report));
         $this->get(route('admin.reports.show', $report))->assertOk()->assertSee($internal);
-        $this->actingAs($owner, 'web')->withSession([StudentSessionController::SESSION_KEY => true]);
+        $this->actingAs($owner, 'student')->withSession([StudentSessionController::SESSION_KEY => true]);
         $this->get($url)->assertOk()->assertSee('Ditinjau')->assertDontSee($internal);
         $this->get(route('portal.notifications.index'))->assertOk()->assertSee('Laporan diverifikasi')->assertDontSee($internal);
         Sanctum::actingAs($owner);
@@ -219,7 +219,7 @@ final class StudentFacilityReportSubmissionTest extends TestCase
 
     private function signIn(User $student): void
     {
-        $this->actingAs($student, 'web')->withSession([StudentSessionController::SESSION_KEY => true, '_token' => 'csrf-uji']);
+        $this->actingAs($student, 'student')->withSession([StudentSessionController::SESSION_KEY => true, '_token' => 'csrf-uji']);
     }
 
     private function formToken(): string

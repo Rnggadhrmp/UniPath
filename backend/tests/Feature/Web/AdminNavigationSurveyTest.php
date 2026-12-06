@@ -173,6 +173,6 @@ class AdminNavigationSurveyTest extends TestCase
 
     private function signIn(string $role = 'admin', bool $active = true): void
     {
-        $this->actingAs(new User(['name' => 'Akun uji', 'role' => $role, 'is_active' => $active]), 'web');
+        $this->actingAs(new User(['name' => 'Akun uji', 'role' => $role, 'is_active' => $active]), 'admin');
     }
 }

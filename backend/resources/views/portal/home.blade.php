@@ -64,22 +64,27 @@
                             ['facility', 'Lapor Fasilitas', 'Laporkan kerusakan fasilitas kampus dengan akun mahasiswa.', 'portal.reports.create'],
                             ['lost-found', 'Barang Hilang & Ditemukan', 'Lihat barang yang dipublikasikan dan akses layanan pelaporan.', 'portal.lost-found.index'],
                         ] as [$icon, $title, $description, $destination])
+                            @php($tag = $canOpenStudentServices || $icon === 'lost-found' ? 'a' : 'div')
                             <li>
-                                <a class="home-service-card home-service-row" href="{{ route($destination) }}">
+                                <{{ $tag }} class="home-service-card home-service-row" @if ($tag === 'a') href="{{ route($destination) }}" @endif>
                                     <span class="home-service-icon home-service-icon-{{ $icon }}" aria-hidden="true"></span>
                                     <span class="home-service-row-copy">
                                         <strong>{{ $title }}</strong>
                                         <span>{{ $description }}</span>
                                     </span>
-                                    <span class="home-service-chevron" aria-hidden="true"></span>
-                                </a>
+                                    @if ($tag === 'a')
+                                        <span class="home-service-chevron" aria-hidden="true"></span>
+                                    @endif
+                                </{{ $tag }}>
                             </li>
                         @endforeach
                     </ul>
-                    <p class="home-service-reservation">
-                        <a href="{{ route('portal.reservations.index') }}">Riwayat reservasi</a>
-                        <span>Untuk mahasiswa</span>
-                    </p>
+                    @if ($canOpenStudentServices)
+                        <p class="home-service-reservation">
+                            <a href="{{ route('portal.reservations.index') }}">Riwayat reservasi</a>
+                            <span>Untuk mahasiswa</span>
+                        </p>
+                    @endif
                 </div>
             </section>
 

@@ -27,7 +27,7 @@ final class StudentLostFoundSubmissionController extends Controller
 
     public function create(Request $request, string $reportType): Response
     {
-        return $this->form($reportType, StudentSubmissionToken::issue($this->purpose($reportType), (string) $request->user('web')->id));
+        return $this->form($reportType, StudentSubmissionToken::issue($this->purpose($reportType), (string) $request->user('student')->id));
     }
 
     /** The session supplies the owner and the static route default supplies the report type. */
@@ -40,7 +40,7 @@ final class StudentLostFoundSubmissionController extends Controller
             throw new TokenMismatchException;
         }
 
-        $student = $request->user('web');
+        $student = $request->user('student');
         $studentId = (string) $student->id;
         $rules = LostFoundItemText::rules();
         $fields = array_intersect_key($body, $rules);

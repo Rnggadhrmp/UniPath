@@ -39,17 +39,13 @@
     </details>
 @endif
 
-@if (! $isStudentSession && ($canAccessAdmin ?? ($portalUser?->is_active && $portalUser->role === 'admin')))
-    <a class="portal-session-link" href="{{ route('admin.dashboard') }}">Panel Admin</a>
-@elseif (! $portalUser)
+@if (! $hasStudentNavigation)
     <a class="portal-session-link" href="{{ route('portal.login') }}" @if (request()->routeIs('portal.login')) aria-current="page" @endif>Masuk</a>
-@elseif ($isStudentSession)
+@else
     <details class="portal-nav-group portal-account-nav" data-portal-disclosure>
         <summary @class(['portal-nav-current' => request()->routeIs('portal.account')])>Akun</summary>
         <ul class="portal-nav-panel">
-            @if ($hasStudentNavigation)
-                <li><a href="{{ route('portal.account') }}" @if (request()->routeIs('portal.account')) aria-current="page" @endif>Akun saya</a></li>
-            @endif
+            <li><a href="{{ route('portal.account') }}" @if (request()->routeIs('portal.account')) aria-current="page" @endif>Akun saya</a></li>
             <li>
                 <form method="post" action="{{ route('portal.logout') }}">
                     @csrf

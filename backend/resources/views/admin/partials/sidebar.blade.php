@@ -1,5 +1,5 @@
 @php
-    $admin = auth('web')->user();
+    $admin = auth('admin')->user();
     $adminName = $admin?->name ?: $admin?->login_id;
     $initials = collect(preg_split('/\s+/u', trim($adminName ?? ''), -1, PREG_SPLIT_NO_EMPTY))
         ->take(2)->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))->implode('');

@@ -118,7 +118,7 @@ final class StudentReservationOperationsTest extends TestCase
             $this->get($url)->assertRedirect(route('portal.login'));
             $this->withSession(['_token' => 'uji-csrf'])->post($url, ['_token' => 'uji-csrf'])->assertRedirect(route('portal.login'));
         }
-        $this->actingAs($this->user('admin'), 'web')->get($this->formUrl())->assertForbidden();
+        $this->actingAs($this->user('admin'), 'student')->get($this->formUrl())->assertForbidden();
         $this->post($this->formUrl(), ['_token' => 'uji-csrf'])->assertForbidden();
         $this->studentSession($this->user(active: false));
         $this->post($this->formUrl(), ['_token' => 'uji-csrf'])->assertForbidden()->assertHeaderContains('Cache-Control', 'no-store');
@@ -303,9 +303,9 @@ final class StudentReservationOperationsTest extends TestCase
             ->assertStatus(303)->assertRedirect($detail);
         $decision = route('admin.reservations.decide', 1);
         $approval = ['status' => 'reviewing', 'confirmation' => '1'];
-        $this->patch($decision, $approval)->assertForbidden();
+        $this->patch($decision, $approval)->assertRedirect(route('admin.login'));
 
-        $this->actingAs($this->user('admin'), 'web')->withSession([StudentSessionController::SESSION_KEY => false]);
+        $this->actingAs($this->user('admin'), 'admin')->withSession([StudentSessionController::SESSION_KEY => false]);
         $this->patch($decision, $approval)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('reservations', ['id' => 1, 'status' => 'reviewing']);
         $this->patch($decision, ['status' => 'confirmed', 'confirmation' => '1'])->assertSessionHasErrors('coverage');
@@ -338,7 +338,7 @@ final class StudentReservationOperationsTest extends TestCase
 
     private function studentSession(User $student): void
     {
-        $this->actingAs($student, 'web')->withSession([StudentSessionController::SESSION_KEY => true, '_token' => 'uji-csrf']);
+        $this->actingAs($student, 'student')->withSession([StudentSessionController::SESSION_KEY => true, '_token' => 'uji-csrf']);
     }
 
     private function pending(User $owner): Reservation

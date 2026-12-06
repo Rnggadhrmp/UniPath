@@ -76,21 +76,21 @@ final class LostFoundController extends Controller
     public function moderate(ModerateLostFoundItemRequest $request, LostFoundItem $item, LostFoundWorkflow $workflow)
     {
         $data = $request->validated();
-        $workflow->moderateItem($item, $request->user('web'), $data['status'], $data['reason'] ?? null);
+        $workflow->moderateItem($item, $request->user('admin'), $data['status'], $data['reason'] ?? null);
         return to_route('admin.lost-found.show', $item)->with('status', 'Status laporan barang diperbarui.');
     }
 
     public function decideClaim(DecideLostFoundClaimRequest $request, LostFoundClaim $claim, LostFoundWorkflow $workflow)
     {
         $data = $request->validated();
-        $workflow->decideClaim($claim, $request->user('web'), $data['status'], $data['reason'] ?? null);
+        $workflow->decideClaim($claim, $request->user('admin'), $data['status'], $data['reason'] ?? null);
         return to_route('admin.lost-found.show', $claim->item)->with('status', 'Keputusan klaim tersimpan.');
     }
 
     public function confirmReturn(ConfirmLostFoundReturnRequest $request, LostFoundItem $item, LostFoundWorkflow $workflow)
     {
         $data = $request->validated();
-        $workflow->confirmReturn($item, $request->user('web'), (bool) $data['handover_confirmed'], $data['note']);
+        $workflow->confirmReturn($item, $request->user('admin'), (bool) $data['handover_confirmed'], $data['note']);
         return to_route('admin.lost-found.show', $item)->with('status', 'Serah terima fisik dikonfirmasi dan laporan diselesaikan.');
     }
 

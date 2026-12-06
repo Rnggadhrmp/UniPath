@@ -161,7 +161,7 @@ class PortalLostFoundTest extends TestCase
                 ->assertDontSeeText($actionLabels);
         }
 
-        $this->actingAs($student, 'web');
+        $this->actingAs($student, 'student');
         foreach ($pages as $page) {
             $this->get($page)->assertOk()->assertDontSeeText($actionLabels);
         }

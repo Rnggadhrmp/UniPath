@@ -27,13 +27,13 @@ class AdminInterFloorConnectionTest extends TestCase
         $this->get(route('admin.buildings.inter-floor-connections.index', $building))
             ->assertRedirect(route('admin.login'));
 
-        $this->actingAs($this->user('student'), 'web')
+        $this->actingAs($this->user('student'), 'admin')
             ->get(route('admin.buildings.inter-floor-connections.index', $building))
             ->assertForbidden();
         $this->post(route('admin.buildings.inter-floor-connections.store', $building))
             ->assertForbidden();
 
-        $this->actingAs($this->user('admin'), 'web')
+        $this->actingAs($this->user('admin'), 'admin')
             ->get(route('admin.buildings.inter-floor-connections.index', $building))
             ->assertOk()
             ->assertSee('Koneksi antarlantai')
@@ -42,7 +42,7 @@ class AdminInterFloorConnectionTest extends TestCase
 
     public function test_admin_can_create_a_verified_scope_inter_floor_connection(): void
     {
-        $this->actingAs($this->user('admin'), 'web');
+        $this->actingAs($this->user('admin'), 'admin');
         $building = $this->building(['graph_version' => 4]);
         [$source, $target] = $this->nodesOnDifferentFloors($building, 'stairs');
 
@@ -74,7 +74,7 @@ class AdminInterFloorConnectionTest extends TestCase
 
     public function test_invalid_floor_type_and_building_scope_are_rejected_without_graph_changes(): void
     {
-        $this->actingAs($this->user('admin'), 'web');
+        $this->actingAs($this->user('admin'), 'admin');
         $building = $this->building(['graph_version' => 7]);
         [$source, $target] = $this->nodesOnDifferentFloors($building, 'stairs');
         $sameFloor = $this->node($source->floor, 'STAIR-SAME', 'stairs');
@@ -97,7 +97,7 @@ class AdminInterFloorConnectionTest extends TestCase
 
     public function test_duplicate_checks_cover_inactive_ordered_rows_and_active_reverse_edges(): void
     {
-        $this->actingAs($this->user('admin'), 'web');
+        $this->actingAs($this->user('admin'), 'admin');
         $building = $this->building();
         [$source, $target] = $this->nodesOnDifferentFloors($building, 'stairs');
         $url = route('admin.buildings.inter-floor-connections.store', $building);
@@ -125,7 +125,7 @@ class AdminInterFloorConnectionTest extends TestCase
 
     public function test_published_building_and_stale_graph_version_cannot_be_changed(): void
     {
-        $this->actingAs($this->user('admin'), 'web');
+        $this->actingAs($this->user('admin'), 'admin');
         $building = $this->building(['graph_version' => 3]);
         [$source, $target] = $this->nodesOnDifferentFloors($building, 'lift');
         $edge = NavigationEdge::create([
@@ -154,7 +154,7 @@ class AdminInterFloorConnectionTest extends TestCase
 
     public function test_admin_can_correct_and_remove_a_draft_connection_with_confirmation(): void
     {
-        $this->actingAs($this->user('admin'), 'web');
+        $this->actingAs($this->user('admin'), 'admin');
         $building = $this->building(['graph_version' => 8]);
         [$source, $target] = $this->nodesOnDifferentFloors($building, 'stairs');
         $edge = NavigationEdge::create([

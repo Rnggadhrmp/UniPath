@@ -34,13 +34,13 @@ class AdminNavigationDataTest extends TestCase
         }
 
         foreach (['student', 'lecturer'] as $role) {
-            $this->actingAs(User::factory()->create(['role' => $role, 'is_active' => true]), 'web');
+            $this->actingAs(User::factory()->create(['role' => $role, 'is_active' => true]), 'admin');
             foreach ($uris as $uri) {
                 $this->get($uri)->assertForbidden();
             }
         }
 
-        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => false]), 'web');
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => false]), 'admin');
         $this->get('/admin/buildings')->assertForbidden();
     }
 
@@ -141,6 +141,6 @@ class AdminNavigationDataTest extends TestCase
 
     private function signInAdmin(): void
     {
-        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]), 'web');
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]), 'admin');
     }
 }

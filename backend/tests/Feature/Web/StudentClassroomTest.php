@@ -93,13 +93,13 @@ class StudentClassroomTest extends TestCase
         $this->assertStringNotContainsString(route('portal.classrooms.index'), Str::before($loginPage, '<footer'));
         $this->assertStringContainsString(route('portal.classrooms.index'), Str::after($loginPage, '<footer'));
         $admin = $this->user('admin');
-        $this->actingAs($admin, 'web')->get('/cari-ruang')
-            ->assertForbidden()->assertHeaderContains('Cache-Control', 'no-store')->assertSee('Panel Admin');
-        $this->assertAuthenticatedAs($admin, 'web');
+        $this->actingAs($admin, 'admin')->get('/cari-ruang')
+            ->assertRedirect(route('portal.login'))->assertHeaderContains('Cache-Control', 'no-store')->assertDontSee('Panel Admin');
+        $this->assertAuthenticatedAs($admin, 'admin');
         $this->get('/admin/login')->assertRedirect(route('admin.dashboard'));
         $student = $this->user();
-        $this->actingAs($student, 'web')->get('/cari-ruang')->assertForbidden();
-        $this->assertAuthenticatedAs($student, 'web');
+        $this->actingAs($student, 'student')->get('/cari-ruang')->assertForbidden();
+        $this->assertAuthenticatedAs($student, 'student');
     }
 
     #[DataProvider('invalidAccountChanges')]
@@ -113,10 +113,10 @@ class StudentClassroomTest extends TestCase
         DB::table('users')->where('id', $student->id)->update($change);
         Auth::forgetGuards();
 
-        $this->withCookie(config('session.cookie'), $sessionId)->get('/cari-ruang')
+        $this->withCookie(config('session.cookie').'_student', $sessionId)->get('/cari-ruang')
             ->assertForbidden()->assertHeaderContains('Cache-Control', 'no-store')
             ->assertSessionMissing(StudentSessionController::SESSION_KEY)->assertDontSee('Cari Ruang Tersedia');
-        $this->assertGuest('web');
+        $this->assertGuest('student');
         $this->assertNotSame($sessionId, session()->getId());
     }
 
@@ -243,7 +243,7 @@ class StudentClassroomTest extends TestCase
 
     private function startStudentSession(): void
     {
-        $this->actingAs($this->user(), 'web')->withSession([StudentSessionController::SESSION_KEY => true]);
+        $this->actingAs($this->user(), 'student')->withSession([StudentSessionController::SESSION_KEY => true]);
     }
 
     private function user(string $role = 'student'): User

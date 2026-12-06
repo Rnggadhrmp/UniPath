@@ -55,7 +55,7 @@ final class StudentReservationController
     private function ownReservations(Request $request): HasMany
     {
         // Use the student portal's public classroom scope for location names.
-        return $request->user('web')->reservations()->with([
+        return $request->user('student')->reservations()->with([
             'room' => fn (BelongsTo $room) => $room->select('id', 'floor_id', 'name')
                 ->whereIn('rooms.id', ClassroomFinder::eligible()->select('rooms.id')->toBase()),
             'room.floor' => fn (BelongsTo $floor) => $floor->where('is_active', true)->select('id', 'building_id'),

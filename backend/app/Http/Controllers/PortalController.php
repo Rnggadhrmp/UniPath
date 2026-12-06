@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\EnsureStudentPortalSession;
 use App\Models\Building;
 use App\Models\Event;
 use App\Models\LostFoundItem;
@@ -239,11 +240,9 @@ class PortalController extends Controller
 
     private function page(Request $request, string $view, array $data = [], int $status = 200): Response
     {
-        $user = $request->user('web');
-
         return response()->view($view, $data + [
-            'hasActiveSession' => (bool) $user?->is_active,
-            'canAccessAdmin' => $user?->is_active && $user->role === 'admin',
+            'canOpenStudentServices' => ! $request->user('student')
+                || (EnsureStudentPortalSession::marked($request) && EnsureStudentPortalSession::activeStudent($request)),
         ], $status)->header('Cache-Control', 'private, no-store');
     }
 }

@@ -14,7 +14,7 @@ final class StudentLostFoundReportController
     public function index(Request $request): Response
     {
         try {
-            $items = $request->user('web')->lostFoundItems()
+            $items = $request->user('student')->lostFoundItems()
                 ->latest('created_at')
                 ->orderByDesc('id')
                 ->simplePaginate(8, self::FIELDS);
@@ -32,7 +32,7 @@ final class StudentLostFoundReportController
         $item = null;
         if (Str::isUuid($publicId)) {
             try {
-                $item = $request->user('web')->lostFoundItems()->where('public_id', $publicId)
+                $item = $request->user('student')->lostFoundItems()->where('public_id', $publicId)
                     ->first([...self::FIELDS, 'description', 'location_description', 'updated_at']);
             } catch (QueryException $exception) {
                 report($exception);

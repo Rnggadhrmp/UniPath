@@ -55,7 +55,7 @@ final class AdminFacilityReportTransitionTest extends TestCase
         $admin = $this->user('admin');
         $reporter = $this->user();
         $report = $this->report($reporter, $from);
-        $this->actingAs($admin, 'web');
+        $this->actingAs($admin, 'admin');
 
         $this->post(route('admin.reports.transition', $report), [
             'status' => $to, 'reporter_user_id' => $admin->id, 'verified_by_user_id' => $reporter->id, 'title' => 'Judul pengganti',
@@ -116,16 +116,16 @@ final class AdminFacilityReportTransitionTest extends TestCase
         $this->post($route, $payload)->assertRedirect(route('admin.login'));
 
         foreach ([$student, $this->user('lecturer'), $this->user('admin', false)] as $unauthorized) {
-            $this->actingAs($unauthorized, 'web')->post($route, $payload)->assertForbidden();
+            $this->actingAs($unauthorized, 'admin')->post($route, $payload)->assertForbidden();
         }
 
-        Auth::guard('web')->logout();
+        Auth::guard('admin')->logout();
         $this->post(route('portal.login.store'), ['login_id' => $student->login_id, 'password' => 'sandi-uji-terisolasi'])
             ->assertRedirect(route('portal.account'))->assertSessionHas(StudentSessionController::SESSION_KEY, true);
         $sessionId = session()->getId();
         $student->update(['role' => 'admin']);
         Auth::forgetGuards();
-        $this->withCookie(config('session.cookie'), $sessionId)->post($route, $payload)->assertForbidden();
+        $this->withCookie(config('session.cookie').'_student', $sessionId)->post($route, $payload)->assertRedirect(route('admin.login'));
         $this->assertNoTransition($report);
     }
 
@@ -141,7 +141,7 @@ final class AdminFacilityReportTransitionTest extends TestCase
 
         $report = $this->report($this->user());
         $route = route('admin.reports.transition', $report);
-        $this->actingAs($this->user('admin'), 'web')->withSession(['_token' => 'csrf-uji']);
+        $this->actingAs($this->user('admin'), 'admin')->withSession(['_token' => 'csrf-uji']);
         $this->post($route, ['status' => 'verified'], ['Sec-Fetch-Site' => 'cross-site'])->assertStatus(419);
         $this->post($route, ['status' => 'verified', '_token' => 'salah'])->assertStatus(419);
         $this->assertNoTransition($report);
@@ -153,7 +153,7 @@ final class AdminFacilityReportTransitionTest extends TestCase
     public function test_invalid_transitions_and_required_notes_do_not_write(string $from, array $payload, string $error): void
     {
         $report = $this->report($this->user(), $from);
-        $this->actingAs($this->user('admin'), 'web')->from(route('admin.reports.show', $report))
+        $this->actingAs($this->user('admin'), 'admin')->from(route('admin.reports.show', $report))
             ->post(route('admin.reports.transition', $report), $payload)
             ->assertRedirect(route('admin.reports.show', $report))->assertSessionHasErrors($error);
         $this->assertNoTransition($report, $from);
@@ -177,7 +177,7 @@ final class AdminFacilityReportTransitionTest extends TestCase
     {
         $report = $this->report($this->user());
         $route = route('admin.reports.transition', $report);
-        $this->actingAs($this->user('admin'), 'web');
+        $this->actingAs($this->user('admin'), 'admin');
         config(['app.debug' => false]);
         DB::unprepared("CREATE TRIGGER fail_workflow AFTER INSERT ON {$table} BEGIN SELECT RAISE(ABORT, 'workflow_fixture'); END");
 
@@ -203,7 +203,7 @@ final class AdminFacilityReportTransitionTest extends TestCase
         $reporter = $this->user();
         $report = $this->report($reporter);
         $route = route('admin.reports.transition', $report);
-        $this->actingAs($this->user('admin'), 'web');
+        $this->actingAs($this->user('admin'), 'admin');
         $payload = ['status' => 'verified', 'note' => 'Penanda catatan internal sintetis'];
         $this->post($route, $payload)->assertRedirect(route('admin.reports.show', $report));
         $this->post($route, $payload)->assertSessionHasErrors('status');
@@ -212,7 +212,7 @@ final class AdminFacilityReportTransitionTest extends TestCase
         $this->assertDatabaseCount('report_status_histories', 1);
         $this->assertDatabaseCount('in_app_notifications', 1);
 
-        $this->actingAs($reporter, 'web')->withSession([StudentSessionController::SESSION_KEY => true]);
+        $this->actingAs($reporter, 'student')->withSession([StudentSessionController::SESSION_KEY => true]);
         $this->get(route('portal.reports.show', $report->public_id))->assertOk()->assertSee('Ditinjau')->assertDontSee($payload['note']);
         $this->get(route('portal.notifications.index'))->assertOk()->assertSee('Laporan diverifikasi')
             ->assertSee('Buka laporan untuk melihat tindak lanjut.')->assertSee(route('portal.reports.show', $report->public_id, absolute: false))

@@ -11,7 +11,7 @@
             <h1 id="judul-status-akun">{{ $title }}</h1>
             <p class="intro">{{ $message }}</p>
         </header>
-        @guest('web')
+        @guest('student')
             <a class="event-action" href="{{ route('portal.login') }}">Kembali ke halaman masuk</a>
         @else
             <a class="event-action" href="{{ route('portal.home') }}">Kembali ke beranda</a>

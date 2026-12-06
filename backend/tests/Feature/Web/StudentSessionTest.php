@@ -75,7 +75,7 @@ class StudentSessionTest extends TestCase
             }
         });
 
-        $this->actingAs($student, 'web')->withSession([StudentSessionController::SESSION_KEY => true])
+        $this->actingAs($student, 'student')->withSession([StudentSessionController::SESSION_KEY => true])
             ->get('/akun?user_id='.$other->id)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
             ->assertSeeInOrder(['Halo, Mahasiswa dashboard', 'Akses cepat', 'Riwayat saya', '1 notifikasi belum dibaca.', 'Informasi akun'])
             ->assertSee('Notifikasi, 1 belum dibaca')->assertSee('Program studi dan kelas belum tercatat')
@@ -117,7 +117,7 @@ class StudentSessionTest extends TestCase
         $this->withSession(['url.intended' => 'https://contoh.invalid/luar'])
             ->post('/masuk?return=https://contoh.invalid/luar', $this->credentials($student->login_id, $oldCsrf))
             ->assertRedirect(route('portal.account'))->assertSessionMissing('url.intended');
-        $this->assertAuthenticatedAs($student, 'web');
+        $this->assertAuthenticatedAs($student, 'student');
         $this->assertNotSame($oldId, session()->getId());
         $this->assertNotSame($oldCsrf, session()->token());
         $this->assertTrue(session(StudentSessionController::SESSION_KEY));
@@ -130,7 +130,7 @@ class StudentSessionTest extends TestCase
             ->assertDontSee($student->login_id)->assertDontSee($student->email)
             ->assertDontSee($student->phone)->assertDontSee($student->password)->assertDontSee('access_token');
         $this->get('/masuk')->assertRedirect(route('portal.account'));
-        $this->get('/admin')->assertForbidden()->assertSee('Halaman ini khusus admin');
+        $this->get('/admin')->assertRedirect(route('admin.login'));
     }
 
     public function test_invalid_and_ineligible_credentials_use_the_same_message(): void
@@ -148,7 +148,7 @@ class StudentSessionTest extends TestCase
                 ->assertRedirect(route('portal.login'))
                 ->assertSessionHasErrors(['credentials' => 'NIM atau kata sandi tidak sesuai.'])
                 ->assertSessionHas('_old_input', ['login_id' => $id]);
-            $this->assertGuest('web');
+            $this->assertGuest('student');
         }
     }
 
@@ -158,7 +158,7 @@ class StudentSessionTest extends TestCase
         $this->post('/masuk', $this->credentials('UJI-VALIDASI', session()->token(), str_repeat('x', 73)))
             ->assertRedirect(route('portal.login'))->assertSessionHasErrors(['password' => 'Kata sandi paling banyak 72 karakter.'])
             ->assertSessionHas('_old_input', ['login_id' => 'UJI-VALIDASI']);
-        $this->withCookie(config('session.cookie'), session()->getId())->get('/masuk')
+        $this->withCookie(config('session.cookie').'_student', session()->getId())->get('/masuk')
             ->assertOk()->assertSee('value="UJI-VALIDASI"', false)
             ->assertSee('aria-describedby="password-error"', false)
             ->assertSee('data-portal-form-error', false)
@@ -175,17 +175,17 @@ class StudentSessionTest extends TestCase
         $this->get('/masuk')->assertOk();
         $this->post('/masuk', ['login_id' => $student->login_id, 'password' => 'sandi-fixture-uji'])
             ->assertStatus(419)->assertSee('Sesi formulir sudah berakhir');
-        $this->assertGuest('web');
+        $this->assertGuest('student');
         $this->post('/masuk', $this->credentials($student->login_id, session()->token()))->assertRedirect(route('portal.account'));
         $oldId = session()->getId();
         $oldCsrf = session()->token();
 
         $this->get('/keluar')->assertMethodNotAllowed();
         $this->post('/keluar', ['_token' => 'token-tidak-sesuai'])->assertStatus(419);
-        $this->assertAuthenticatedAs($student, 'web');
+        $this->assertAuthenticatedAs($student, 'student');
         $this->withSession(['private-marker' => 'ada'])->post('/keluar', ['_token' => $oldCsrf])
             ->assertRedirect(route('portal.login'))->assertSessionMissing('private-marker');
-        $this->assertGuest('web');
+        $this->assertGuest('student');
         $this->assertNotSame($oldId, session()->getId());
         $this->assertNotSame($oldCsrf, session()->token());
         $this->get('/akun')->assertRedirect(route('portal.login'));
@@ -201,10 +201,10 @@ class StudentSessionTest extends TestCase
 
         DB::table('users')->where('id', $student->id)->update(['is_active' => false]);
         Auth::forgetGuards();
-        $this->withCookie(config('session.cookie'), $sessionId)->get('/akun')
+        $this->withCookie(config('session.cookie').'_student', $sessionId)->get('/akun')
             ->assertForbidden()->assertSee('Akun mahasiswa tidak dapat diakses')->assertDontSee($student->name)
             ->assertSessionMissing(StudentSessionController::SESSION_KEY);
-        $this->assertGuest('web');
+        $this->assertGuest('student');
         $this->assertNotSame($sessionId, session()->getId());
         $this->get('/akun')->assertRedirect(route('portal.login'));
     }
@@ -218,11 +218,10 @@ class StudentSessionTest extends TestCase
 
         DB::table('users')->where('id', $student->id)->update(['role' => 'admin']);
         Auth::forgetGuards();
-        $this->withCookie(config('session.cookie'), $sessionId)->get('/admin')->assertForbidden();
-        $this->assertSame('admin', Auth::guard('web')->user()->role);
+        $this->withCookie(config('session.cookie').'_student', $sessionId)->get('/admin')->assertRedirect(route('admin.login'));
         $this->get('/akun')->assertForbidden()->assertDontSee('Panel Admin')
             ->assertSessionMissing(StudentSessionController::SESSION_KEY);
-        $this->assertGuest('web');
+        $this->assertGuest('student');
         $this->get('/admin')->assertRedirect(route('admin.login'));
     }
 
@@ -244,12 +243,69 @@ class StudentSessionTest extends TestCase
 
         $this->get('/admin/login')->assertOk();
         $this->post('/admin/login', $this->credentials($admin->login_id, session()->token()))->assertRedirect(route('admin.dashboard'));
-        $this->assertAuthenticatedAs($admin, 'web');
+        $this->assertAuthenticatedAs($admin, 'admin');
         $this->get('/admin')->assertOk();
-        $this->get('/masuk')->assertRedirect(route('admin.dashboard'));
-        $this->get('/akun')->assertForbidden()->assertDontSee($admin->name)->assertSee('Panel Admin');
-        $this->post('/keluar', ['_token' => session()->token()])->assertForbidden();
-        $this->assertAuthenticatedAs($admin, 'web');
+        $this->get('/masuk')->assertOk()->assertSee('Masuk sebagai mahasiswa');
+        $this->get('/akun')->assertRedirect(route('portal.login'));
+        $this->post('/keluar', ['_token' => session()->token()])->assertRedirect(route('portal.login'));
+        $this->assertAuthenticatedAs($admin, 'admin');
+        $this->assertGuest('student');
+    }
+
+    public function test_portal_cookies_isolate_login_rotation_csrf_and_logout(): void
+    {
+        config(['session.path' => '/backend/public']);
+        $admin = $this->user('UJI-ADMIN-PARALEL', ['role' => 'admin']);
+        $student = $this->user('UJI-MHS-PARALEL');
+        $cookies = [];
+        $request = function (string $method, string $url, array $data = []) use (&$cookies) {
+            // Each request starts with the browser cookie jar and an empty in-memory store.
+            Auth::forgetGuards();
+            session()->flush();
+            $response = $this->call($method, $url, $data, $cookies);
+            foreach ($response->headers->getCookies() as $cookie) {
+                $cookies[$cookie->getName()] = $cookie->getValue();
+            }
+
+            return $response;
+        };
+        $adminCookie = config('session.cookie').'_admin';
+        $studentCookie = config('session.cookie').'_student';
+
+        $adminEntry = $request('GET', '/admin/login');
+        $adminEntry->assertOk()->assertCookie($adminCookie)->assertCookieMissing($studentCookie);
+        $this->assertSame('/backend/public/admin', $adminEntry->getCookie($adminCookie, false)->getPath());
+        $adminBeforeLogin = session()->getId();
+        $request('POST', '/admin/login', $this->credentials($admin->login_id, session()->token()))
+            ->assertRedirect(route('admin.dashboard'))->assertCookieMissing($studentCookie);
+        $this->assertNotSame($adminBeforeLogin, session()->getId());
+        $adminToken = session()->token();
+
+        $studentEntry = $request('GET', '/masuk');
+        $studentEntry->assertOk()->assertCookie($studentCookie)->assertCookieMissing($adminCookie);
+        $this->assertSame('/backend/public', $studentEntry->getCookie($studentCookie, false)->getPath());
+        $studentBeforeLogin = session()->getId();
+        $request('POST', '/masuk', $this->credentials($student->login_id, session()->token()))
+            ->assertRedirect(route('portal.account'))->assertCookieMissing($adminCookie);
+        $this->assertNotSame($studentBeforeLogin, session()->getId());
+        $studentToken = session()->token();
+        $this->assertNotSame($adminToken, $studentToken);
+
+        $request('GET', '/admin/login')->assertRedirect(route('admin.dashboard'));
+        $request('GET', '/masuk')->assertRedirect(route('portal.account'));
+        $request('POST', '/admin/logout', ['_token' => $studentToken])->assertStatus(419);
+        $request('POST', '/keluar', ['_token' => $adminToken])->assertStatus(419);
+
+        $request('POST', '/keluar', ['_token' => $studentToken])->assertRedirect(route('portal.login'));
+        $request('GET', '/akun')->assertRedirect(route('portal.login'));
+        $request('GET', '/admin/login')->assertRedirect(route('admin.dashboard'));
+
+        $request('GET', '/masuk')->assertOk();
+        $request('POST', '/masuk', $this->credentials($student->login_id, session()->token()))
+            ->assertRedirect(route('portal.account'));
+        $request('POST', '/admin/logout', ['_token' => $adminToken])->assertRedirect(route('admin.login'));
+        $request('GET', '/admin')->assertRedirect(route('admin.login'));
+        $request('GET', '/masuk')->assertRedirect(route('portal.account'));
     }
 
     public function test_login_attempts_are_limited_across_ips_for_the_same_normalized_identity(): void
@@ -261,7 +317,7 @@ class StudentSessionTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.10'])
             ->post('/masuk', $this->credentials('  uji-batas  ', session()->token()))
             ->assertTooManyRequests()->assertSee('Terlalu banyak percobaan masuk')->assertHeader('Retry-After');
-        $this->assertGuest('web');
+        $this->assertGuest('student');
     }
 
     public function test_login_attempts_for_different_nims_share_the_ip_limit_until_it_expires(): void
@@ -273,7 +329,7 @@ class StudentSessionTest extends TestCase
 
         $this->post('/masuk', $this->credentials('UJI-NIM-LAIN', session()->token()))
             ->assertTooManyRequests()->assertSee('Tunggu sebentar sebelum mencoba masuk kembali.');
-        $this->assertGuest('web');
+        $this->assertGuest('student');
         $this->travel(61)->seconds();
         $this->post('/masuk', $this->credentials('UJI-NIM-LAIN', session()->token()))->assertRedirect(route('portal.login'));
     }

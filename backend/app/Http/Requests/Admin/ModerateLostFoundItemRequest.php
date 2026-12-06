@@ -10,7 +10,7 @@ final class ModerateLostFoundItemRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $user = $this->user('web');
+        $user = $this->user('admin');
         return $user !== null && $user->is_active && $user->role === 'admin';
     }
 

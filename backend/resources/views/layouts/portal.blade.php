@@ -18,7 +18,7 @@
     @vite(['resources/css/portal.css', 'resources/js/portal.js'])
 </head>
 <body>
-    @php($portalUser = auth('web')->user())
+    @php($portalUser = auth('student')->user())
     @php($isStudentSession = session()->get(\App\Http\Controllers\StudentSessionController::SESSION_KEY) === true)
     @php($hasStudentNavigation = $isStudentSession && $portalUser?->role === 'student' && $portalUser->is_active && ! $portalUser->trashed())
     <a class="skip-link" href="#konten">Lewati ke konten utama</a>
@@ -68,7 +68,9 @@
                     <ul>
                         <li><a href="{{ route('portal.locations.index') }}">Lokasi Kampus</a></li>
                         <li><a href="{{ route('portal.events.index') }}">Agenda</a></li>
-                        <li><a href="{{ route('portal.classrooms.index') }}">Cari Ruang</a></li>
+                        @if (! $portalUser || $hasStudentNavigation)
+                            <li><a href="{{ route('portal.classrooms.index') }}">Cari Ruang</a></li>
+                        @endif
                         <li><a href="{{ route('portal.lost-found.index') }}">Barang Hilang</a></li>
                     </ul>
                 </nav>

@@ -66,12 +66,12 @@ final class StudentFacilityReportTest extends TestCase
         $this->get('/masuk')->assertOk()->assertDontSee(route('portal.reports.index'));
 
         $admin = $this->user('UJI-ADMIN', 'admin');
-        $this->actingAs($admin, 'web');
+        $this->actingAs($admin, 'admin');
         foreach ($paths as $path) {
-            $this->get($path)->assertForbidden()->assertHeaderContains('Cache-Control', 'no-store')
-                ->assertSee('Panel Admin')->assertDontSee(route('portal.reports.index'));
+            $this->get($path)->assertRedirect(route('portal.login'))->assertHeaderContains('Cache-Control', 'no-store')
+                ->assertDontSee('Panel Admin')->assertDontSee(route('portal.reports.index'));
         }
-        $this->assertAuthenticatedAs($admin, 'web');
+        $this->assertAuthenticatedAs($admin, 'admin');
         $this->get('/admin/login')->assertRedirect(route('admin.dashboard'));
     }
 
@@ -85,11 +85,11 @@ final class StudentFacilityReportTest extends TestCase
         DB::table('users')->where('id', $student->id)->update($change);
         Auth::forgetGuards();
 
-        $this->withCookie(config('session.cookie'), $sessionId)
+        $this->withCookie(config('session.cookie').'_student', $sessionId)
             ->get(route('portal.reports.show', $report['public_id']))->assertForbidden()
             ->assertHeaderContains('Cache-Control', 'no-store')->assertDontSee('Laporan uji')
             ->assertSessionMissing(StudentSessionController::SESSION_KEY);
-        $this->assertGuest('web');
+        $this->assertGuest('student');
     }
 
     public static function invalidAccountChanges(): array

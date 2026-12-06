@@ -46,7 +46,7 @@ class ReservationController extends Controller
             'reason'=>'required_if:status,rejected|nullable|string|max:255','coverage'=>'sometimes|accepted'],
             ['*.required'=>'Pilih tindakan.','*.accepted'=>'Konfirmasi diperlukan.','*.in'=>'Tindakan tidak tersedia.',
             'reason.required_if'=>'Tuliskan alasan penolakan.','reason.string'=>'Alasan harus berupa teks.','reason.max'=>'Alasan maksimal 255 karakter.']);
-        $workflow->transition($reservation,$request->user(),$data['status'],$data['reason'] ?? null,$request->boolean('coverage'));
+        $workflow->transition($reservation,$request->user('admin'),$data['status'],$data['reason'] ?? null,$request->boolean('coverage'));
         return back()->with('status','Keputusan reservasi tersimpan.');
     }
 }

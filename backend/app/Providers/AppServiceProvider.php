@@ -39,7 +39,7 @@ class AppServiceProvider extends ServiceProvider
             }
 
             try {
-                $count = InAppNotifications::forRecipient($request->user('web')->id)->whereNull('read_at')->count();
+                $count = InAppNotifications::forRecipient($request->user('student')->id)->whereNull('read_at')->count();
                 $view->with('notificationUnreadCount', $count);
             } catch (QueryException) {
                 // Pass the unavailable state through to the layout without retrying the query.

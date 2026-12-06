@@ -21,7 +21,7 @@ final class EnsureStudentPortalSession
 
         if (self::marked($request)) {
             self::revoke($request);
-        } elseif (! $request->user('web')) {
+        } elseif (! $request->user('student')) {
             return ($request->expectsJson()
                 ? response()->json(['message' => 'Autentikasi diperlukan.'], 401)
                 : redirect()->guest(route('portal.login')))->header('Cache-Control', 'private, no-store');
@@ -37,14 +37,14 @@ final class EnsureStudentPortalSession
 
     public static function activeStudent(Request $request): bool
     {
-        $user = $request->user('web');
+        $user = $request->user('student');
 
         return $user?->role === 'student' && $user->is_active && ! $user->trashed();
     }
 
     public static function revoke(Request $request): void
     {
-        Auth::guard('web')->logout();
+        Auth::guard('student')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
     }

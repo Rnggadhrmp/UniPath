@@ -35,7 +35,7 @@ class AdminAuthenticationTest extends TestCase
             ]);
 
         $response->assertRedirect(route('admin.dashboard'));
-        $this->assertAuthenticatedAs($admin, 'web');
+        $this->assertAuthenticatedAs($admin, 'admin');
         $this->assertNotSame($oldSessionId, session()->getId());
         $this->get(route('admin.dashboard'))->assertOk()->assertSee('SIMULASI');
     }
@@ -80,7 +80,7 @@ class AdminAuthenticationTest extends TestCase
             'password' => 'correct-password',
         ])->assertSessionHasErrors(['login_id' => 'Login ID atau kata sandi tidak sesuai.']);
 
-        $this->assertGuest('web');
+        $this->assertGuest('admin');
     }
 
     public function test_guest_is_redirected_and_authenticated_non_admin_gets_html_forbidden(): void
@@ -88,7 +88,7 @@ class AdminAuthenticationTest extends TestCase
         $this->get(route('admin.dashboard'))->assertRedirect(route('admin.login'));
 
         $student = User::factory()->create(['role' => 'student']);
-        $this->actingAs($student, 'web')->get(route('admin.dashboard'))
+        $this->actingAs($student, 'admin')->get(route('admin.dashboard'))
             ->assertForbidden()
             ->assertHeader('content-type', 'text/html; charset=UTF-8')
             ->assertSee('Halaman ini khusus admin');
@@ -97,12 +97,12 @@ class AdminAuthenticationTest extends TestCase
     public function test_admin_can_logout_and_session_is_invalidated(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $this->actingAs($admin, 'web')->withSession(['admin-marker' => 'present']);
+        $this->actingAs($admin, 'admin')->withSession(['admin-marker' => 'present']);
         $oldToken = session()->token();
 
         $this->post(route('admin.logout'))->assertRedirect(route('admin.login'));
 
-        $this->assertGuest('web');
+        $this->assertGuest('admin');
         $this->assertNotSame('present', session('admin-marker'));
         $this->assertNotSame($oldToken, session()->token());
     }
@@ -126,7 +126,7 @@ class AdminAuthenticationTest extends TestCase
     {
         $route = Route::getRoutes()->getByName('admin.logout');
 
-        $this->assertContains('web', $route->middleware());
+        $this->assertContains('admin', $route->middleware());
         $this->assertContains('auth:web', $route->middleware());
         $this->assertStringContainsString('_token', $this->get(route('admin.login'))->getContent());
     }
@@ -145,7 +145,7 @@ class AdminAuthenticationTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
 
-        $this->actingAs($admin, 'web')->get(route('admin.login'))
+        $this->actingAs($admin, 'admin')->get(route('admin.login'))
             ->assertRedirect(route('admin.dashboard'));
     }
 }

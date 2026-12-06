@@ -10,7 +10,7 @@ class EnsureAdminWebAccess
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user('web');
+        $user = $request->user('admin');
 
         abort_unless($user && $user->role === 'admin' && $user->is_active, 403);
 

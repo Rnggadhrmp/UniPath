@@ -57,9 +57,9 @@ final class StudentNotificationTest extends TestCase
             ->assertHeaderContains('Cache-Control', 'private')->assertHeaderContains('Cache-Control', 'no-store');
         $this->get('/masuk')->assertDontSee(self::PATH);
         $admin = $this->user('UJI-ADMIN', 'admin');
-        $this->actingAs($admin, 'web')->get(self::PATH)->assertForbidden()
+        $this->actingAs($admin, 'admin')->get(self::PATH)->assertRedirect(route('portal.login'))
             ->assertHeaderContains('Cache-Control', 'no-store')->assertDontSee(self::PATH);
-        $this->assertAuthenticatedAs($admin, 'web');
+        $this->assertAuthenticatedAs($admin, 'admin');
         $this->get('/admin/login')->assertRedirect(route('admin.dashboard'));
         $this->assertSame([], $notificationQueries);
     }
@@ -73,9 +73,9 @@ final class StudentNotificationTest extends TestCase
         $sessionId = session()->getId();
         DB::table('users')->where('id', $student->id)->update($changes);
         Auth::forgetGuards();
-        $this->withCookie(config('session.cookie'), $sessionId)->get(self::PATH)->assertForbidden()
+        $this->withCookie(config('session.cookie').'_student', $sessionId)->get(self::PATH)->assertForbidden()
             ->assertHeaderContains('Cache-Control', 'no-store')->assertSessionMissing(StudentSessionController::SESSION_KEY);
-        $this->assertGuest('web');
+        $this->assertGuest('student');
     }
 
     public static function invalidAccountChanges(): array
@@ -214,11 +214,11 @@ final class StudentNotificationTest extends TestCase
             $this->get($path)->assertMethodNotAllowed();
         }
         $admin = $this->user('UJI-ADMIN', 'admin');
-        $this->actingAs($admin, 'web');
+        $this->actingAs($admin, 'student');
         foreach ($paths as $path) {
             $this->post($path, ['_token' => 'token-fixture'])->assertForbidden()->assertHeaderContains('Cache-Control', 'no-store');
         }
-        $this->assertAuthenticatedAs($admin, 'web');
+        $this->assertAuthenticatedAs($admin, 'student');
         $this->signInStudent($student);
         foreach ($paths as $path) {
             $this->post($path)->assertStatus(419)->assertHeaderContains('Cache-Control', 'no-store');
@@ -242,7 +242,7 @@ final class StudentNotificationTest extends TestCase
         $sessionId = session()->getId();
         DB::table('users')->where('id', $student->id)->update($change);
         Auth::forgetGuards();
-        $this->withCookie(config('session.cookie'), $sessionId)->post(self::PATH.'/baca-semua')
+        $this->withCookie(config('session.cookie').'_student', $sessionId)->post(self::PATH.'/baca-semua')
             ->assertForbidden()->assertSessionMissing(StudentSessionController::SESSION_KEY);
         $this->assertDatabaseHas('in_app_notifications', ['id' => $id, 'read_at' => null]);
     }
@@ -369,7 +369,7 @@ final class StudentNotificationTest extends TestCase
 
     private function signInStudent(User $student): void
     {
-        $this->actingAs($student, 'web')->withSession([StudentSessionController::SESSION_KEY => true]);
+        $this->actingAs($student, 'student')->withSession([StudentSessionController::SESSION_KEY => true]);
     }
 
     private function postReadAction(string $path, array $data = []): TestResponse

@@ -119,14 +119,14 @@ class PortalTest extends TestCase
     {
         $student = new User(['role' => 'student', 'is_active' => true, 'email' => 'private@example.test']);
 
-        $this->actingAs($student, 'web')->get(route('portal.home'))
+        $this->actingAs($student, 'student')->get(route('portal.home'))
             ->assertOk()
             ->assertDontSee('Sesi web aktif')
             ->assertDontSee('Layanan mahasiswa')
             ->assertDontSee($student->email)
             ->assertDontSee('Panel Admin');
 
-        $this->get(route('admin.dashboard'))->assertForbidden();
+        $this->get(route('admin.dashboard'))->assertRedirect(route('admin.login'));
     }
 
     public function test_signed_in_header_keeps_single_destination_per_service_and_posts_logout(): void
@@ -143,7 +143,7 @@ class PortalTest extends TestCase
             'message' => InAppNotifications::message('report'),
         ]);
 
-        $response = $this->actingAs($student, 'web')->withSession([StudentSessionController::SESSION_KEY => true])
+        $response = $this->actingAs($student, 'student')->withSession([StudentSessionController::SESSION_KEY => true])
             ->get(route('portal.account'))->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
             ->assertSee('Layanan mahasiswa')->assertSee('Notifikasi, 1 belum dibaca')
             ->assertDontSee('Sesi web aktif')->assertDontSee('Panel Admin');
@@ -159,16 +159,41 @@ class PortalTest extends TestCase
         $this->assertStringContainsString('name="_token"', $header);
     }
 
-    public function test_only_active_admin_session_sees_admin_link(): void
+    public function test_admin_session_uses_public_navigation_and_cannot_access_student_pages(): void
     {
         $admin = new User(['role' => 'admin', 'is_active' => true]);
 
-        $this->actingAs($admin, 'web')->get(route('portal.home'))
+        $this->actingAs($admin, 'admin')->get(route('portal.home'))
             ->assertOk()
-            ->assertSee('Panel Admin');
+            ->assertDontSee('Panel Admin')
+            ->assertDontSee('Layanan mahasiswa')
+            ->assertDontSee('href="'.route('admin.dashboard').'"', false)
+            ->assertDontSee('href="'.route('portal.notifications.index').'"', false)
+            ->assertSee('href="'.route('portal.login').'"', false)
+            ->assertSee('href="'.route('portal.assistant.index').'"', false);
+
+        $this->get(route('portal.account'))->assertRedirect(route('portal.login'));
+        $this->get(route('portal.notifications.index'))->assertRedirect(route('portal.login'));
+        $this->get(route('portal.assistant.index', ['mode' => 'ruang']))
+            ->assertOk()->assertSee('Masuk mahasiswa')->assertDontSee('data-assistant-form', false);
 
         $admin->is_active = false;
         $this->get(route('portal.home'))->assertDontSee('Panel Admin');
         $this->get(route('admin.dashboard'))->assertForbidden();
+    }
+
+    public function test_lecturer_session_does_not_get_student_or_admin_navigation(): void
+    {
+        $lecturer = new User(['role' => 'lecturer', 'is_active' => true]);
+
+        $this->actingAs($lecturer, 'student')->get(route('portal.home'))
+            ->assertOk()
+            ->assertDontSee('Layanan mahasiswa')
+            ->assertDontSee('Panel Admin')
+            ->assertDontSee('href="'.route('portal.account').'"', false)
+            ->assertSee('href="'.route('portal.login').'"', false);
+
+        $this->get(route('portal.account'))->assertForbidden();
+        $this->get(route('admin.dashboard'))->assertRedirect(route('admin.login'));
     }
 }

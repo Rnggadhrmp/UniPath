@@ -8,7 +8,7 @@ class VerifyBuildingCoordinatesRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user('web')?->role === 'admin';
+        return $this->user('admin')?->role === 'admin';
     }
 
     public function rules(): array

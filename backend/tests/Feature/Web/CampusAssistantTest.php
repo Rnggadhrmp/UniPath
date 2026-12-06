@@ -35,7 +35,7 @@ final class CampusAssistantTest extends TestCase
             ->assertSee('Gedung Uji Publik')->assertSee(route('portal.locations.show', 'QA-PUBLIK'))
             ->assertDontSee('Gedung Uji Privat');
         $this->post('/asisten/ruang')->assertRedirect(route('portal.login'));
-        $this->actingAs(new User(['role' => 'admin']), 'web')->post('/asisten/ruang')->assertForbidden();
+        $this->actingAs(new User(['role' => 'admin']), 'student')->post('/asisten/ruang')->assertForbidden();
     }
 
     public function test_agenda_uses_wib_day_and_only_displays_published_content_escaped(): void
@@ -203,7 +203,7 @@ final class CampusAssistantTest extends TestCase
         Http::fake(['api.anthropic.com/*' => Http::failedConnection('internal-details')]);
         $this->get('/asisten')->assertOk();
         $sessionId = session()->getId();
-        $this->withCookie(config('session.cookie'), $sessionId);
+        $this->withCookie(config('session.cookie').'_student', $sessionId);
         $lock = Cache::lock('campus-intent:'.hash('sha256', $sessionId), 20);
         $this->assertTrue($lock->get());
         try {
@@ -252,7 +252,7 @@ final class CampusAssistantTest extends TestCase
     {
         $student = new User(['role' => 'student', 'is_active' => true, 'name' => 'Mahasiswa Uji']);
         $student->id = 1;
-        $this->actingAs($student, 'web')->withSession([StudentSessionController::SESSION_KEY => true]);
+        $this->actingAs($student, 'student')->withSession([StudentSessionController::SESSION_KEY => true]);
     }
 
     private function building(string $code, string $name, string $status = 'published'): int

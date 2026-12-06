@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureAdminWebAccess;
 use App\Http\Middleware\RequireRole;
+use App\Http\Middleware\ScopePortalSession;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(prepend: [ScopePortalSession::class]);
         $middleware->redirectGuestsTo(fn (Request $request): string => route(
             $request->routeIs('portal.account', 'portal.logout') ? 'portal.login' : 'admin.login',
         ));

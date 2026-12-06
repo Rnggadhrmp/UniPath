@@ -291,7 +291,7 @@ summary::after { content: ''; inline-size: .5rem; block-size: .5rem; border: sol
     .portal-notifications { gap: .25rem; padding-inline: .35rem; font-size: .875rem; }
 }
 
-@media (width < 82rem) {
+@media (width < 88rem) {
     .portal-navigation { display: grid; gap: .5rem; }
     .portal-navigation > .portal-session-link { justify-content: flex-start; }
     .site-header[data-menu-ready] .portal-navigation {
@@ -313,7 +313,8 @@ summary::after { content: ''; inline-size: .5rem; block-size: .5rem; border: sol
     .site-header[data-menu-ready] .portal-navigation[data-open] { display: grid; }
 }
 
-@media (min-width: 82rem) {
+/* Keep the full navigation only where the signed-in links and theme control fit. */
+@media (min-width: 88rem) {
     .header-inner { display: flex; gap: clamp(.5rem, 1.1vw, 1.2rem); }
     .header-inner .brand { flex: none; }
     .portal-navigation { display: flex; align-items: center; flex: 1; gap: .5rem; white-space: nowrap; }
@@ -336,7 +337,7 @@ summary::after { content: ''; inline-size: .5rem; block-size: .5rem; border: sol
     .portal-menu-toggle { display: none; }
 }
 
-@media (82rem <= width < 88rem) {
+@media (88rem <= width < 92rem) {
     .portal-navigation { font-size: .9375rem; }
     .portal-navigation summary { padding-inline: .6rem; }
 }

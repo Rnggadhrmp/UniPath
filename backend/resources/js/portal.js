@@ -176,3 +176,15 @@ if (loginForm) {
         status.textContent = '';
     });
 }
+const assistantForm = document.querySelector('[data-assistant-form]');
+if (assistantForm) {
+    const status = assistantForm.querySelector('[data-assistant-status]');
+    assistantForm.addEventListener('submit', (event) => {
+        if (!status.hidden) {
+            event.preventDefault();
+            return;
+        }
+        status.hidden = false;
+    });
+    window.addEventListener('pageshow', () => { status.hidden = true; });
+}

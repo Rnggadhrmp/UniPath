@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\QrCheckpointController;
 use App\Http\Controllers\Admin\ReservationController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\ScheduleController;
+use App\Http\Controllers\CampusAssistantController;
 use App\Http\Controllers\ClassroomAvailabilityController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\StudentClassroomController;
@@ -31,6 +32,11 @@ use App\Http\Middleware\EnsureStudentPortalSession;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', PortalController::class)->name('portal.home');
+Route::get('/asisten', [CampusAssistantController::class, 'index'])->name('portal.assistant.index');
+Route::post('/asisten/lokasi', [CampusAssistantController::class, 'search'])
+    ->defaults('tool', 'lokasi')->middleware('throttle:12,1')->name('portal.assistant.lokasi');
+Route::post('/asisten/agenda', [CampusAssistantController::class, 'search'])
+    ->defaults('tool', 'agenda')->middleware('throttle:12,1')->name('portal.assistant.agenda');
 Route::get('/acara', [PortalController::class, 'events'])->name('portal.events.index');
 Route::get('/acara/{publicId}', [PortalController::class, 'event'])->name('portal.events.show');
 Route::get('/lokasi', [PortalController::class, 'locations'])->name('portal.locations.index');
@@ -40,6 +46,8 @@ Route::get('/barang-hilang/{publicId}', [PortalController::class, 'lostFoundItem
 Route::get('/masuk', [StudentSessionController::class, 'create'])->name('portal.login');
 Route::post('/masuk', [StudentSessionController::class, 'store'])->middleware('throttle:student-web-login')->name('portal.login.store');
 Route::middleware(EnsureStudentPortalSession::class)->group(function (): void {
+    Route::post('/asisten/ruang', [CampusAssistantController::class, 'search'])
+        ->defaults('tool', 'ruang')->middleware('throttle:12,1')->name('portal.assistant.ruang');
     Route::get('/akun', [StudentSessionController::class, 'account'])->name('portal.account');
     Route::get('/akun/notifikasi', StudentNotificationController::class)->name('portal.notifications.index');
     Route::post('/akun/notifikasi/baca-semua', [StudentNotificationController::class, 'readAll'])->name('portal.notifications.read-all');

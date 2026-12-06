@@ -3,6 +3,7 @@
         ['Beranda', 'portal.home', 'portal.home'],
         ['Lokasi', 'portal.locations.index', 'portal.locations.*'],
         ['Agenda', 'portal.events.index', 'portal.events.*'],
+        ['Asisten Kampus', 'portal.assistant.index', 'portal.assistant.*'],
         ['Barang hilang', 'portal.lost-found.index', 'portal.lost-found.show'],
     ];
     $studentLinks = [

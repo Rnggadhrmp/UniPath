@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/widgets/campus_service_page.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../application/report_providers.dart';
 import '../domain/report_models.dart';
@@ -20,8 +21,8 @@ class _MyReportsScreenState extends ConsumerState<MyReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final result = ref.watch(myReportsProvider(_page));
-    return Scaffold(
-      appBar: AppBar(title: const Text('Laporan Saya')),
+    return CampusServicePage(
+      title: 'Laporan Saya',
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           final created = await Navigator.of(context).push<bool>(
@@ -36,7 +37,7 @@ class _MyReportsScreenState extends ConsumerState<MyReportsScreen> {
         label: const Text('Buat laporan'),
       ),
       body: result.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: ServiceProgress('Memuat data…')),
         error: (error, _) => _ErrorView(
           error: error,
           onRetry: () => ref.invalidate(myReportsProvider(_page)),
@@ -83,12 +84,18 @@ class _MyReportsScreenState extends ConsumerState<MyReportsScreen> {
                         ),
                         subtitle: Padding(
                           padding: const EdgeInsets.only(top: AppSpacing.x2),
-                          child: Text(
-                            '${report.category ?? 'Kategori'} · ${_dateLabel(report.createdAt)}\n${reportLocationLabel(report.location)}',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${report.category ?? 'Kategori'} · ${_dateLabel(report.createdAt)}\n${reportLocationLabel(report.location)}',
+                              ),
+                              const SizedBox(height: 8),
+                              _StatusBadge(status: report.status),
+                            ],
                           ),
                         ),
                         isThreeLine: true,
-                        trailing: _StatusBadge(status: report.status),
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) =>
@@ -199,10 +206,10 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(reportCategoriesProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Buat Laporan')),
+    return CampusServicePage(
+      title: 'Buat Laporan',
       body: categories.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: ServiceProgress('Memuat data…')),
         error: (error, _) => _ErrorView(
           error: error,
           onRetry: () => ref.invalidate(reportCategoriesProvider),
@@ -212,9 +219,9 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.x4),
             children: [
-              const Text(
-                'Jelaskan fasilitas yang perlu ditindaklanjuti. Laporan ini bukan layanan tanggap darurat.',
-                style: TextStyle(color: AppColors.textSecondary),
+              const ServiceGuidance(
+                'Petugas berwenang akan meninjau laporan Anda. Untuk keadaan darurat, gunakan layanan tanggap darurat.',
+                icon: Icons.assignment_outlined,
               ),
               const SizedBox(height: AppSpacing.x4),
               TextFormField(
@@ -229,6 +236,7 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
               const SizedBox(height: AppSpacing.x3),
               DropdownButtonFormField<ReportCategoryOption>(
                 initialValue: _category,
+                isExpanded: true,
                 decoration: _decoration(
                   'Kategori',
                   _fieldErrors['report_category_id'],
@@ -268,6 +276,7 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                       'Lokasi',
                       _fieldErrors['location_detail'],
                     ).copyWith(
+                      helperMaxLines: 4,
                       helperText: 'Tuliskan gedung, lantai, ruangan, atau patokan yang mudah dikenali.',
                     ),
                 validator: (v) => (v?.trim().isEmpty ?? true)
@@ -280,6 +289,9 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                   borderRadius: BorderRadius.circular(AppRadius.card),
                   child: Image.file(
                     File(_photo!.path),
+                    errorBuilder: (_, _, _) => const _AttachmentNotice(
+                      message: 'Pratinjau foto tidak tersedia. Anda dapat memilih foto lain.',
+                    ),
                     height: 190,
                     fit: BoxFit.cover,
                   ),
@@ -303,31 +315,32 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                 padding: EdgeInsets.only(top: 6),
                 child: Text(
                   'JPG, PNG, atau WebP. Maksimal 5 MB dan 4.096 × 4.096 piksel.',
-                  style: TextStyle(color: AppColors.textMuted),
                 ),
               ),
               if (_fieldErrors['photo'] != null)
                 Text(
                   _fieldErrors['photo']!,
-                  style: const TextStyle(color: AppColors.error),
+                  style: TextStyle(
+                    color: CampusServicePage.themeOf(context).colorScheme.error,
+                  ),
                 ),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.x3),
                   child: Text(
                     _error!,
-                    style: const TextStyle(color: AppColors.error),
+                    style: TextStyle(
+                      color: CampusServicePage.themeOf(context)
+                          .colorScheme
+                          .error,
+                    ),
                   ),
                 ),
               const SizedBox(height: AppSpacing.x5),
-              FilledButton(
-                onPressed: _submitting || items.isEmpty ? null : _submit,
-                child: _submitting
-                    ? const SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Kirim laporan'),
+              ServiceSubmit(
+                busy: _submitting,
+                onPressed: items.isEmpty ? null : _submit,
+                label: 'Kirim laporan',
               ),
               if (items.isEmpty)
                 const Padding(
@@ -350,10 +363,10 @@ class ReportDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final report = ref.watch(reportDetailProvider(reportId));
-    return Scaffold(
-      appBar: AppBar(title: const Text('Detail Laporan')),
+    return CampusServicePage(
+      title: 'Detail Laporan',
       body: report.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: ServiceProgress('Memuat data…')),
         error: (error, _) => _ErrorView(
           error: error,
           onRetry: () => ref.invalidate(reportDetailProvider(reportId)),
@@ -361,7 +374,10 @@ class ReportDetailScreen extends ConsumerWidget {
         data: (item) => ListView(
           padding: const EdgeInsets.all(AppSpacing.x4),
           children: [
-            Text(item.title, style: Theme.of(context).textTheme.headlineSmall),
+            Text(
+              item.title,
+              style: CampusServicePage.themeOf(context).textTheme.headlineSmall,
+            ),
             const SizedBox(height: AppSpacing.x2),
             Wrap(
               spacing: AppSpacing.x2,
@@ -377,7 +393,7 @@ class ReportDetailScreen extends ConsumerWidget {
             const Divider(height: AppSpacing.x8),
             Text(
               item.description ?? '',
-              style: Theme.of(context).textTheme.bodyLarge,
+              style: CampusServicePage.themeOf(context).textTheme.bodyLarge,
             ),
             if (item.rejectionReason != null)
               _Note(title: 'Alasan penolakan', value: item.rejectionReason!),
@@ -388,7 +404,7 @@ class ReportDetailScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.x5),
             Text(
               'Riwayat status',
-              style: Theme.of(context).textTheme.titleLarge,
+              style: CampusServicePage.themeOf(context).textTheme.titleLarge,
             ),
             const SizedBox(height: AppSpacing.x2),
             for (final entry in item.timeline) _TimelineEntry(entry: entry),
@@ -408,7 +424,7 @@ class _PrivateReportImage extends ConsumerWidget {
     return result.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: ServiceProgress('Memuat foto…')),
       ),
       error: (_, _) => const ListTile(
         leading: Icon(Icons.lock_outline),
@@ -469,7 +485,11 @@ class _TimelineEntry extends StatelessWidget {
   final ReportHistoryEntry entry;
   @override
   Widget build(BuildContext context) => ListTile(
-    leading: const Icon(Icons.circle, size: 12, color: AppColors.brandPrimary),
+    leading: Icon(
+      Icons.circle,
+      size: 12,
+      color: Theme.of(context).colorScheme.primary,
+    ),
     title: Text(reportStatusLabel(entry.status)),
     subtitle: Text(
       '${_dateLabel(entry.at)}${entry.note == null ? '' : '\n${entry.note}'}',
@@ -500,9 +520,12 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Chip(
     label: Text(reportStatusLabel(status)),
-    backgroundColor: status == 'completed'
-        ? const Color(0xFFE8F5E9)
-        : AppColors.brandTint,
+    avatar: Icon(
+      status == 'completed'
+          ? Icons.check_circle_outline
+          : Icons.assignment_outlined,
+    ),
+    backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
   );
 }
 

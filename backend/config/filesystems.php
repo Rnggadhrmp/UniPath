@@ -32,7 +32,7 @@ return [
 
         'local' => [
             'driver' => 'local',
-            'root' => storage_path('app/private'),
+            'root' => storage_path('app/'.env('LOCAL_PRIVATE_MEDIA_DIRECTORY', 'private')),
             'serve' => true,
             'throw' => false,
             'report' => false,

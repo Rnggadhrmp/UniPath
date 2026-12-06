@@ -1,0 +1,6 @@
+Options -Indexes
+
+# Laragon serves the repository root. Only Laravel's public directory is web-readable.
+RewriteEngine On
+RewriteRule !^backend/public(?:/|$) - [F,L]
+RewriteRule (?:^|/)\. - [F,L]

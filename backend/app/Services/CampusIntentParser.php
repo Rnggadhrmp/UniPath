@@ -3,9 +3,7 @@
 namespace App\Services;
 
 use Carbon\CarbonImmutable;
-use Illuminate\Container\Attributes\Bind;
 
-#[Bind(AnthropicCampusIntentParser::class)]
 interface CampusIntentParser
 {
     public function available(): bool;

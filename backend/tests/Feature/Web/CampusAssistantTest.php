@@ -104,7 +104,7 @@ final class CampusAssistantTest extends TestCase
     {
         Http::fake();
         $this->post('/asisten/tanya', ['question' => 'Di mana ruang?', 'consent' => '1'])->assertServiceUnavailable();
-        $this->enableAi();
+        $this->enableGemini();
         $this->post('/asisten/tanya', ['question' => 'Di mana ruang?'])->assertUnprocessable();
         $this->post('/asisten/tanya', ['question' => 'Kontak pengguna@mail.test', 'consent' => '1'])->assertUnprocessable();
         Http::assertNothingSent();
@@ -160,7 +160,7 @@ final class CampusAssistantTest extends TestCase
         Http::fakeSequence()->push(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => 'Teks privat model']]])
             ->push($this->toolResponse('ruang', ['min_capacity' => 5]));
         $this->ask('Carikan sebuah ruang')->assertUnprocessable()->assertDontSee('Teks privat model')
-            ->assertSee('Coba sebutkan nama lokasi');
+            ->assertSee('Informasi pencarian belum lengkap atau pertanyaan di luar cakupan UniPath');
         $this->ask('Carikan ruang untuk lima orang')->assertUnprocessable()
             ->assertSee('Lengkapi tanggal dan kedua waktu.');
     }
@@ -226,9 +226,131 @@ final class CampusAssistantTest extends TestCase
         $this->post('/asisten/lokasi', ['q' => 'Gedung'])->assertOk();
     }
 
+    public function test_gemini_extracts_only_public_location_and_agenda_without_personal_context(): void
+    {
+        $this->enableGemini();
+        $this->travelTo(CarbonImmutable::parse('2026-12-06 17:10:00', 'UTC'));
+        $this->building('QA-GEMINI', 'Laboratorium Komputer');
+        $this->building('QA-GEMINI-DRAF', 'Laboratorium Komputer Privat', 'draft');
+        Event::create([
+            'title' => 'Seminar Komputasi', 'description' => 'Isi tepercaya Laravel', 'organizer' => 'Fixture',
+            'category' => 'seminar', 'location' => 'Fixture', 'status' => 'published',
+            'starts_at' => '2026-12-06 17:10:00', 'ends_at' => '2026-12-06 18:10:00',
+        ]);
+        Http::fakeSequence()
+            ->push($this->geminiCall('lokasi', ['q' => 'Laboratorium']))
+            ->push($this->geminiCall('agenda', ['q' => 'Seminar', 'date_from' => '2026-12-07', 'date_to' => '2026-12-13']));
+        $this->ask('Lab komputer di mana ya?')->assertOk()->assertSee('Laboratorium Komputer')->assertDontSee('Laboratorium Komputer Privat');
+        $this->ask('Mohon carikan seminar pada minggu ini.')->assertOk()->assertSee('Seminar Komputasi');
+        Http::assertSent(fn ($r) => $r->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'
+            && $r->hasHeader('x-goog-api-key', 'fixture-gemini-key') && ! $r->hasHeader('Cookie')
+            && array_column($r['tools'][0]['functionDeclarations'], 'name') === ['lokasi', 'agenda']
+            && $r['generationConfig']['maxOutputTokens'] === 384
+            && str_contains($r['systemInstruction']['parts'][0]['text'], '2026-12-07 00:10')
+            && ! str_contains($r->body(), 'fixture-gemini-key')
+            && ! str_contains($r->body(), 'Isi tepercaya Laravel'));
+        Http::assertSentCount(2);
+    }
+
+    public function test_gemini_room_requires_student_and_reuses_validated_scheduling(): void
+    {
+        $this->enableGemini();
+        $response = $this->geminiCall('ruang', ['date' => '2026-12-07', 'start_time' => '13:00', 'duration' => 60, 'min_capacity' => 12]);
+        Http::fakeSequence()->push($response)->push($response)->push($this->geminiCall('ruang', ['min_capacity' => 5]));
+        $this->ask('Cari ruang besok.')->assertServiceUnavailable();
+        $this->studentSession();
+        $b = $this->building('QA-GEMINI-R', 'Gedung Uji');
+        $f = DB::table('floors')->insertGetId(['building_id' => $b, 'floor_number' => 1, 'label' => 'Lantai Uji', 'is_active' => true]);
+        $r = DB::table('rooms')->insertGetId(['floor_id' => $f, 'code' => 'QA-GEMINI-C', 'name' => 'Kelas Gemini Uji', 'capacity' => 24, 'is_active' => true]);
+        DB::table('class_schedules')->insert(['room_id' => $r, 'academic_period_id' => 1, 'day_of_week' => 1]);
+        $this->ask('Carikan ruang 2026-12-07 jam 13:00 selama 60 menit untuk 12 orang.')->assertOk()
+            ->assertSee('Kelas Gemini Uji')->assertSee('end_time=14%3A00');
+        $this->ask('Cari ruang untuk lima orang.')->assertUnprocessable();
+    }
+
+    #[DataProvider('geminiFailures')]
+    public function test_gemini_malformed_and_unavailable_responses_do_not_leak(string|array $body, int $http, int $expected): void
+    {
+        $this->enableGemini();
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($body, $http)]);
+        $this->ask('Cari gedung kampus.')->assertStatus($expected)->assertDontSee('internal-details');
+        $this->post('/asisten/lokasi', ['q' => 'Gedung'])->assertOk();
+        Http::assertSentCount(1);
+    }
+
+    public static function geminiFailures(): array
+    {
+        $location = ['functionCall' => ['name' => 'lokasi', 'args' => ['q' => 'Gedung']]];
+        $unknown = ['functionCall' => ['name' => 'buka_laporan_privat', 'args' => (object) []]];
+        $injected = ['functionCall' => ['name' => 'lokasi', 'args' => ['q' => 'Gedung', 'user_id' => '999']]];
+        $envelope = static fn (array $parts) => ['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => $parts]]]];
+
+        return [
+            '403' => ['internal-details', 403, 503],
+            '429' => ['internal-details', 429, 429],
+            '503' => ['internal-details', 503, 503],
+            'json rusak' => ['{internal-details', 200, 503],
+            'kosong' => [$envelope([]), 200, 503],
+            'klarifikasi' => [$envelope([['text' => 'internal-details']]), 200, 422],
+            'fungsi asing' => [$envelope([$unknown]), 200, 503],
+            'fungsi ganda' => [$envelope([$location, $location]), 200, 503],
+            'argumen privat' => [$envelope([$injected]), 200, 422],
+        ];
+    }
+
+    public function test_gemini_rejects_private_input_before_http_and_stops_at_project_cap(): void
+    {
+        Http::fake();
+        $this->ask('Cari gedung kampus.')->assertServiceUnavailable();
+        $this->enableGemini();
+        config(['campus_assistant.daily_limit' => 1]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::failedConnection('internal-details')]);
+        $this->ask('Laporan saya dengan NIM 12345678')->assertUnprocessable();
+        $this->post('/asisten/tanya', ['question' => 'Cari lab'])->assertUnprocessable();
+        Http::assertNothingSent();
+        $this->ask('Cari lokasi kampus.')->assertServiceUnavailable()->assertDontSee('internal-details');
+        Http::assertSentCount(1);
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.5']);
+        $this->ask('Cari lokasi kampus.')->assertTooManyRequests()->assertSee('Batas harian');
+        Http::assertSentCount(1);
+    }
+
+    public function test_gemini_does_not_send_while_the_global_quota_is_locked(): void
+    {
+        $this->enableGemini();
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->geminiCall('lokasi', ['q' => 'Gedung']))]);
+        $day = CarbonImmutable::now('America/Los_Angeles')->toDateString();
+        $lock = Cache::lock('campus-intent:daily:'.$day.':lock', 10);
+        $this->assertTrue($lock->get());
+
+        try {
+            $this->ask('Cari gedung kampus.')->assertServiceUnavailable()->assertSee('pencarian terstruktur');
+            Http::assertNothingSent();
+        } finally {
+            $lock->release();
+        }
+
+        $this->ask('Cari gedung kampus.')->assertOk();
+        Http::assertSentCount(1);
+    }
+
+    private function enableGemini(): void
+    {
+        config(['campus_assistant.enabled' => true, 'campus_assistant.provider' => 'gemini',
+            'campus_assistant.gemini_key' => 'fixture-gemini-key']);
+        Http::preventStrayRequests();
+    }
+
+    private function geminiCall(string $name, array $args): array
+    {
+        return ['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [
+            ['functionCall' => ['name' => $name, 'args' => (object) $args]],
+        ]]]]];
+    }
+
     private function enableAi(): void
     {
-        config(['campus_assistant.enabled' => true, 'campus_assistant.anthropic_key' => 'fake-test-key']);
+        config(['campus_assistant.enabled' => true, 'campus_assistant.provider' => 'anthropic', 'campus_assistant.anthropic_key' => 'fake-test-key']);
         Http::preventStrayRequests();
     }
 

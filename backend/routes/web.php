@@ -34,7 +34,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', PortalController::class)->name('portal.home');
 Route::get('/asisten', [CampusAssistantController::class, 'index'])->name('portal.assistant.index');
 Route::post('/asisten/tanya', [CampusAssistantController::class, 'ask'])
-    ->middleware('throttle:5,1,campus-intent')->name('portal.assistant.ask');
+    ->middleware('throttle:campus-intent')->name('portal.assistant.ask');
 Route::post('/asisten/lokasi', [CampusAssistantController::class, 'search'])
     ->defaults('tool', 'lokasi')->middleware('throttle:12,1')->name('portal.assistant.lokasi');
 Route::post('/asisten/agenda', [CampusAssistantController::class, 'search'])

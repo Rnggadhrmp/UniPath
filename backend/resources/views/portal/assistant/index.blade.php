@@ -35,10 +35,13 @@
                         <label for="assistant-question">Pertanyaan tentang kampus</label>
                         <textarea id="assistant-question" name="question" minlength="3" maxlength="500" rows="3" required
                             aria-describedby="assistant-privacy">{{ $question ?? '' }}</textarea>
-                        <p id="assistant-privacy">Pertanyaan dikirim ke Anthropic untuk mengenali maksud pencarian. Hindari nama lengkap, nomor identitas, dan informasi rahasia.</p>
+                        <p id="assistant-privacy">Pertanyaan dikirim ke {{ $providerName }} untuk mengenali maksud pencarian. Jangan masukkan nama lengkap, nomor identitas, atau informasi rahasia.</p>
+                        @if ($providerName === 'Google Gemini')
+                            <p>Pada layanan gratis, Google dapat memakai masukan untuk meningkatkan produknya dan masukan dapat ditinjau oleh manusia.</p>
+                        @endif
                         <label class="assistant-consent">
                             <input type="checkbox" name="consent" value="1" required>
-                            <span>Saya setuju pertanyaan ini diproses oleh Anthropic.</span>
+                            <span>Saya setuju pertanyaan ini diproses oleh {{ $providerName }}.</span>
                         </label>
                         <button class="button" type="submit">{{ $intentMessage ? 'Kirim ulang pertanyaan' : 'Kirim pertanyaan' }}</button>
                         <p class="assistant-loading" data-assistant-status role="status" hidden>Sedang membaca maksud pertanyaan…</p>

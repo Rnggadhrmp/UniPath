@@ -8,6 +8,7 @@ use App\Services\CampusAssistant;
 use App\Services\CampusIntentParser;
 use App\Services\CampusIntentUnavailable;
 use Carbon\CarbonImmutable;
+use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -42,7 +43,9 @@ final class CampusAssistantController extends Controller
             return $this->page($request, 'lokasi', status: 422, intentMessage: 'Tulis pertanyaan 3–500 karakter dan setujui pemrosesan eksternal untuk mengirimnya.');
         }
         $question = $validation->validated()['question'];
-        if (preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b\d{8,}\b|\b(?:https?:\/\/|bearer\s+|sk-[a-z0-9]|kata\s+sandi|password|token\s*[:=])/iu', $question)) {
+        $withoutDates = preg_replace('/\b20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b/', ' ', $question);
+        if (preg_match('/(?<!\d)(?:\d[ .()\-]*){8,}/u', $withoutDates) !== 0
+            || preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b(?:https?:\/\/|bearer\s+|sk-[a-z0-9]|AIza[\w-]+|token\s*[:=])|\b(?:kata\s+sandi|password|NIM|NIP|NIK|nama\s+(?:saya|lengkap)|(?:akun|laporan|profil)\s+saya|lampiran)\b/iu', $question) !== 0) {
             return $this->page($request, 'lokasi', status: 422, intentMessage: 'Hapus tautan, identitas, atau informasi rahasia dari pertanyaan.');
         }
 
@@ -52,16 +55,24 @@ final class CampusAssistantController extends Controller
                 intentMessage: 'Pertanyaan sebelumnya sedang diproses. Tunggu sebentar sebelum mencoba lagi.');
         }
         try {
+            if (! $this->reserveDailyRequest()) {
+                return $this->page($request, 'lokasi', status: 429, intentMessage: 'Batas harian Tanya Asisten tercapai. Gunakan pencarian terstruktur.');
+            }
+
             $intent = $this->intent->interpret($question, CarbonImmutable::now('Asia/Jakarta'), $this->canSearchRooms($request));
-        } catch (CampusIntentUnavailable) {
-            return $this->page($request, 'lokasi', status: 503, question: $question,
-                intentMessage: 'Tanya Asisten sedang tidak tersedia. Coba lagi atau gunakan pencarian terstruktur.');
+        } catch (CampusIntentUnavailable $exception) {
+            $quotaReached = $exception->getCode() === 429;
+
+            return $this->page($request, 'lokasi', status: $quotaReached ? 429 : 503, question: $question,
+                intentMessage: $quotaReached
+                    ? 'Kuota penyedia AI tercapai. Gunakan pencarian terstruktur.'
+                    : 'Tanya Asisten sedang tidak tersedia. Coba lagi atau gunakan pencarian terstruktur.');
         } finally {
             $lock->release();
         }
         if ($intent === null || ! isset(CampusAssistant::TOOLS[$intent['tool']])) {
             return $this->page($request, 'lokasi', status: 422, question: $question,
-                intentMessage: 'Coba sebutkan nama lokasi, judul atau tanggal agenda, atau tanggal, waktu mulai, durasi, dan jumlah peserta untuk mencari ruang.');
+                intentMessage: 'Informasi pencarian belum lengkap atau pertanyaan di luar cakupan UniPath. Sebutkan nama lokasi, judul atau tanggal agenda, atau tanggal, waktu mulai, durasi, dan jumlah peserta untuk mencari ruang.');
         }
         $tool = $intent['tool'];
         if ($tool === 'ruang' && ! $this->canSearchRooms($request)) {
@@ -70,6 +81,35 @@ final class CampusAssistantController extends Controller
         }
 
         return $this->perform($request, $assistant, $tool, $intent['arguments'], $question);
+    }
+
+    private function reserveDailyRequest(): bool
+    {
+        $day = CarbonImmutable::now('America/Los_Angeles')->startOfDay();
+        $key = 'campus-intent:daily:'.$day->toDateString();
+        try {
+            $lock = Cache::lock($key.':lock', 10);
+            if (! $lock->get()) {
+                throw new CampusIntentUnavailable;
+            }
+
+            try {
+                $used = (int) Cache::get($key, 0);
+                if ($used >= (int) config('campus_assistant.daily_limit')) {
+                    return false;
+                }
+
+                if (! Cache::put($key, $used + 1, $day->addDay())) {
+                    throw new CampusIntentUnavailable;
+                }
+
+                return true;
+            } finally {
+                $lock->release();
+            }
+        } catch (Exception) {
+            throw new CampusIntentUnavailable;
+        }
     }
 
     private function perform(Request $request, CampusAssistant $assistant, string $tool, array $input, ?string $question = null): Response
@@ -155,6 +195,7 @@ final class CampusAssistantController extends Controller
             'searchErrors' => $errors,
             'canSearchRooms' => $this->canSearchRooms($request),
             'aiAvailable' => $this->intent->available(),
+            'providerName' => config('campus_assistant.provider') === 'gemini' ? 'Google Gemini' : 'Anthropic',
             'question' => $question,
             'intentMessage' => $intentMessage,
         ], $status)->header('Cache-Control', 'private, no-store');

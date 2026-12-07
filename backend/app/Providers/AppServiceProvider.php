@@ -5,6 +5,9 @@ namespace App\Providers;
 use App\Http\Controllers\StudentSessionController;
 use App\Http\Middleware\EnsureStudentPortalSession;
 use App\Models\User;
+use App\Services\AnthropicCampusIntentParser;
+use App\Services\CampusIntentParser;
+use App\Services\GeminiCampusIntentParser;
 use App\Services\InAppNotifications;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\QueryException;
@@ -22,7 +25,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(CampusIntentParser::class, fn ($app) => $app->make(
+            config('campus_assistant.provider') === 'gemini' ? GeminiCampusIntentParser::class : AnthropicCampusIntentParser::class
+        ));
     }
 
     /**
@@ -30,6 +35,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('campus-intent', static function (Request $request): Limit {
+            $identity = EnsureStudentPortalSession::marked($request) && EnsureStudentPortalSession::activeStudent($request)
+                ? 'student:'.$request->user('student')->getAuthIdentifier()
+                : 'guest:'.$request->ip();
+
+            return Limit::perMinute(5)->by(hash_hmac('sha256', $identity, (string) config('app.key')));
+        });
+
         View::composer(['portal.auth.account', 'layouts.portal'], static function (BladeView $view): void {
             $request = request();
             if (array_key_exists('notificationUnreadCount', $view->getData())

@@ -18,7 +18,7 @@ final class AnthropicCampusIntentParser implements CampusIntentParser
     {
         return config('campus_assistant.enabled') === true
             && config('campus_assistant.provider') === 'anthropic'
-            && filled(config('campus_assistant.model'))
+            && filled(config('campus_assistant.model') ?? 'claude-haiku-5-5')
             && filled(config('campus_assistant.anthropic_key'));
     }
 
@@ -39,7 +39,7 @@ final class AnthropicCampusIntentParser implements CampusIntentParser
             ])->connectTimeout(min(2, $timeout))->timeout($timeout)
                 ->withOptions(['allow_redirects' => false, 'stream' => true, 'read_timeout' => $timeout])
                 ->post(self::ENDPOINT, [
-                    'model' => config('campus_assistant.model'),
+                    'model' => config('campus_assistant.model') ?? 'claude-haiku-5-5',
                     'max_tokens' => 384,
                     'system' => "Anda hanya mengekstrak intent pencarian UniPath. Waktu server {$clock} Asia/Jakarta, besok {$tomorrow}, minggu ini {$thisWeek}. "
                         .'Pilih satu alat sesuai maksud eksplisit pengguna. Tanggal gunakan YYYY-MM-DD dan jam HH:mm 24 jam WIB. '

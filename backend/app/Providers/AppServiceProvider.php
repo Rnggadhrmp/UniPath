@@ -40,7 +40,10 @@ class AppServiceProvider extends ServiceProvider
                 ? 'student:'.$request->user('student')->getAuthIdentifier()
                 : 'guest:'.$request->ip();
 
-            return Limit::perMinute(5)->by(hash_hmac('sha256', $identity, (string) config('app.key')));
+            // Local interpretation and external confirmation each retain a five-request limit.
+            $key = $request->routeIs('portal.assistant.ask') ? 'local:'.$identity : $identity;
+
+            return Limit::perMinute(5)->by(hash_hmac('sha256', $key, (string) config('app.key')));
         });
 
         View::composer(['portal.auth.account', 'layouts.portal'], static function (BladeView $view): void {

@@ -8,11 +8,12 @@ final class CampusRoomQuestion
 {
     private const NUMBERS = ['satu' => 1, 'dua' => 2, 'tiga' => 3, 'empat' => 4, 'lima' => 5, 'enam' => 6, 'tujuh' => 7, 'delapan' => 8, 'sembilan' => 9, 'sepuluh' => 10, 'sebelas' => 11, 'dua belas' => 12];
 
-    /** Accept only room-search commands or field-only replies to an open clarification. */
+    /** Accept room searches, field-only replies and explicit corrections within a recent room search. */
     public function parse(string $question, CarbonImmutable $now, bool $followUp): ?array
     {
         $text = trim(mb_strtolower($question), " \t\n\r.!?");
         $text = preg_replace('/\s+/u', ' ', $text);
+        $text = $followUp ? preg_replace('/^(?:(?:tolong )?(?:ubah|ganti|koreksi)|maksud saya) +/u', '', $text) : $text;
         $prefix = '/^(?:tolong )?(?:(?:cari(?:kan)?|temukan) (?:kandidat )?ruang(?: kelas| belajar| diskusi| kosong)?|saya (?:butuh|perlu) ruang(?: kelas| belajar| diskusi)?)(?: |$)/u';
         $rest = preg_replace($prefix, '', $text, 1, $startsSearch);
         if (! $startsSearch && ! $followUp) {
@@ -23,15 +24,21 @@ final class CampusRoomQuestion
         $patterns = [
             'min_capacity' => "/(?:untuk )?($number) (?:orang|peserta)\b/u",
             'date' => '/(?:tanggal )?(20\d{2}-\d{2}-\d{2}|hari ini|besok|lusa)\b/u',
-            'start_time' => "/(?:jam|pukul) ($number)(?:(?:[.:])(\d{2}))?(?: (pagi|siang|sore|malam|wib))?\b/u",
+            'start_time' => "/(?:jam|pukul) ($number)(?:[.:](\d{2}))?(?: (pagi|siang|sore|malam|wib))?\b( atau (?:$number)(?:[.:]\d{2})?(?: (?:pagi|siang|sore|malam|wib))?\b)?/u",
             'duration' => ($startsSearch ? "/selama ($number) (jam|menit)\b/u" : "/(?:selama |(?<![\w-]))($number) (jam|menit)\b/u"),
+            'building' => '/(?:di |^)(?:gedung)(?: ke| jadi| menjadi)? (?:"([^"]{2,120})"|([a-z0-9]+(?:-[a-z0-9]+)*))(?= |[,;]|$)/u',
         ];
         $fields = [];
+        $ambiguous = [];
         foreach ($patterns as $field => $pattern) {
-            if (preg_match_all($pattern, $rest, $matches, PREG_SET_ORDER) > 1) {
-                return null;
+            $count = preg_match_all($pattern, $rest, $matches, PREG_SET_ORDER);
+            if (! $count) {
+                continue;
             }
-            if ($matches === []) {
+            $rest = preg_replace($pattern, ' ', $rest);
+            if ($count > 1) {
+                $ambiguous[] = $field;
+
                 continue;
             }
             $match = $matches[0];
@@ -39,20 +46,24 @@ final class CampusRoomQuestion
                 'date' => $this->date($match[1], $now),
                 'start_time' => $this->time($match),
                 'duration' => $this->number($match[1]) * ($match[2] === 'jam' ? 60 : 1),
+                'building' => $match[2] ?? $match[1],
                 default => $this->number($match[1]),
             };
             if ($value !== null && ($field !== 'duration' || ($value > 0 && $value <= 1439))
-                && ($field !== 'min_capacity' || $value > 0)) {
+                && ($field !== 'min_capacity' || ($value > 0 && $value <= 65535))) {
                 $fields[$field] = $value;
+            } else {
+                $ambiguous[] = $field;
             }
-            $rest = preg_replace($pattern, ' ', $rest, 1);
         }
 
-        if (trim(preg_replace('/\b(?:pada|dan)\b|[,;]/u', ' ', $rest)) !== '') {
+        if (trim(preg_replace('/\b(?:pada|dan|atau|jadi|menjadi|ke|tanggal|durasi|jam mulai|jumlah peserta)\b|[,;]/u', ' ', $rest)) !== '') {
             return null;
         }
 
-        return $startsSearch || $fields !== [] ? ['fields' => $fields, 'startsSearch' => (bool) $startsSearch] : null;
+        return $startsSearch || $fields !== [] || $ambiguous !== []
+            ? ['fields' => $fields, 'ambiguous' => $ambiguous, 'startsSearch' => (bool) $startsSearch]
+            : null;
     }
 
     private function date(string $date, CarbonImmutable $now): ?string
@@ -70,6 +81,9 @@ final class CampusRoomQuestion
 
     private function time(array $match): ?string
     {
+        if (isset($match[4])) {
+            return null;
+        }
         $hour = $this->number($match[1]);
         $minute = (int) ($match[2] ?? 0);
         $part = $match[3] ?? '';

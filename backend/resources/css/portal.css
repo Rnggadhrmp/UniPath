@@ -3273,6 +3273,25 @@ main:has(> .lf-edition) { background: light-dark(#f3f1f5, #191626); }
     color: var(--muted); font-size: .875rem; line-height: 1.5;
 }
 .assistant-privacy .assistant-consent { gap: .5rem; }
+.assistant-external-consent {
+    display: grid;
+    gap: .5rem;
+    padding: .875rem 1rem;
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}
+.assistant-external-consent h2 { font-size: 1rem; }
+.assistant-consent-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.assistant-consent-actions button { margin: 0; min-height: 44px; cursor: pointer; }
+.assistant-consent-actions .button { color: light-dark(#fff, #17132d); }
+.assistant-consent-actions .event-action {
+    padding-inline: .75rem;
+    border: 1px solid var(--line);
+    border-radius: .375rem;
+    background: var(--surface);
+    color: var(--ink);
+}
+.assistant-consent-actions .event-action:hover { background: var(--accent-soft); }
 .assistant-input-row {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .5rem;
     border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); padding: .5rem;

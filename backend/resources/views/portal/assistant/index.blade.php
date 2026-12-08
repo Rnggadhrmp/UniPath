@@ -89,7 +89,7 @@
             @if ($showRecovery)
                 <div class="assistant-recovery">
                     @if (! $aiAvailable && ! $intentMessage)
-                        <p>Mode AI belum aktif.</p>
+                        <p>Pemrosesan eksternal belum aktif. Kamu tetap bisa bertanya untuk pencarian lokal.</p>
                     @endif
                     <nav aria-label="Pilihan pencarian tanpa AI">
                         <ul>
@@ -107,8 +107,8 @@
                 </div>
             @endif
 
-            @if ($aiAvailable)
-                <div class="assistant-composer">
+            <div class="assistant-composer">
+                @unless ($pending)
                     <ul class="assistant-examples" data-assistant-examples hidden aria-label="Contoh pertanyaan">
                         @foreach (['Lokasi laboratorium' => 'Di mana Laboratorium Komputer?', 'Ruang untuk diskusi' => 'Carikan ruang untuk lima orang besok jam satu siang selama dua jam.', 'Agenda minggu ini' => 'Ada kegiatan kampus minggu ini?'] as $label => $example)
                             <li><button type="button" data-assistant-example="{{ $example }}">{{ $label }}</button></li>
@@ -119,15 +119,23 @@
                         <label for="assistant-question">Pertanyaan tentang kampus</label>
                         <div class="assistant-input-row">
                             <textarea id="assistant-question" name="question" minlength="3" maxlength="500" rows="1" required
-                                placeholder="Tanya tentang kampusmu…" aria-describedby="assistant-privacy">{{ $retainQuestion ? $question : '' }}</textarea>
-                            <button class="assistant-send" type="submit" aria-label="{{ $intentMessage || $searchErrors ? 'Kirim ulang pertanyaan' : 'Kirim pertanyaan' }}">
+                                placeholder="Tanya tentang kampusmu…">{{ $retainQuestion ? $question : '' }}</textarea>
+                            <button class="assistant-send" type="submit" aria-label="Kirim pertanyaan">
                                 <span aria-hidden="true">↑</span>
                             </button>
                         </div>
                         <p class="assistant-loading" data-assistant-status role="status" hidden>Sedang membaca maksud pertanyaan…</p>
+                    </form>
+                @else
+                    <form class="assistant-external-consent" method="post" action="{{ route('portal.assistant.confirm') }}"
+                        aria-labelledby="assistant-external-title" aria-describedby="assistant-privacy">
+                        @csrf
+                        <input type="hidden" name="pending" value="{{ $pending['token'] }}">
+                        <h2 id="assistant-external-title" data-assistant-reply tabindex="-1">Kirim pertanyaan ini ke {{ $providerName }}?</h2>
+                        <p class="assistant-pending-question">{{ $pending['question'] }}</p>
                         <div class="assistant-privacy">
                             <p id="assistant-privacy">
-                                Pertanyaan dapat dikirim ke {{ $providerName }} untuk mengenali maksud pencarian. Jangan masukkan nama lengkap, nomor identitas, atau informasi rahasia.
+                                Pencarian lokal belum mengenali pertanyaan ini. Dengan persetujuanmu, pertanyaan di atas akan dikirim ke {{ $providerName }} untuk mengenali maksud pencarian. Jangan masukkan nama lengkap, nomor identitas, atau informasi rahasia.
                                 @if ($providerName === 'Google Gemini')
                                     Pada layanan gratis, Google dapat memakai masukan untuk meningkatkan produknya dan masukan dapat ditinjau oleh manusia.
                                 @endif
@@ -137,9 +145,13 @@
                                 <span>Saya setuju pertanyaan ini diproses oleh {{ $providerName }}.</span>
                             </label>
                         </div>
+                        <div class="assistant-consent-actions">
+                            <button class="button" type="submit">Setujui dan kirim</button>
+                            <button class="event-action" type="submit" name="cancel" value="1" formnovalidate>Batalkan pengiriman</button>
+                        </div>
                     </form>
-                </div>
-            @endif
+                @endunless
+            </div>
         </div>
     </div>
 </section>

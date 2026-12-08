@@ -103,8 +103,17 @@ final class CampusAssistantTest extends TestCase
     public function test_disabled_ai_and_missing_consent_never_call_provider_and_fallback_stays_available(): void
     {
         Http::fake();
-        $this->post('/asisten/tanya', ['question' => 'Di mana ruang?', 'consent' => '1'])->assertServiceUnavailable();
+        $this->get('/asisten')->assertOk()->assertSee('Mode AI belum aktif.')
+            ->assertSee('aria-label="Pilihan pencarian tanpa AI"', false)
+            ->assertSee('Masuk mahasiswa untuk cari ruang')
+            ->assertDontSee('data-assistant-intent', false)
+            ->assertDontSee('id="assistant-form-title"', false);
+        $this->post('/asisten/tanya', ['question' => 'Di mana ruang?', 'consent' => '1'])->assertServiceUnavailable()
+            ->assertSee('aria-label="Pilihan pencarian tanpa AI"', false);
         $this->enableGemini();
+        $this->get('/asisten')->assertOk()->assertSee('data-assistant-intent', false)
+            ->assertDontSee('aria-label="Pilihan pencarian tanpa AI"', false)
+            ->assertDontSee('id="assistant-form-title"', false);
         $this->post('/asisten/tanya', ['question' => 'Di mana ruang?'])->assertUnprocessable();
         $this->post('/asisten/tanya', ['question' => 'Kontak pengguna@mail.test', 'consent' => '1'])->assertUnprocessable();
         Http::assertNothingSent();
@@ -178,7 +187,10 @@ final class CampusAssistantTest extends TestCase
         $this->enableAi();
         Http::fake(['api.anthropic.com/*' => Http::response($body, $status)]);
         $this->ask('Cari informasi kampus')->assertServiceUnavailable()
-            ->assertSee('gunakan pencarian terstruktur')->assertDontSee('internal-details');
+            ->assertSee('aria-label="Pilihan pencarian tanpa AI"', false)
+            ->assertSee('href="'.route('portal.locations.index').'"', false)
+            ->assertSee('href="'.route('portal.events.index').'"', false)
+            ->assertDontSee('id="assistant-form-title"', false)->assertDontSee('internal-details');
     }
 
     public static function invalidProviderResponses(): array
@@ -324,13 +336,58 @@ final class CampusAssistantTest extends TestCase
         $this->assertTrue($lock->get());
 
         try {
-            $this->ask('Cari gedung kampus.')->assertServiceUnavailable()->assertSee('pencarian terstruktur');
+            $this->ask('Cari gedung kampus.')->assertServiceUnavailable()
+                ->assertSee('aria-label="Pilihan pencarian tanpa AI"', false);
             Http::assertNothingSent();
         } finally {
             $lock->release();
         }
 
         $this->ask('Cari gedung kampus.')->assertOk();
+        Http::assertSentCount(1);
+    }
+
+    public function test_indonesian_room_question_and_follow_up_use_only_validated_local_context(): void
+    {
+        $this->enableGemini();
+        Http::fake();
+        $this->studentSession();
+        $this->travelTo(CarbonImmutable::parse('2026-12-06 17:10:00', 'UTC'));
+
+        $this->ask('Carikan ruang untuk lima orang besok jam satu siang selama dua jam.')
+            ->assertOk()->assertViewHas('values', [
+                'date' => '2026-12-08', 'start_time' => '13:00', 'duration' => 120, 'min_capacity' => 5,
+            ]);
+        $partial = $this->ask('Cari ruang besok.')->assertUnprocessable()->assertSee('jam mulai (WIB), durasi, jumlah peserta');
+        $cookieName = config('session.cookie').'_student';
+        $this->withUnencryptedCookie($cookieName, $partial->getCookie($cookieName, false)->getValue());
+        $this->ask('Jam satu siang, dua jam, lima orang.')->assertOk()->assertViewHas('values', [
+            'date' => '2026-12-08', 'start_time' => '13:00', 'duration' => 120, 'min_capacity' => 5,
+        ]);
+        Http::assertNothingSent();
+
+        $this->ask('Cari ruang besok.')->assertUnprocessable()->assertSessionHas('assistant.room_context');
+        $this->post('/asisten/percakapan-baru')->assertStatus(303)
+            ->assertSessionMissing('assistant.room_context')->assertSessionMissing('assistant.transcript');
+    }
+
+    public function test_conversation_does_not_cross_student_identity_or_enter_the_provider_payload(): void
+    {
+        $this->enableGemini();
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->geminiCall('lokasi', ['q' => 'Laboratorium']))]);
+        $this->studentSession();
+        $partial = $this->ask('Cari ruang untuk lima orang.')->assertUnprocessable();
+        $cookieName = config('session.cookie').'_student';
+        $this->withUnencryptedCookie($cookieName, $partial->getCookie($cookieName, false)->getValue());
+        $this->get('/asisten')->assertSee('Cari ruang untuk lima orang.');
+
+        $other = new User(['role' => 'student', 'is_active' => true, 'name' => 'Mahasiswa Uji Kedua']);
+        $other->id = 2;
+        $this->actingAs($other, 'student');
+        $this->get('/asisten')->assertDontSee('Cari ruang untuk lima orang.');
+        $this->ask('Di mana laboratorium?')->assertOk()->assertDontSee('Cari ruang untuk lima orang.');
+        Http::assertSent(fn ($request) => $request['contents'] === [['role' => 'user', 'parts' => [['text' => 'Di mana laboratorium?']]]]
+            && ! str_contains($request->body(), 'lima orang'));
         Http::assertSentCount(1);
     }
 

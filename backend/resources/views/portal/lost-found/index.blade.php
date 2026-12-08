@@ -15,14 +15,12 @@
 
         <div class="lf-public-content">
 
-            @if (! isset($filterErrors))
-                <nav class="event-filters lf-tabs" aria-label="Jenis laporan barang">
-                    @foreach (['' => 'Semua laporan', 'found' => 'Barang ditemukan', 'lost' => 'Barang hilang'] as $type => $label)
-                        <a href="{{ route('portal.lost-found.index', array_merge(\Illuminate\Support\Arr::except($filters, ['type']), $type === '' ? [] : ['type' => $type])) }}"
-                            @if (($filters['type'] ?? '') === $type) aria-current="page" @endif>{{ $label }}</a>
-                    @endforeach
-                </nav>
-            @endif
+            <nav class="event-filters lf-tabs" aria-label="Jenis laporan barang">
+                @foreach (['' => 'Semua laporan', 'found' => 'Barang ditemukan', 'lost' => 'Barang hilang'] as $type => $label)
+                    <a href="{{ route('portal.lost-found.index', array_merge(\Illuminate\Support\Arr::except($filters, ['type']), $type === '' ? [] : ['type' => $type])) }}"
+                        @if (($filters['type'] ?? '') === $type) aria-current="page" @endif>{{ $label }}</a>
+                @endforeach
+            </nav>
             <section aria-labelledby="daftar-barang">
                 <form class="location-search lost-found-search campus-search" method="get" action="{{ route('portal.lost-found.index') }}" role="search" aria-label="Cari laporan barang">
                     <div class="lost-found-keyword">
@@ -55,17 +53,20 @@
                             </div>
                         @endforeach
                     </div>
-                    <div class="lost-found-actions">
+                    <div class="lost-found-actions portal-filter-actions">
                         <button class="button" type="submit">Cari barang</button>
-                        @if ($filters)
-                            <a class="event-action" href="{{ route('portal.lost-found.index') }}">Hapus filter</a>
-                        @endif
+                        <x-portal.filter-reset :href="route('portal.lost-found.index', \Illuminate\Support\Arr::only($filters, ['type']))" label="Hapus filter" />
                     </div>
                 </form>
 
                 <h2 id="daftar-barang">{{ $filters ? 'Hasil pencarian' : 'Daftar laporan barang' }}</h2>
                 @if (isset($filterErrors))
-                    <p class="agenda-message campus-empty">Perbaiki kata kunci atau filter untuk menampilkan hasil.</p>
+                    <div class="agenda-message campus-empty">
+                        @if ($filterErrors->has('page'))
+                            <p>{{ $filterErrors->first('page') }}</p>
+                        @endif
+                        <p>Perbaiki filter atau gunakan Hapus filter untuk memulai kembali dari tab aktif.</p>
+                    </div>
                 @elseif ($items === null)
                     <p class="agenda-message campus-empty">Daftar barang belum bisa dimuat. Silakan coba lagi nanti.</p>
                 @elseif ($items->isEmpty())

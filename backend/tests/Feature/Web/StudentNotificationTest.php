@@ -120,6 +120,28 @@ final class StudentNotificationTest extends TestCase
             ->assertSee('Serah terima barang dikonfirmasi')->assertDontSee('Laporan diverifikasi');
     }
 
+    public function test_portal_bell_distinguishes_zero_overflow_and_unavailable_without_marking_read(): void
+    {
+        $student = $this->user('UJI-LONCENG');
+        $this->signInStudent($student);
+
+        $this->get(self::PATH)->assertOk()->assertSee('aria-label="Notifikasi, 0 belum dibaca"', false)
+            ->assertDontSee('portal-notification-badge', false);
+
+        for ($i = 1; $i <= 100; $i++) {
+            $this->notification($student, 'report', (string) $i, 'verified');
+        }
+        $before = DB::table('in_app_notifications')->pluck('read_at', 'id')->all();
+        $this->get(self::PATH)->assertOk()->assertSee('aria-label="Notifikasi, 100 belum dibaca"', false)
+            ->assertSee('aria-hidden="true">99+</span>', false);
+        $this->assertSame($before, DB::table('in_app_notifications')->pluck('read_at', 'id')->all());
+
+        Schema::drop('in_app_notifications');
+        $this->get(self::PATH)->assertServiceUnavailable()
+            ->assertSee('aria-label="Notifikasi, jumlah belum dibaca tidak tersedia"', false)
+            ->assertSee('portal-notification-badge-unavailable', false);
+    }
+
     public function test_destinations_check_current_ownership_and_batch_each_resource(): void
     {
         $student = $this->user('UJI-A');

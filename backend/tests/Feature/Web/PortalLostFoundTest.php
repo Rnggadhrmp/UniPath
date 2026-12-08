@@ -122,11 +122,43 @@ class PortalLostFoundTest extends TestCase
             ->assertDontSee('Penanda laporan 1 selesai')->assertDontSee('Penanda jenis lain')
             ->assertDontSee('Penanda kategori lain')->assertDontSee('Penanda tanpa persen')->assertDontSee('jangan-dibawa');
         $this->get(route('portal.lost-found.index', $filters + ['page' => 2]))
-            ->assertOk()->assertSee('Penanda laporan 1 selesai')->assertDontSee('Penanda laporan 2 selesai');
+            ->assertOk()->assertSee('Penanda laporan 1 selesai')->assertDontSee('Penanda laporan 2 selesai')
+            ->assertSee('href="'.route('portal.lost-found.index', ['type' => 'found']).'" aria-label="Hapus filter"', false)
+            ->assertSee(route('portal.lost-found.index', ['q' => '%', 'category' => 'bags', 'type' => 'lost']));
         $this->get('/barang-hilang?q=lokasi-uji')->assertOk()->assertSee('Penanda jenis lain');
         $this->get('/barang-hilang?q[]=uji')->assertUnprocessable()->assertSee('Kata kunci harus berupa teks');
         $this->get('/barang-hilang?type=apa&category=tak-ada')->assertUnprocessable()
-            ->assertSee('Jenis barang yang dipilih tidak tersedia.')->assertSee('Kategori yang dipilih tidak tersedia.');
+            ->assertSee('Jenis barang yang dipilih tidak tersedia.')->assertSee('Kategori yang dipilih tidak tersedia.')
+            ->assertSee('href="'.route('portal.lost-found.index').'" aria-label="Hapus filter"', false)
+            ->assertDontSee('Penanda laporan 9 selesai');
+        $this->get('/barang-hilang?page=0')->assertUnprocessable()->assertSee('Nomor halaman harus berupa bilangan bulat')
+            ->assertSee('href="'.route('portal.lost-found.index').'" aria-label="Hapus filter"', false);
+        $this->get('/barang-hilang?page=2')->assertOk()->assertSee('aria-label="Hapus filter"', false);
+        $this->get('/barang-hilang')->assertOk()->assertSee('Semua laporan')
+            ->assertSee('href="'.route('portal.lost-found.index').'" aria-label="Hapus filter"', false);
+    }
+
+    public function test_filter_reset_stays_on_the_valid_tab_even_when_the_query_is_rejected(): void
+    {
+        foreach (['found' => 'Barang ditemukan', 'lost' => 'Barang hilang'] as $type => $label) {
+            $query = ['type' => $type];
+            $reset = 'href="'.route('portal.lost-found.index', $query).'" aria-label="Hapus filter"';
+
+            $this->get(route('portal.lost-found.index', $query))
+                ->assertOk()->assertSee($reset, false)->assertSee('aria-current="page" >'.$label, false)
+                ->assertSee('value="'.$type.'" selected', false)->assertViewHas('filters', $query);
+            $this->get(route('portal.lost-found.index', $query + ['q' => 'tas', 'category' => 'bags', 'page' => 2]))
+                ->assertOk()->assertSee($reset, false);
+            $this->get(route('portal.lost-found.index', $query + ['category' => 'tidak-sah']))
+                ->assertUnprocessable()->assertSee($reset, false)->assertSee('aria-current="page" >'.$label, false)
+                ->assertSee('value="'.$type.'" selected', false)->assertViewHas('filters', $query)
+                ->assertViewHas('items', fn ($items) => $items === null);
+        }
+
+        $this->get('/barang-hilang?type[]=lost')->assertUnprocessable()
+            ->assertSee('href="'.route('portal.lost-found.index').'" aria-label="Hapus filter"', false)
+            ->assertSee('aria-current="page" >Semua laporan', false)
+            ->assertViewHas('filters', [])->assertViewHas('items', fn ($items) => $items === null);
     }
 
     public function test_empty_listing_and_query_failure_have_different_responses(): void

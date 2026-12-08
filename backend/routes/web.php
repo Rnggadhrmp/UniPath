@@ -35,6 +35,7 @@ Route::get('/', PortalController::class)->name('portal.home');
 Route::get('/asisten', [CampusAssistantController::class, 'index'])->name('portal.assistant.index');
 Route::post('/asisten/tanya', [CampusAssistantController::class, 'ask'])
     ->middleware('throttle:campus-intent')->name('portal.assistant.ask');
+Route::post('/asisten/percakapan-baru', [CampusAssistantController::class, 'reset'])->name('portal.assistant.reset');
 Route::post('/asisten/lokasi', [CampusAssistantController::class, 'search'])
     ->defaults('tool', 'lokasi')->middleware('throttle:12,1')->name('portal.assistant.lokasi');
 Route::post('/asisten/agenda', [CampusAssistantController::class, 'search'])

@@ -144,10 +144,17 @@ class PortalLocationsTest extends TestCase
         $this->get(route('portal.locations.index', ['q' => '%', 'tambahan' => 'rahasia']))
             ->assertOk()->assertSee(route('portal.locations.index', ['q' => '%', 'page' => 2]))
             ->assertDontSee('TEST-OTHER')->assertDontSee('TEST-PAGE-9')->assertDontSee('rahasia');
-        $this->get('/lokasi?q=%25&page=2')->assertOk()->assertSee('TEST-PAGE-9')->assertDontSee('TEST-PAGE-8');
+        $this->get('/lokasi?q=%25&page=2')->assertOk()->assertSee('TEST-PAGE-9')->assertDontSee('TEST-PAGE-8')
+            ->assertSee('href="'.route('portal.locations.index').'" aria-label="Hapus pencarian"', false);
         $this->get('/lokasi?q=TEST-OTHER')->assertOk()->assertSee('Penanda lain')->assertDontSee('Penanda % sama');
-        $this->get('/lokasi?q[]=rahasia')->assertUnprocessable()->assertSee('Perbaiki kata kunci');
+        $this->get('/lokasi?q[]=rahasia')->assertUnprocessable()->assertSee('Perbaiki kata kunci')
+            ->assertSee('href="'.route('portal.locations.index').'" aria-label="Hapus pencarian"', false)
+            ->assertDontSee('rahasia')->assertDontSee('TEST-PAGE-9');
         $this->get('/lokasi?q='.str_repeat('a', 121))->assertUnprocessable();
+        $this->get('/lokasi?page[]=2')->assertUnprocessable()->assertSee('Nomor halaman harus berupa bilangan bulat')
+            ->assertSee('href="'.route('portal.locations.index').'" aria-label="Hapus pencarian"', false);
+        $this->get('/lokasi?page=2')->assertOk()->assertSee('aria-label="Hapus pencarian"', false);
+        $this->get('/lokasi')->assertOk()->assertSee('Daftar gedung')->assertDontSee('aria-label="Hapus pencarian"', false);
     }
 
     public function test_empty_and_database_failure_are_distinct(): void

@@ -1,0 +1,24 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="146.2" height="113.25" viewBox="0 0 146.2 113.25" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="left-academic-blocks">
+<path id="Vector" d="M0.600002 86.65L74.6 62.65L145.6 81.65V88.65L71.6 112.65L0.600002 93.65V86.65Z" fill="#CEC0ED" stroke-width="1.2" stroke-linejoin="round" stroke="#574884"/>
+<path id="Vector_2" d="M0.600002 86.65L74.6 62.65L145.6 81.65L71.6 105.65L0.600002 86.65Z" fill="#F8F7F4" stroke-width="1.2" stroke-linejoin="round" stroke="#574884"/>
+<g id="west-hall">
+<path id="Vector_3" d="M12.6 53.65L48.6 63.65V92.65L12.6 82.65V53.65Z" fill="#CEC0ED" stroke-width="1.2" stroke-linejoin="round" stroke="#574884"/>
+<path id="Vector_4" d="M48.6 63.65L84.6 51.65V80.65L48.6 92.65V63.65Z" fill="#806CB6" stroke-width="1.2" stroke-linejoin="round" stroke="#574884"/>
+<path id="Vector_5" d="M12.6 53.65L48.6 41.65L84.6 51.65L48.6 63.65L12.6 53.65Z" fill="#F8F7F4" stroke-width="1.2" stroke-linejoin="round" stroke="#574884"/>
+<path id="Vector_6" d="M19.6 60.65V78.65M27.6 62.65V80.65M36.6 65.65V83.65" stroke="#806CB6"/>
+<path id="Vector_7" d="M56.6 66.65V83.65M64.6 63.65V80.65M72.6 61.65V77.65" stroke="#CEC0ED"/>
+</g>
+<g id="stepped-faculty">
+<path id="Vector_8" d="M43.6 11.65L77.6 20.65V42.65L98.6 48.65V64.65L123.6 71.65V90.65L89.6 81.65V62.65L68.6 56.65V34.65L43.6 27.65V11.65Z" fill="#CEC0ED" stroke-width="1.3" stroke-linejoin="round" stroke="#574884"/>
+<path id="Vector_9" d="M77.6 20.65L110.6 9.65V31.65L131.6 37.65V53.65L144.6 57.65V83.65L123.6 90.65V71.65L98.6 64.65V48.65L77.6 42.65V20.65Z" fill="#A994DD" stroke-width="1.3" stroke-linejoin="round" stroke="#574884"/>
+<path id="Vector_10" d="M43.6 11.65L76.6 0.65L110.6 9.65L77.6 20.65L43.6 11.65Z" fill="#F8F7F4" stroke-width="1.3" stroke-linejoin="round" stroke="#574884"/>
+<path id="Vector_11" d="M77.6 42.65L110.6 31.65L131.6 37.65L98.6 48.65L77.6 42.65Z" fill="#F8F7F4" stroke-width="1.2" stroke-linejoin="round" stroke="#574884"/>
+<path id="Vector_12" d="M98.6 64.65L131.6 53.65L144.6 57.65L123.6 71.65L98.6 64.65Z" fill="#F8F7F4" stroke-width="1.2" stroke-linejoin="round" stroke="#574884"/>
+<path id="Vector_13" d="M50.6 16.65V24.65M58.6 18.65V26.65M66.6 20.65V28.65M75.6 47.65L91.6 51.65M97.6 73.65L115.6 78.65" stroke="#806CB6"/>
+<path id="Vector_14" d="M85.6 23.65L103.6 17.65M85.6 29.65L103.6 23.65M105.6 50.65L123.6 44.65M105.6 56.65L123.6 50.65M130.6 75.65L138.6 72.65M130.6 81.65L138.6 78.65" stroke="#574884"/>
+<path id="Vector_15" d="M59.6 11.65L77.6 5.65L95.6 10.65L77.6 16.65L59.6 11.65Z" fill="#CEC0ED" stroke-width="0.8" stroke="#806CB6"/>
+</g>
+<path id="Vector_16" d="M83.6 97.65L99.6 101.65M89.6 94.65L105.6 98.65M95.6 92.65L111.6 96.65" stroke="#806CB6"/>
+</g>
+</svg>

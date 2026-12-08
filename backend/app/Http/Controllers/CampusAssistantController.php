@@ -7,9 +7,11 @@ use App\Http\Requests\ClassroomAvailabilityFilters;
 use App\Services\CampusAssistant;
 use App\Services\CampusIntentParser;
 use App\Services\CampusIntentUnavailable;
+use App\Services\CampusRoomQuestion;
 use Carbon\CarbonImmutable;
 use Exception;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
@@ -17,6 +19,10 @@ use Illuminate\Support\Facades\Validator;
 
 final class CampusAssistantController extends Controller
 {
+    private const ROOM_CONTEXT = 'assistant.room_context';
+
+    private const TRANSCRIPT = 'assistant.transcript';
+
     public function __construct(private CampusIntentParser $intent) {}
 
     public function index(Request $request): Response
@@ -31,10 +37,17 @@ final class CampusAssistantController extends Controller
         return $this->perform($request, $assistant, $tool, $request->except('_token'));
     }
 
-    public function ask(Request $request, CampusAssistant $assistant): Response
+    public function reset(Request $request): RedirectResponse
+    {
+        $request->session()->forget([self::ROOM_CONTEXT, self::TRANSCRIPT]);
+
+        return redirect()->route('portal.assistant.index', status: 303);
+    }
+
+    public function ask(Request $request, CampusAssistant $assistant, CampusRoomQuestion $roomQuestion): Response
     {
         if (! $this->intent->available()) {
-            return $this->page($request, 'lokasi', status: 503, intentMessage: 'Tanya Asisten sedang tidak tersedia. Gunakan pencarian terstruktur.');
+            return $this->page($request, 'lokasi', status: 503, intentMessage: 'Tanya Asisten sedang tidak tersedia.');
         }
 
         $input = $request->except('_token');
@@ -55,18 +68,25 @@ final class CampusAssistantController extends Controller
                 intentMessage: 'Pertanyaan sebelumnya sedang diproses. Tunggu sebentar sebelum mencoba lagi.');
         }
         try {
+            $now = CarbonImmutable::now('Asia/Jakarta');
+            if ($this->canSearchRooms($request) && config('campus_assistant.provider') === 'gemini') {
+                $response = $this->askAboutRooms($request, $assistant, $roomQuestion, $question, $now);
+                if ($response !== null) {
+                    return $response;
+                }
+            }
             if (! $this->reserveDailyRequest()) {
-                return $this->page($request, 'lokasi', status: 429, intentMessage: 'Batas harian Tanya Asisten tercapai. Gunakan pencarian terstruktur.');
+                return $this->page($request, 'lokasi', status: 429, intentMessage: 'Batas harian Tanya Asisten tercapai.');
             }
 
-            $intent = $this->intent->interpret($question, CarbonImmutable::now('Asia/Jakarta'), $this->canSearchRooms($request));
+            $intent = $this->intent->interpret($question, $now, $this->canSearchRooms($request));
         } catch (CampusIntentUnavailable $exception) {
             $quotaReached = $exception->getCode() === 429;
 
             return $this->page($request, 'lokasi', status: $quotaReached ? 429 : 503, question: $question,
                 intentMessage: $quotaReached
-                    ? 'Kuota penyedia AI tercapai. Gunakan pencarian terstruktur.'
-                    : 'Tanya Asisten sedang tidak tersedia. Coba lagi atau gunakan pencarian terstruktur.');
+                    ? 'Kuota penyedia AI tercapai.'
+                    : 'Tanya Asisten sedang tidak tersedia. Coba lagi nanti.');
         } finally {
             $lock->release();
         }
@@ -81,6 +101,31 @@ final class CampusAssistantController extends Controller
         }
 
         return $this->perform($request, $assistant, $tool, $intent['arguments'], $question);
+    }
+
+    private function askAboutRooms(Request $request, CampusAssistant $assistant, CampusRoomQuestion $parser, string $question, CarbonImmutable $now): ?Response
+    {
+        $session = $request->session();
+        $owner = hash('sha256', $session->getId().':'.$request->user('student')->getAuthIdentifier());
+        $context = $session->get(self::ROOM_CONTEXT);
+        $active = ($context['owner'] ?? null) === $owner && ($context['until'] ?? 0) > $now->timestamp;
+        $parsed = $parser->parse($question, $now, $active);
+        $session->forget(self::ROOM_CONTEXT);
+        if ($parsed === null) {
+            return null;
+        }
+
+        $fields = $parsed['fields'] + ($active && ! $parsed['startsSearch'] ? $context['fields'] : []);
+        $labels = ['date' => 'tanggal', 'start_time' => 'jam mulai (WIB)', 'duration' => 'durasi', 'min_capacity' => 'jumlah peserta'];
+        $missing = array_diff_key($labels, $fields);
+        if ($missing !== []) {
+            $session->put(self::ROOM_CONTEXT, ['owner' => $owner, 'until' => $now->addMinutes(10)->timestamp, 'fields' => $fields]);
+
+            return $this->page($request, 'ruang', status: 422, question: $question,
+                intentMessage: 'Untuk mencari kandidat ruang, lengkapi '.implode(', ', $missing).'.', awaitingRoomDetails: true);
+        }
+
+        return $this->perform($request, $assistant, 'ruang', $fields, $question);
     }
 
     private function reserveDailyRequest(): bool
@@ -185,19 +230,38 @@ final class CampusAssistantController extends Controller
         return EnsureStudentPortalSession::marked($request) && EnsureStudentPortalSession::activeStudent($request);
     }
 
-    private function page(Request $request, string $tool, array $values = [], ?array $result = null, array $errors = [], int $status = 200, ?string $question = null, ?string $intentMessage = null): Response
+    private function page(Request $request, string $tool, array $values = [], ?array $result = null, array $errors = [], int $status = 200, ?string $question = null, ?string $intentMessage = null, bool $awaitingRoomDetails = false): Response
     {
-        return response()->view('portal.assistant.index', [
+        $session = $request->session();
+        $owner = hash('sha256', $session->getId().':'.($this->canSearchRooms($request) ? $request->user('student')->getAuthIdentifier() : 'guest'));
+        $history = $session->get(self::TRANSCRIPT);
+        $turns = ($history['owner'] ?? null) === $owner && ($history['until'] ?? 0) > time() ? $history['turns'] : [];
+        if ($question !== null) {
+            // Keep only a short local transcript. Search results and transcript content are never sent to the provider.
+            $summary = $intentMessage ?? ($errors ? implode(' ', $errors) : ($result['message'] ?? 'Pencarian kampus selesai.'));
+            $session->put(self::TRANSCRIPT, ['owner' => $owner, 'until' => time() + 600,
+                'turns' => array_slice([...$turns, ['question' => $question, 'summary' => $summary]], -4)]);
+        }
+
+        $mode = $request->query('mode');
+        $structured = $request->routeIs('portal.assistant.lokasi', 'portal.assistant.agenda', 'portal.assistant.ruang')
+            || ($request->routeIs('portal.assistant.index') && is_string($mode) && isset(CampusAssistant::TOOLS[$mode]));
+        $aiAvailable = $this->intent->available();
+
+        return response()->view($structured ? 'portal.assistant.structured' : 'portal.assistant.index', [
             'tool' => $tool,
             'tools' => CampusAssistant::TOOLS,
             'values' => $values,
             'result' => $result,
             'searchErrors' => $errors,
             'canSearchRooms' => $this->canSearchRooms($request),
-            'aiAvailable' => $this->intent->available(),
+            'aiAvailable' => $aiAvailable,
+            'showRecovery' => ! $aiAvailable || $status === 429 || $status >= 500 || ($tool === 'ruang' && $status === 403),
             'providerName' => config('campus_assistant.provider') === 'gemini' ? 'Google Gemini' : 'Anthropic',
             'question' => $question,
             'intentMessage' => $intentMessage,
+            'turns' => $turns,
+            'retainQuestion' => $status >= 400 && ! $awaitingRoomDetails,
         ], $status)->header('Cache-Control', 'private, no-store');
     }
 }

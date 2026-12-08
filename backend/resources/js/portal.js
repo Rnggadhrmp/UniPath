@@ -7,7 +7,10 @@ if (themeToggle) {
 
     function updateThemeState() {
         const dark = root.dataset.theme ? root.dataset.theme === 'dark' : systemDark.matches;
-        themeToggle.setAttribute('aria-pressed', String(dark));
+        const nextAction = dark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap';
+        themeToggle.dataset.themeMode = dark ? 'dark' : 'light';
+        themeToggle.setAttribute('aria-label', nextAction);
+        themeToggle.title = nextAction;
     }
 
     updateThemeState();
@@ -20,7 +23,7 @@ if (themeToggle) {
         updateThemeState();
     });
     themeToggle.addEventListener('click', () => {
-        root.dataset.theme = themeToggle.getAttribute('aria-pressed') === 'true' ? 'light' : 'dark';
+        root.dataset.theme = themeToggle.dataset.themeMode === 'dark' ? 'light' : 'dark';
         updateThemeState();
         try {
             localStorage.setItem(preferenceKey, root.dataset.theme);
@@ -35,8 +38,8 @@ const header = document.querySelector('[data-portal-header]');
 if (header) {
     const navigation = header.querySelector('#portal-navigation');
     const toggle = header.querySelector('[data-portal-menu-toggle]');
-    const groups = [...navigation.querySelectorAll('[data-portal-disclosure]')];
-    const desktop = window.matchMedia('(min-width: 82rem)');
+    const groups = [...header.querySelectorAll('[data-portal-disclosure]')];
+    const desktop = window.matchMedia('(min-width: 88rem)');
 
     function setMenu(open) {
         if (navigation.hasAttribute('data-open') === open) return;
@@ -44,7 +47,9 @@ if (header) {
         navigation.toggleAttribute('data-open', open);
         toggle.setAttribute('aria-expanded', String(open));
         toggle.textContent = open ? 'Tutup' : 'Menu';
-        if (!open) groups.forEach(group => { group.open = false; });
+        if (!open) groups.forEach(group => {
+            if (navigation.contains(group)) group.open = false;
+        });
     }
 
     toggle.hidden = false;
@@ -55,6 +60,8 @@ if (header) {
         setMenu(open);
         if (open) navigation.querySelector('a').focus();
     });
+
+    header.querySelector('.portal-account-nav > summary')?.addEventListener('click', () => setMenu(false));
 
     // Close the innermost disclosure first so Escape returns focus to the correct control.
     header.addEventListener('keydown', (event) => {
@@ -76,7 +83,10 @@ if (header) {
         document.addEventListener(eventName, ({ target }) => {
             if (!header.contains(target)) setMenu(false);
             groups.forEach(group => {
-                if (!group.contains(target)) group.open = false;
+                if (!group.open || group.contains(target)) return;
+                const restoreFocus = group.matches('.portal-account-nav') && group.contains(document.activeElement);
+                group.open = false;
+                if (restoreFocus) group.querySelector('summary').focus();
             });
         });
     }
@@ -178,14 +188,21 @@ if (loginForm) {
 }
 for (const assistantForm of document.querySelectorAll('[data-assistant-form]')) {
     const status = assistantForm.querySelector('[data-assistant-status]');
+    const submit = assistantForm.querySelector('[type="submit"]');
     assistantForm.addEventListener('submit', (event) => {
         if (!status.hidden) {
             event.preventDefault();
             return;
         }
         status.hidden = false;
+        submit.disabled = true;
+        assistantForm.setAttribute('aria-busy', 'true');
     });
-    window.addEventListener('pageshow', () => { status.hidden = true; });
+    window.addEventListener('pageshow', () => {
+        status.hidden = true;
+        submit.disabled = false;
+        assistantForm.removeAttribute('aria-busy');
+    });
 }
 
 const assistantExamples = document.querySelector('[data-assistant-examples]');
@@ -195,8 +212,16 @@ if (assistantExamples && assistantQuestion) {
     assistantExamples.addEventListener('click', (event) => {
         const example = event.target.closest('[data-assistant-example]');
         if (example) {
-            assistantQuestion.value = example.textContent.trim();
+            assistantQuestion.value = example.dataset.assistantExample;
             assistantQuestion.focus();
         }
     });
+    assistantQuestion.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && !event.repeat) {
+            event.preventDefault();
+            assistantQuestion.form.requestSubmit();
+        }
+    });
 }
+
+document.querySelector('[data-assistant-reply]')?.focus();

@@ -31,7 +31,7 @@ class PortalTest extends TestCase
 
     public function test_guest_sees_empty_agenda_without_account_controls(): void
     {
-        $this->get(route('portal.home'))
+        $response = $this->get(route('portal.home'))
             ->assertOk()
             ->assertHeaderContains('Cache-Control', 'no-store')
             ->assertSeeText('Kampus Anda, terpetakan dalam satu platform.')
@@ -42,6 +42,11 @@ class PortalTest extends TestCase
             ->assertSee('Khusus aplikasi Android')
             ->assertDontSee('Sesi web aktif')
             ->assertDontSee('Panel Admin');
+
+        $header = Str::before(Str::after($response->getContent(), '<header class="site-header"'), '</header>');
+        $this->assertStringNotContainsString('#layanan', $header);
+        $this->assertStringNotContainsString('#android', $header);
+        $response->assertSee('id="layanan"', false)->assertSee('id="android"', false);
 
         $this->get(route('admin.reports.index'))->assertRedirect(route('admin.login'));
         $this->getJson('/api/v1/notifications')->assertUnauthorized();
@@ -149,6 +154,8 @@ class PortalTest extends TestCase
             ->assertDontSee('Sesi web aktif')->assertDontSee('Panel Admin');
 
         $header = Str::before(Str::after($response->getContent(), '<header class="site-header"'), '</header>');
+        $this->assertStringNotContainsString('#layanan', $header);
+        $this->assertStringNotContainsString('#android', $header);
         foreach (['portal.classrooms.index', 'portal.reports.index', 'portal.reservations.index', 'portal.lost-found.mine',
             'portal.lost-found.claims', 'portal.notifications.index', 'portal.account'] as $name) {
             $this->assertSame(1, substr_count($header, 'href="'.route($name).'"'), $name);

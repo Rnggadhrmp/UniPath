@@ -105,9 +105,14 @@ class PortalController extends Controller
     {
         $input = $request->query('q', '');
         $term = is_string($input) ? trim($input) : '';
-        if (! is_string($input) || mb_strlen($term) > 120) {
+        $invalidSearch = ! is_string($input) || mb_strlen($term) > 120;
+        $invalidPage = Validator::make($request->query(), ['page' => 'sometimes|required|integer|min:1'])->fails();
+        if ($invalidSearch || $invalidPage) {
             return $this->page($request, 'portal.locations.index', [
-                'buildings' => null, 'term' => '', 'invalidSearch' => true,
+                'buildings' => null,
+                'term' => $invalidSearch ? '' : $term,
+                'invalidSearch' => $invalidSearch,
+                'invalidPage' => $invalidPage,
             ], 422);
         }
 
@@ -178,6 +183,7 @@ class PortalController extends Controller
             'q' => ['nullable', 'string', 'max:80'],
             'type' => ['nullable', 'string', Rule::in(array_keys(LostFoundItem::TYPES))],
             'category' => ['nullable', 'string', Rule::in(array_keys(LostFoundItem::CATEGORIES))],
+            'page' => ['sometimes', 'required', 'integer', 'min:1'],
         ], [
             'q.string' => 'Kata kunci harus berupa teks.',
             'q.max' => 'Kata kunci paling banyak 80 karakter.',
@@ -185,15 +191,20 @@ class PortalController extends Controller
             'type.in' => 'Jenis barang yang dipilih tidak tersedia.',
             'category.string' => 'Pilih satu kategori barang.',
             'category.in' => 'Kategori yang dipilih tidak tersedia.',
+            'page' => 'Nomor halaman harus berupa bilangan bulat minimal satu.',
         ]);
 
         if ($validator->fails()) {
+            $errors = $validator->errors();
+            $type = $request->query('type');
+            $tab = ! $errors->has('type') && filled($type) ? ['type' => $type] : [];
+
             return $this->page($request, 'portal.lost-found.index', [
-                'items' => null, 'filters' => [], 'filterErrors' => $validator->errors(),
+                'items' => null, 'filters' => $tab, 'filterErrors' => $errors,
             ], 422);
         }
 
-        $filters = array_filter($validator->validated(), fn ($value) => $value !== null && $value !== '');
+        $filters = array_filter($validator->safe()->only(['q', 'type', 'category']), fn ($value) => $value !== null && $value !== '');
 
         try {
             $query = LostFoundItem::query()->publiclyAvailable();

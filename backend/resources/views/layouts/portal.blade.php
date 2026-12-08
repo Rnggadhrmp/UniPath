@@ -22,7 +22,7 @@
     @php($isStudentSession = session()->get(\App\Http\Controllers\StudentSessionController::SESSION_KEY) === true)
     @php($hasStudentNavigation = $isStudentSession && $portalUser?->role === 'student' && $portalUser->is_active && ! $portalUser->trashed())
     <a class="skip-link" href="#konten">Lewati ke konten utama</a>
-    <header class="site-header" data-portal-header>
+    <header class="site-header" data-portal-header @if ($hasStudentNavigation) data-portal-student @endif>
         <div class="shell header-inner">
             <a class="brand" href="{{ route('portal.home') }}" aria-label="UniPath, beranda">
                 <img src="{{ asset('branding/unipath-symbol-dark.png') }}" width="40" height="40" alt="">
@@ -32,18 +32,26 @@
                 @include('portal.navigation')
             </nav>
             @if ($hasStudentNavigation)
+                @php($unread = $notificationUnreadCount ?? null)
                 <a class="portal-notifications" href="{{ route('portal.notifications.index') }}" @if (request()->routeIs('portal.notifications.index')) aria-current="page" @endif
-                    @isset($notificationUnreadCount) aria-label="Notifikasi, {{ $notificationUnreadCount }} belum dibaca" @endisset>
-                    Notifikasi
-                    @isset($notificationUnreadCount)
-                        <span class="event-status" aria-hidden="true">{{ $notificationUnreadCount > 99 ? '99+' : $notificationUnreadCount }}</span>
-                    @endisset
+                    aria-label="{{ $unread === null ? 'Notifikasi, jumlah belum dibaca tidak tersedia' : 'Notifikasi, '.$unread.' belum dibaca' }}">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
+                    </svg>
+                    @if ($unread === null)
+                        <span class="portal-notification-badge portal-notification-badge-unavailable" aria-hidden="true" title="Jumlah belum dibaca tidak tersedia">–</span>
+                    @elseif ($unread > 0)
+                        <span class="portal-notification-badge" aria-hidden="true">{{ $unread > 99 ? '99+' : $unread }}</span>
+                    @endif
                 </a>
             @endif
-            <button class="portal-theme-toggle" type="button" aria-label="Mode gelap" aria-pressed="false" title="Mode gelap" hidden>
+            <button class="portal-theme-toggle" type="button" aria-label="Ubah tema" hidden>
                 <span class="theme-sun" aria-hidden="true"></span>
                 <span class="theme-moon" aria-hidden="true"></span>
             </button>
+            @if ($hasStudentNavigation)
+                @include('portal.account-menu')
+            @endif
             <button class="portal-menu-toggle" type="button" aria-controls="portal-navigation" aria-expanded="false" data-portal-menu-toggle hidden>Menu</button>
         </div>
     </header>

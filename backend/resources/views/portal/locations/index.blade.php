@@ -17,19 +17,24 @@
                     <div class="location-search-controls">
                         <input id="pencarian-gedung" name="q" type="search" value="{{ $term }}" maxlength="120"
                             @if ($invalidSearch ?? false) aria-invalid="true" aria-describedby="pesan-pencarian" @endif>
-                        <button class="button" type="submit">Cari gedung</button>
+                        <div class="portal-filter-actions">
+                            <button class="button" type="submit">Cari gedung</button>
+                            @if ($term !== '' || ($invalidSearch ?? false) || ($invalidPage ?? false) || ($buildings && ! $buildings->onFirstPage()))
+                                <x-portal.filter-reset :href="route('portal.locations.index')" label="Hapus pencarian" />
+                            @endif
+                        </div>
                     </div>
                     @if ($invalidSearch ?? false)
                         <p class="campus-input-error" id="pesan-pencarian">Masukkan satu kata kunci berupa teks, maksimal 120 karakter.</p>
                     @endif
-                    @if ($term !== '')
-                        <a class="event-action" href="{{ route('portal.locations.index') }}">Hapus pencarian</a>
+                    @if ($invalidPage ?? false)
+                        <p class="campus-input-error">Nomor halaman harus berupa bilangan bulat minimal satu.</p>
                     @endif
                 </form>
 
                 <h2 id="daftar-gedung">{{ $term === '' ? 'Daftar gedung' : 'Hasil pencarian gedung' }}</h2>
-                @if ($invalidSearch ?? false)
-                    <p class="agenda-message campus-empty">Perbaiki kata kunci untuk menampilkan hasil.</p>
+                @if (($invalidSearch ?? false) || ($invalidPage ?? false))
+                    <p class="agenda-message campus-empty">Perbaiki kata kunci atau gunakan Hapus pencarian untuk kembali ke daftar gedung.</p>
                 @elseif ($buildings === null)
                     <p class="agenda-message campus-empty">Direktori belum bisa dimuat. Silakan coba lagi nanti.</p>
                 @elseif ($buildings->isEmpty())

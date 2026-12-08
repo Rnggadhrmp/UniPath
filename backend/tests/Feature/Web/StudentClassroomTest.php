@@ -133,7 +133,7 @@ class StudentClassroomTest extends TestCase
     {
         $this->startStudentSession();
         $this->get('/cari-ruang')->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
-            ->assertSee('Pilih tanggal dan rentang waktu')->assertDontSee('Cakupan jadwal:');
+            ->assertSee('Pilih tanggal dan rentang waktu')->assertDontSee('aria-label="Hapus filter ruang"', false);
         $draft = $this->building('UJI-DRAF', ['status' => 'draft']);
         $this->get($this->searchUrl(['date' => '2026-02-30', 'end_time' => '07:00', 'min_capacity' => 0, 'building_id' => $draft]))
             ->assertUnprocessable()->assertHeaderContains('Cache-Control', 'no-store')
@@ -142,6 +142,7 @@ class StudentClassroomTest extends TestCase
             ->assertSee('Nilai filter minimal satu.')
             ->assertSee('Pilih gedung dari daftar lokasi publik.')
             ->assertSee('data-portal-form-error', false)
+            ->assertSee('href="'.route('portal.classrooms.index').'" aria-label="Hapus filter ruang"', false)
             ->assertSee('href="#ruang-end_time"', false)
             ->assertSee('aria-invalid="true" aria-describedby="ruang-error-end_time"', false)
             ->assertDontSee('UJI-DRAF');
@@ -209,7 +210,8 @@ class StudentClassroomTest extends TestCase
         }
 
         $this->get($this->searchUrl())->assertOk()->assertSee('Data jadwal untuk periode ini belum tersedia.')
-            ->assertSee('0 dari 2')->assertDontSee('UJI-RUANG-DRAF')->assertDontSee('UJI-RUANG-NONAKTIF');
+            ->assertSee('0 dari 2')->assertDontSee('UJI-RUANG-DRAF')->assertDontSee('UJI-RUANG-NONAKTIF')
+            ->assertSee('href="'.route('portal.classrooms.index').'" aria-label="Hapus filter ruang"', false);
         $schedule = $this->schedule($eligible, ['start_time' => '08:00:00']);
         $this->get($this->searchUrl())->assertOk()->assertSee('1 dari 2')
             ->assertSee('Tidak ada kandidat bebas bentrok')->assertDontSee('UJI-TANPA-JADWAL');

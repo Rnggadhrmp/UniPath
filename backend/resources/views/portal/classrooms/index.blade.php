@@ -47,7 +47,12 @@
                             @include('portal.classrooms.field', ['settings' => $fields[$field]])
                         @endforeach
                     </fieldset>
-                    <button class="button" type="submit">Cari ruang</button>
+                    <div class="portal-filter-actions">
+                        <button class="button" type="submit">Cari ruang</button>
+                        @if ($result !== null || $validationErrors)
+                            <x-portal.filter-reset :href="route('portal.classrooms.index')" label="Hapus filter ruang" />
+                        @endif
+                    </div>
                 </div>
             </form>
 

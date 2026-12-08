@@ -22,8 +22,6 @@
             <a href="{{ route($route) }}" @if (request()->routeIs($route, $routes)) aria-current="{{ request()->routeIs($route) ? 'page' : 'location' }}" @endif>{{ $label }}</a>
         </li>
     @endforeach
-    <li><a href="{{ request()->routeIs('portal.home') ? '#layanan' : route('portal.home').'#layanan' }}">Layanan</a></li>
-    <li><a href="{{ request()->routeIs('portal.home') ? '#android' : route('portal.home').'#android' }}">Aplikasi Android</a></li>
 </ul>
 
 @if ($hasStudentNavigation)
@@ -41,17 +39,4 @@
 
 @if (! $hasStudentNavigation)
     <a class="portal-session-link" href="{{ route('portal.login') }}" @if (request()->routeIs('portal.login')) aria-current="page" @endif>Masuk</a>
-@else
-    <details class="portal-nav-group portal-account-nav" data-portal-disclosure>
-        <summary @class(['portal-nav-current' => request()->routeIs('portal.account')])>Akun</summary>
-        <ul class="portal-nav-panel">
-            <li><a href="{{ route('portal.account') }}" @if (request()->routeIs('portal.account')) aria-current="page" @endif>Akun saya</a></li>
-            <li>
-                <form method="post" action="{{ route('portal.logout') }}">
-                    @csrf
-                    <button class="portal-nav-button" type="submit">Keluar</button>
-                </form>
-            </li>
-        </ul>
-    </details>
 @endif

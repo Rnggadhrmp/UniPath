@@ -119,7 +119,48 @@ void main() {
     expect(find.text('Ruang 101'), findsOneWidget);
     expect(find.text('FTK-001'), findsOneWidget);
     expect(find.text('Lantai 1'), findsWidgets);
-    expect(find.text('Lantai 1'), findsWidgets);
+    expect(find.text('Denah konseptual'), findsOneWidget);
+    expect(find.text('70.0 × 46.667 m'), findsNothing);
+  });
+
+  testWidgets('non-simulation building still displays floor dimensions', (
+    tester,
+  ) async {
+    final building = NavigationBuilding(
+      id: _building.id,
+      code: _building.code,
+      name: _building.name,
+      latitude: _building.latitude,
+      longitude: _building.longitude,
+      graphVersion: _building.graphVersion,
+      isSimulation: false,
+      status: _building.status,
+      floors: _floors,
+    );
+    final graph = NavigationGraph(
+      buildingId: _graph.buildingId,
+      graphVersion: _graph.graphVersion,
+      isSimulation: false,
+      floors: _floors,
+      nodes: _graph.nodes,
+      edges: _graph.edges,
+      destinations: _graph.destinations,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          buildingDetailProvider('1').overrideWith((ref) async => building),
+          navigationGraphProvider('1').overrideWith((ref) async => graph),
+        ],
+        child: const MaterialApp(
+          home: BuildingNavigationScreen(buildingId: '1'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('70.0 × 46.667 m'), findsOneWidget);
+    expect(find.text('Denah konseptual'), findsNothing);
   });
 }
 

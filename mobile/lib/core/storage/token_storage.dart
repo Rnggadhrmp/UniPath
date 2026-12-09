@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 abstract interface class TokenStorage {
@@ -7,10 +10,13 @@ abstract interface class TokenStorage {
 }
 
 class SecureTokenStorage implements TokenStorage {
-  SecureTokenStorage({FlutterSecureStorage? storage})
-    : _storage = storage ?? FlutterSecureStorage();
+  SecureTokenStorage({FlutterSecureStorage? storage, String? exhibitionScope})
+    : _storage = storage ?? FlutterSecureStorage(),
+      _tokenKey = exhibitionScope == null
+          ? 'unipath_access_token'
+          : 'unipath_exhibition_token_${sha256.convert(utf8.encode(exhibitionScope))}';
 
-  static const _tokenKey = 'unipath_access_token';
+  final String _tokenKey;
   final FlutterSecureStorage _storage;
 
   @override

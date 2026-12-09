@@ -111,6 +111,8 @@ class _BuildingContent extends StatelessWidget {
         )
         .toList(growable: false);
 
+    final isSimulation = building.isSimulation || graph.isSimulation;
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(0, 0, 0, AppSpacing.x8),
       children: [
@@ -151,7 +153,7 @@ class _BuildingContent extends StatelessWidget {
                   letterSpacing: -.7,
                 ),
               ),
-              if (building.isSimulation || graph.isSimulation) ...[
+              if (isSimulation) ...[
                 const SizedBox(height: AppSpacing.x3),
                 const NavigationVerificationBadge(),
               ],
@@ -195,7 +197,9 @@ class _BuildingContent extends StatelessWidget {
                   for (final floor in building.floors)
                     _FloorMetadata(
                       label: floor.label,
-                      dimensions: floor.widthM == null || floor.heightM == null
+                      dimensions: isSimulation
+                          ? 'Denah konseptual'
+                          : floor.widthM == null || floor.heightM == null
                           ? 'Dimensi belum tersedia'
                           : '${floor.widthM} × ${floor.heightM} m',
                     ),

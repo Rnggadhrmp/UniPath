@@ -12,6 +12,8 @@ class Building extends Model
     public const LEGACY_NAVIGATION_CODE = 'SIM-BLD-A';
     public const LEGACY_NAVIGATION_PREFIX = 'SIM-';
 
+    public const EXHIBITION_NAVIGATION_CODE = 'PUSAT-PAMERAN';
+
     use SoftDeletes;
 
     // Coordinates can be draft data; verification timestamps are intentionally not mass assignable.
@@ -40,6 +42,12 @@ class Building extends Model
     public function isLegacyNavigationArchive(): bool
     {
         return str_starts_with(strtoupper($this->code), self::LEGACY_NAVIGATION_PREFIX);
+    }
+
+    public function isNavigationSimulation(): bool
+    {
+        return $this->isLegacyNavigationArchive()
+            || strtoupper($this->code) === self::EXHIBITION_NAVIGATION_CODE;
     }
 
     public function isPubliclyNavigable(): bool

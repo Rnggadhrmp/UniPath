@@ -211,7 +211,7 @@ class NavigationController extends Controller
                 'building_id' => (string) $building->getKey(),
                 'label' => $checkpoint->label ?? $node->name,
                 'graph_version' => (int) $building->graph_version,
-                'is_simulation' => $this->isSimulation($building),
+                'is_simulation' => $building->isNavigationSimulation(),
             ],
         ]);
     }
@@ -228,7 +228,7 @@ class NavigationController extends Controller
         return [
             'building_id' => (string) $building->getKey(),
             'graph_version' => (int) $building->graph_version,
-            'is_simulation' => $this->isSimulation($building),
+            'is_simulation' => $building->isNavigationSimulation(),
             'floors' => $floors->map(fn (Floor $floor): array => $this->floorDto($building, $floor))->values(),
             'nodes' => $nodes->map(fn (NavigationNode $node): array => [
                 'id' => (string) $node->getKey(),
@@ -278,7 +278,7 @@ class NavigationController extends Controller
             'latitude' => (float) $building->latitude,
             'longitude' => (float) $building->longitude,
             'graph_version' => (int) $building->graph_version,
-            'is_simulation' => $this->isSimulation($building),
+            'is_simulation' => $building->isNavigationSimulation(),
         ];
     }
 
@@ -292,11 +292,6 @@ class NavigationController extends Controller
             'height_m' => $floor->height_m === null ? null : (float) $floor->height_m,
             'floorplan_url' => "/api/v1/buildings/{$building->getKey()}/floors/{$floor->getKey()}/floorplan",
         ];
-    }
-
-    private function isSimulation(Building $building): bool
-    {
-        return str_starts_with($building->code, 'SIM-');
     }
 
     private function notFound(string $code, string $message): JsonResponse

@@ -82,6 +82,30 @@ class PublicNavigationApiTest extends TestCase
             ->assertJsonMissingPath('data');
     }
 
+    public function test_published_exhibition_discloses_simulation_in_list_detail_graph_and_qr(): void
+    {
+        [$building, , $nodes] = $this->publishedGraphFixture();
+        $building->update(['code' => Building::EXHIBITION_NAVIGATION_CODE]);
+        $checkpoint = 'isolated-exhibition-checkpoint';
+        QrCheckpoint::query()->create([
+            'node_id' => $nodes[0]->getKey(),
+            'code_hash' => hash('sha256', $checkpoint),
+            'is_active' => true,
+        ]);
+
+        $this->getJson('/api/v1/buildings')->assertOk()
+            ->assertJsonPath('data.0.code', Building::EXHIBITION_NAVIGATION_CODE)
+            ->assertJsonPath('data.0.is_simulation', true);
+        $this->getJson('/api/v1/buildings/'.$building->getKey())->assertOk()
+            ->assertJsonPath('data.is_simulation', true);
+        $this->getJson('/api/v1/buildings/'.$building->getKey().'/graph')->assertOk()
+            ->assertJsonPath('data.is_simulation', true)
+            ->assertJsonPath('data.edges.0.distance_meters', 5);
+        $this->getJson('/api/v1/qr/'.$checkpoint)->assertOk()
+            ->assertJsonPath('data.is_simulation', true)
+            ->assertJsonMissingPath('data.code_hash');
+    }
+
     public function test_graph_returns_public_dto_with_active_edges_and_safe_floorplan_urls(): void
     {
         [$building, $floors, $nodes, $edges] = $this->publishedGraphFixture();

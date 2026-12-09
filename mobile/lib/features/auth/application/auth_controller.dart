@@ -8,7 +8,9 @@ import '../data/auth_repository.dart';
 import 'auth_state.dart';
 
 final tokenStorageProvider = Provider<TokenStorage>(
-  (ref) => SecureTokenStorage(),
+  (ref) => SecureTokenStorage(
+    exhibitionScope: ref.watch(apiConfigProvider).tokenScope,
+  ),
 );
 
 final authRepositoryProvider = Provider<AuthRepository>(

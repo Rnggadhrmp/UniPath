@@ -1155,7 +1155,9 @@ class _RouteSheet extends StatelessWidget {
             const Text('Kamu berada di titik tujuan.')
           else if (route != null) ...[
             Text(
-              'Rute ditemukan · ${route!.totalWeight.toStringAsFixed(0)} m · $floorLabel',
+              isSimulation
+                  ? 'Rute konseptual · $floorLabel'
+                  : 'Rute ditemukan · ${route!.totalWeight.toStringAsFixed(0)} m · $floorLabel',
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
@@ -1188,7 +1190,7 @@ class _RouteSheet extends StatelessWidget {
           if (isSimulation) ...[
             const SizedBox(height: AppSpacing.x2),
             Text(
-              'Denah belum diverifikasi di lapangan; jarak rute bukan ukuran lapangan.',
+              'Denah dan rute bersifat konseptual. Jarak belum diukur di lapangan.',
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 12,

@@ -11,6 +11,49 @@ import 'package:unipath/features/navigation/presentation/map_viewport_geometry.d
 import 'package:unipath/features/navigation/presentation/navigation_map_screen.dart';
 
 void main() {
+  testWidgets('A simulated route does not present graph weights as metres', (
+    tester,
+  ) async {
+    final graph = NavigationGraph(
+      buildingId: _graph.buildingId,
+      graphVersion: _graph.graphVersion,
+      isSimulation: true,
+      floors: _graph.floors,
+      nodes: [
+        ..._graph.nodes,
+        const NavigationNode(
+          id: '2',
+          floorId: '1',
+          name: 'Pintu masuk',
+          type: 'entrance',
+          x: 0.15,
+          y: 0.5,
+          active: true,
+        ),
+      ],
+      edges: const [
+        NavigationEdge(
+          id: '10',
+          source: '2',
+          target: '1',
+          distanceMeters: 24,
+          connectionType: 'corridor',
+          bidirectional: true,
+          active: true,
+        ),
+      ],
+      destinations: _graph.destinations,
+    );
+    await tester.pumpWidget(_mapApp(initialStartNodeId: '2', graph: graph));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Rute konseptual ·'), findsOneWidget);
+    expect(find.textContaining('Rute ditemukan ·'), findsNothing);
+    expect(
+      find.textContaining('Jarak belum diukur di lapangan'),
+      findsOneWidget,
+    );
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets(
       'Floor dialog follows ${brightness.name} and preserves selection on dismissal',
@@ -240,6 +283,7 @@ void _expectImageAspect(WidgetTester tester, double aspectRatio) {
 
 Widget _mapApp({
   String? initialStartNodeId,
+  NavigationGraph graph = _graph,
   Uint8List? floorplanBytes,
   bool missingFloorplan = false,
   bool secondFloor = false,
@@ -258,7 +302,7 @@ Widget _mapApp({
               edges: _graph.edges,
               destinations: _graph.destinations,
             )
-          : _graph,
+          : graph,
     ),
     if (secondFloor)
       floorplanProvider(_otherFloor).overrideWith(

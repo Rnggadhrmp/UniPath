@@ -1,5 +1,7 @@
 # QR Navigation dan Penerbitan Demo
 
+> Untuk booth, gunakan kartu QR yang sudah ada dan [operasi final](final/OPERASI-DAN-PEMULIHAN.md). Instruksi penerbitan historis di bawah bukan langkah startup, dan konfigurasi database awalnya berbeda dari instans pameran.
+
 Dokumen ini menjelaskan alur QR Navigation yang diimplementasikan UniPath dan prosedur operasional untuk QR simulasi. Data gedung dan checkpoint demo adalah **SIMULASI**, bukan hasil survei kampus.
 
 ## Alur scan
@@ -38,7 +40,7 @@ php artisan unipath:issue-simulation-qr FTK-001 --apply --confirm=FTK-001
 
 ## Verifikasi dan status pengujian
 
-Verifikasi dapat memastikan kode yang dipindai menyelesaikan checkpoint dan identitas node/floor/building/graph cocok, tanpa mencetak token, URL berkode token, atau body sensitif. Pengujian parser, validasi graph, fallback manual, serta endpoint memakai test terisolasi. **Scan QR fisik end-to-end pada perangkat Android masih PENDING** sampai QR demo benar-benar dipindai dengan perangkat.
+Verifikasi dapat memastikan kode yang dipindai menyelesaikan checkpoint dan identitas node/floor/building/graph cocok, tanpa mencetak token, URL berkode token, atau body sensitif. Pengujian parser, validasi graph, fallback manual, serta endpoint memakai test terisolasi. Pemindaian kamera dengan kartu demo pernah dilakukan pada RMX2001 dalam Prompt 385. Prompt 390 menguji API untuk QR valid L1/L2 serta invalid dan menjalankan perpindahan manual; kamera fisik tidak diulang. Lihat [batas bukti](final/QA-DAN-KETERBATASAN.md).
 
 ## Troubleshooting build Android Windows
 

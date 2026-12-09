@@ -1,5 +1,7 @@
 # Daftar Periksa QA Demonstrasi UniPath
 
+> Checklist di bawah merekam QA 1 Desember. Untuk pameran gunakan [runbook final](final/RUNBOOK-PAMERAN.md), [startup USB 18083](final/OPERASI-DAN-PEMULIHAN.md) dan [bukti final](final/QA-DAN-KETERBATASAN.md).
+
 Gunakan daftar ini sebelum dan selama demonstrasi. Catatan status di bawah merujuk pada bukti yang tersedia sampai 1 Desember 2026, bukan hasil pemeriksaan langsung baru. Periksa ulang informasi yang dapat berubah saat presentasi.
 
 ## Arti status
@@ -15,14 +17,14 @@ Gunakan daftar ini sebelum dan selama demonstrasi. Catatan status di bawah meruj
 - [x] **PASS — Android:** build debug pernah dibuat dan aplikasi pernah dipasang/dijalankan pada RMX2001.
 - [x] **PASS — Alur baca-saja mahasiswa/dosen:** daftar/detail/riwayat laporan milik akun, pencarian kelas dan peringatan cakupan, daftar/detail reservasi historis, navigasi kalender bulan/tanggal, profil/aktivitas, serta daftar/jumlah notifikasi pernah diperiksa pada perangkat atau melalui API sebagaimana tercatat di serah terima.
 - [x] **PASS — Kode backend:** PHP, route, Blade dan Vite pernah lolos pemeriksaan.
-- [ ] **NOT YET VERIFIED — Admin browser:** belum ada bukti rendering Admin dengan sesi terautentikasi pada browser.
-- [ ] **NOT YET VERIFIED — Alur tulis end-to-end:** pengiriman laporan, unggah foto, keputusan reservasi dan notifikasi yang timbul dari transisi belum diuji lengkap.
+- [ ] **NOT YET VERIFIED — Admin browser:** belum ada bukti pada arsip 1 Desember; pascareboot 389 dan gladi 390 kemudian membuktikan sesi independen.
+- [ ] **NOT YET VERIFIED — Alur tulis end-to-end:** pengiriman laporan, unggah foto, keputusan reservasi dan notifikasi yang timbul dari transisi belum diuji lengkap. Integrasi reservasi #26 kemudian lulus pada Prompt 385; cakupan unggah media fisik akhir tetap terbatas.
 
 ## Sebelum presentasi
 
 - [ ] Konfirmasi branch/build yang akan didemonstrasikan dan pastikan APK berasal dari source yang telah ditinjau.
 - [ ] Pastikan backend lokal berjalan pada host dan port yang benar.
-- [ ] Untuk Android fisik via USB, pastikan perangkat diotorisasi oleh operator dan jalankan `adb reverse tcp:8080 tcp:80` hanya bila Apache mendengarkan port 80.
+- [ ] Pastikan perangkat diotorisasi dan gunakan gateway loopback serta reverse 18083 sesuai [operasi final](final/OPERASI-DAN-PEMULIHAN.md).
 - [ ] Pastikan `API_BASE_URL` build debug sesuai target perangkat; jangan gunakan `10.0.2.2` pada ponsel fisik.
 - [ ] Siapkan akun mahasiswa/dosen dan akun Admin yang disediakan resmi. Jangan menaruh kredensial di catatan bersama atau chat.
 - [ ] Minta pemilik akun masuk sendiri pada perangkat. Jangan gunakan akun orang lain.
@@ -38,9 +40,9 @@ Gunakan daftar ini sebelum dan selama demonstrasi. Catatan status di bawah meruj
 - [ ] **Login:** buka alur login normal dan biarkan pemegang akun memasukkan kredensial langsung di perangkat.
 - [ ] **Navigasi:** **BLOCKED BY REAL DATA:** belum ada gedung publik dengan koordinat/data navigasi terverifikasi pada pemeriksaan terakhir. Jangan menyebut rute lapangan telah akurat.
 - [ ] **Cari Kelas Kosong:** lakukan pencarian GET yang valid. **BLOCKED BY REAL DATA:** cakupan jadwal belum diverifikasi; sampaikan batasnya dan hindari klaim ruang kosong secara fisik.
-- [ ] **Reservasi Ruangan:** lihat Reservasi Saya dan detail hanya milik akun yang login, jika ada. Form boleh ditampilkan tanpa submit. **NOT YET VERIFIED:** pengajuan dan keputusan nyata belum dibuktikan end-to-end.
+- [ ] **Reservasi Ruangan:** lihat Reservasi Saya dan detail hanya milik akun yang login, jika ada. Gunakan riwayat #26 sebagai contoh alur persetujuan yang dibuktikan pada Prompt 385. Form boleh ditampilkan tanpa mengirim pengajuan.
 - [ ] **Pelaporan Kampus:** lihat laporan sendiri, detail dan timeline. Jangan membuat laporan atau mengunggah berkas.
-- [ ] **Notifikasi:** tampilkan jumlah/daftar aktual. **NOT YET VERIFIED:** generasi notifikasi dari transisi nyata belum diuji end-to-end; jelaskan keadaan kosong jika memang kosong.
+- [ ] **Notifikasi:** tampilkan jumlah/daftar aktual dan tunjukkan persetujuan #26. Pertahankan status belum dibaca.
 - [ ] **Profil/Aktivitas:** tunjukkan data akun dan aktivitas yang benar-benar dikembalikan untuk akun tersebut.
 - [ ] Pastikan tidak ada aksi kirim, pembatalan, perubahan status, upload, atau tandai-dibaca yang dijalankan.
 
@@ -64,7 +66,7 @@ Gunakan daftar ini sebelum dan selama demonstrasi. Catatan status di bawah meruj
 - [ ] Periksa urutan keyboard, fokus, label form, judul halaman, badge status dan paginasi.
 - [ ] Jangan simpan atau membagikan screenshot yang memuat informasi kampus privat.
 
-Status empat ukuran di atas adalah **NOT YET VERIFIED** sampai browser terautentikasi benar-benar diperiksa.
+Bukti gladi mencakup sesi Admin terautentikasi. Matriks empat ukuran di atas tetap merupakan daftar pemeriksaan tambahan.
 
 ## Batas tindakan tulis
 
@@ -80,7 +82,7 @@ Tindakan tersebut memerlukan persetujuan terpisah dan lingkungan/data yang meman
 
 ## Troubleshooting singkat
 
-- **API tidak tersambung:** periksa Apache/Laragon dan base URL yang dikompilasi. Android emulator memakai `10.0.2.2`; ponsel USB dapat memakai `adb reverse tcp:8080 tcp:80` dengan URL `http://127.0.0.1:8080/UniPath/backend/public/api/v1`.
+- **API tidak tersambung:** periksa Laravel, gateway 18083, dan mapping USB dari panduan final. Endpoint emulator berlaku untuk development.
 - **401:** sesi login tidak ada/kedaluwarsa; masuk kembali melalui layar normal.
 - **403:** akun tidak memiliki role atau izin yang dibutuhkan.
 - **Daftar kosong:** cocokkan dengan status data nyata; jangan isi data palsu.

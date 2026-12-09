@@ -1,5 +1,7 @@
 # Setup aplikasi Android Flutter
 
+> Untuk APK dan perangkat pameran yang sudah disiapkan, ikuti [startup USB 18083 dan lokasi arsip](final/OPERASI-DAN-PEMULIHAN.md). Contoh endpoint pengembangan di bawah memakai konfigurasi yang berbeda.
+
 Panduan ini menggunakan project di `mobile/` dan backend lokal. Jangan gunakan kredensial, token, atau konfigurasi signing milik orang lain.
 
 ## Prasyarat yang terverifikasi
@@ -17,7 +19,7 @@ Gradle menyediakan dua flavor yang dipilih secara eksplisit saat menjalankan ata
 | `standard` | `id.ac.unp.unipath` | `lib/main.dart` | Aplikasi UniPath utama. |
 | `pilot` | `id.ac.unp.unipath.pilot` | `lib/pilot_main.dart` | Pilot navigasi satu lantai yang terisolasi; dipasang sebagai aplikasi terpisah. |
 
-Entrypoint tidak dipilih otomatis oleh flavor; sertakan `-t` pada setiap perintah. Flavor `pilot` tidak memakai integrasi Laravel untuk menyimpan anotasi. PNG dipilih melalui galeri dan tidak dibundel di aplikasi; node serta sambungan hanya tersimpan selama layar pilot terbuka. Biaya rute adalah jumlah sambungan konseptual, bukan meter atau jarak fisik terverifikasi.
+Entrypoint tidak dipilih otomatis oleh flavor; sertakan `-t` pada setiap perintah. Flavor `pilot` tidak memakai integrasi Laravel untuk menyimpan anotasi. PNG dipilih melalui galeri dan tidak dibundel. Pilot dapat menyimpan satu snapshot graf lokal dan memuatnya kembali jika fingerprint SHA-256 PNG cocok. Jangan menimpa snapshot pameran saat menguji. Biaya rute adalah jumlah sambungan konseptual, bukan meter atau jarak fisik terverifikasi.
 
 Jalankan aplikasi utama:
 

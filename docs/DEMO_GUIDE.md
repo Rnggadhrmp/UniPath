@@ -1,10 +1,12 @@
 # Panduan Demonstrasi Proyek UniPath
 
+> **Pameran 18 Desember 2026:** gunakan [runbook pameran final](final/RUNBOOK-PAMERAN.md) dan [startup USB 18083](final/OPERASI-DAN-PEMULIHAN.md). Urutan di bawah merupakan panduan umum dan sebagian berasal dari fase pengembangan awal.
+
 Panduan ini membantu tim memperlihatkan implementasi UniPath secara jelas tanpa mengubah data operasional. Isinya merujuk pada source dan hasil pemeriksaan yang tercatat hingga 1 Desember 2026. Kondisi data kampus dapat berubah; periksa ulang keadaan kosong atau status sebelum presentasi.
 
 ## Ringkasan sistem
 
-UniPath adalah aplikasi Smart Campus untuk Fakultas Teknik, Universitas Negeri Padang. Sistem terdiri atas API dan Admin Web Laravel serta aplikasi Flutter Android. Backend menjadi sumber kebenaran autentikasi, hak akses, jadwal, reservasi, pelaporan dan publikasi data navigasi.
+UniPath adalah aplikasi Smart Campus untuk Fakultas Teknik, Universitas Negeri Padang. Sistem terdiri atas API, Student Web dan Admin Web Laravel serta Flutter Android Standard. Pilot menjadi cadangan navigasi lokal satu lantai. Backend menjadi sumber kebenaran autentikasi, hak akses, jadwal, reservasi, pelaporan dan publikasi data navigasi.
 
 Komponen yang tersedia dalam kode sumber:
 
@@ -100,7 +102,7 @@ Navigasi daftar, pencarian dan filter adalah interaksi baca-saja. Hindari mengir
 
 ## Pemeriksaan browser responsif Admin
 
-Sesi browser Admin terautentikasi belum diverifikasi dalam catatan terakhir. Saat alat browser resmi dan akun Admin tersedia, lakukan pemeriksaan manual pada lebar viewport berikut. Jangan simpan screenshot berisi nama pelapor, isi laporan, atau detail reservasi privat ke repository atau materi publik.
+Login Admin sintetis dalam browser dan sesi independen dengan mahasiswa diperiksa pada reboot dan gladi. Daftar ukuran berikut dapat dipakai untuk pemeriksaan tambahan; hasil gladi tidak mencakup seluruh kombinasi viewport. Jangan simpan screenshot berisi nama pelapor, isi laporan, atau detail reservasi privat ke repository atau materi publik.
 
 | Lebar | Periksa |
 |---:|---|
@@ -114,11 +116,11 @@ Pada tiap ukuran, periksa fokus keyboard, label input, judul semantik, penanda s
 ## Cara menjelaskan keterbatasan data
 
 - **Navigasi:** source Graph V2 tersedia, tetapi tanpa gedung/lantai/denah/graf nyata yang diverifikasi, jangan menjanjikan rute kampus yang akurat atau publik.
-- **Kegiatan:** daftar dan kalender bekerja dengan data terbit; belum ada kegiatan yang dipublikasikan pada pemeriksaan terakhir. Kalender kosong tidak menunjukkan kegagalan aplikasi.
+- **Kegiatan:** terdapat acara terpublikasi pada dataset pameran. Periksa tanggal dan posisi acara pada periode mendatang atau lampau.
 - **Cari kelas:** hasil berbasis jadwal yang tercatat. Cakupan belum diverifikasi sehingga tidak ada klaim bahwa kelas pasti kosong.
-- **Reservasi:** source API dan antarmuka tersedia; alur persetujuan nyata belum diuji end-to-end. Permintaan bukan konfirmasi pemesanan.
-- **Notifikasi:** dibentuk dari transisi laporan/reservasi nyata. Tidak ada hasil uji transisi/notifikasi end-to-end yang boleh diklaim; jangan membuat transisi hanya untuk mengisi demo.
-- **Admin Web:** route, Blade, aset dan source telah diperiksa; rendering Admin terautentikasi pada browser dan empat ukuran viewport masih perlu diverifikasi.
+- **Reservasi:** #26 adalah contoh sintetis yang telah diverifikasi dari pengajuan Android hingga keputusan Admin dan pembacaan hasil pada Student Web. Gunakan riwayat yang sudah disetujui.
+- **Notifikasi:** keputusan #26 terbukti muncul pada Android dan Student Web. Pertahankan status belum dibaca saat peragaan baca-saja.
+- **Admin Web:** browser terautentikasi dan alur demo terkait telah diperiksa. Batas cakupan tercatat pada [QA final](final/QA-DAN-KETERBATASAN.md).
 
 Gunakan bahasa yang lugas: tunjukkan apa yang berjalan, sebutkan data yang belum tersedia, dan jelaskan tindakan nyata yang diperlukan sebelum layanan publik dijanjikan.
 
@@ -127,15 +129,7 @@ Gunakan bahasa yang lugas: tunjukkan apa yang berjalan, sebutkan data yang belum
 Rujuk [Setup backend](SETUP_BACKEND.md) dan [Setup mobile](SETUP_MOBILE.md) untuk langkah workstation lengkap. Periksa URL sesuai jenis perangkat:
 
 - Android Emulator: `http://10.0.2.2/UniPath/backend/public/api/v1`.
-- Android fisik via USB ketika Apache host mendengarkan port 80:
-
-  ```powershell
-  Set-Location D:\laragon\www\UniPath\mobile
-  $deviceId = '<ID_PERANGKAT>' # Ganti dengan serial dari adb devices -l
-  adb devices -l
-  adb reverse tcp:8080 tcp:80
-  flutter run --flavor standard -t lib/main.dart -d $deviceId --dart-define=API_BASE_URL=http://127.0.0.1:8080/UniPath/backend/public/api/v1
-  ```
+- Android Standard untuk pameran: gunakan APK arsip, gateway loopback dan ADB reverse pada port 18083 dari [prosedur final](final/OPERASI-DAN-PEMULIHAN.md).
 
 - Admin pada Laragon host: `http://UniPath.test/backend/public/admin`.
 

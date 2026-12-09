@@ -1,5 +1,7 @@
 # Setup backend Laravel
 
+> Untuk instalasi pameran yang sudah berisi data, gunakan [startup dan pemulihan final](final/OPERASI-DAN-PEMULIHAN.md). Langkah pada halaman ini hanya untuk development baru.
+
 Panduan ini untuk workstation lokal dan **database lokal baru yang kosong**. Jangan menyalin kredensial atau mengarahkan konfigurasi ke database operasional.
 
 ## Prasyarat

@@ -1,5 +1,7 @@
 # Serah terima tim dan batas verifikasi
 
+> Catatan ini berasal dari checkpoint historis. Untuk status implementasi, operasi dan QA pameran terbaru, gunakan [serah terima final](final/HANDOVER.md).
+
 Dokumen ini merangkum kode dan validasi yang tercatat pada branch `codex/unipath-checkpoint`. Saat handoff ini disusun, branch tersebut berada pada HEAD `82e768b029041f7e246bdb1899d8b973d58696cf` dan berisi lima checkpoint lokal; `main` serta `origin/main` tetap pada `a602c2bde88e3b440f362a033cc57ea5eaa4bdb3`. Ini tidak menyatakan bahwa branch sudah dipush atau data produksi lengkap. Source tersedia untuk backend Laravel, Admin Web, dan Flutter Android; tidak semua alur diuji end-to-end.
 
 ## Komponen dalam source

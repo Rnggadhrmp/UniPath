@@ -1,24 +1,28 @@
 # UniPath
 
-UniPath adalah aplikasi Smart Campus untuk Fakultas Teknik, Universitas Negeri Padang. Repository ini berisi backend Laravel untuk API dan Admin Web, serta aplikasi Flutter untuk Android.
+UniPath — Your Campus Journey adalah prototipe Smart Campus Assistant untuk Fakultas Teknik Universitas Negeri Padang. Satu backend Laravel melayani Student Web, Admin Web dan API untuk Flutter Android Standard. Flavor Pilot menjadi alat pengembangan dan cadangan navigasi offline satu lantai.
 
-## Fitur yang tersedia di source
+**Pameran 18 Desember 2026:** GO dengan startup manual MySQL pameran. Buka [serah terima final](docs/final/HANDOVER.md), [prosedur startup](docs/final/OPERASI-DAN-PEMULIHAN.md), atau [runbook presentasi](docs/final/RUNBOOK-PAMERAN.md).
+
+## Fitur yang tersedia
 
 - Navigasi gedung dan denah 2D berbasis Graph V2, pencarian kampus, lokasi QR, dan pengelolaan gedung/lantai/ruang.
 - Kegiatan kampus: API kegiatan terpublikasi, daftar, detail, kalender, dan poster.
 - Pelaporan kampus: pengiriman dan riwayat laporan milik pengguna; admin meninjau status.
 - Pencarian ketersediaan ruang berdasarkan jadwal, reservasi, dan penutupan yang tercatat.
 - Pengajuan reservasi ruang, keputusan admin, dan riwayat keputusan.
-- Notifikasi dalam aplikasi yang dibuat oleh transisi laporan/reservasi.
+- Lost & Found dengan publikasi Admin dan pengajuan klaim pada Android.
+- Notifikasi dalam aplikasi yang dibuat oleh transisi yang memenuhi aturan.
+- Asisten Kampus Web dengan pencarian lokal dan pemrosesan Gemini bersyarat.
 - Profil dan aktivitas mahasiswa/dosen.
 - Admin Web untuk infrastruktur, jadwal, kegiatan, laporan, reservasi, dan kesiapan navigasi.
 
-Keberadaan fitur di source tidak membuktikan bahwa data kampus sudah lengkap atau alur produksi telah diuji menyeluruh. Gedung baru, rute, jadwal akademik, kegiatan, reservasi, serta notifikasi hanya tersedia bila data nyata telah dimasukkan dan diverifikasi oleh pihak berwenang. Status publikasi dan cakupan data harus ditampilkan apa adanya.
+Pameran menggunakan data sintetis dan denah konseptual. Informasi ketersediaan mengikuti jadwal yang tercatat. Lihat [inventaris lintas platform](docs/final/ARSITEKTUR-DAN-FITUR.md) untuk batas setiap fitur.
 
 ## Susunan repository
 
 ```text
-backend/      Laravel API, Admin Web, migrations, dan aset frontend
+backend/      Laravel API, Student Web, Admin Web, migrations, dan aset frontend
 mobile/       Flutter Android app dan tes
 docs/         dokumentasi kebutuhan dan panduan tim
 design/       aset desain, termasuk berkas denah yang perlu dinilai sumbernya
@@ -32,7 +36,7 @@ Versi paket dikunci di `backend/composer.lock`, `backend/package-lock.json`, dan
 
 ## Mulai di lingkungan lokal
 
-Ikuti panduan terpisah berikut, dan gunakan database lokal baru yang kosong:
+Untuk mesin pameran, ikuti [prosedur startup yang sudah diverifikasi](docs/final/OPERASI-DAN-PEMULIHAN.md). Untuk checkout pengembangan baru, gunakan database lokal baru yang kosong dan ikuti panduan berikut:
 
 - [Setup backend Laravel](docs/SETUP_BACKEND.md)
 - [Setup aplikasi Android Flutter](docs/SETUP_MOBILE.md)
@@ -42,7 +46,7 @@ Jangan menjalankan migrasi pada database berisi data kampus hanya untuk menyiapk
 
 ## Validasi terakhir yang tercatat
 
-Pada branch lokal `codex/unipath-checkpoint`, source backend pernah lolos instalasi Composer dari lockfile, pemeriksaan sintaks PHP, daftar route, kompilasi Blade, dan build Vite. Aplikasi mobile terakhir lolos `flutter analyze --no-pub` dan **57/57 tes Flutter**. APK debug juga berhasil dibangun dari checkout sementara yang berisi source HEAD dan tiga perbaikan tes lokal. Instalasi bersih pada komputer lain dan verifikasi seluruh alur tulis terautentikasi belum dibuktikan. Lihat [TEAM_HANDOFF](docs/TEAM_HANDOFF.md) untuk batas verifikasi.
+Checkpoint aplikasi final mencatat 189 tes Flutter lulus dan 57 tes Laravel terfokus dengan 768 asersi. Bukti fisik dan gladi membuktikan jalur demo tertentu, termasuk riwayat #26 dan Pilot offline. Suite Laravel menyeluruh, kompatibilitas migrasi SQLite dan penerimaan Gemini live final memiliki batas yang dicatat di [QA final](docs/final/QA-DAN-KETERBATASAN.md).
 
 ## Kolaborasi dan keamanan
 

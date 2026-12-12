@@ -1,0 +1,2149 @@
+/*
+ * Campus Explorer V3 — Fondasi Token & Komponen Scoped (.location-edition)
+ * Sumber visual kanonik: Figma 2095:38648, 2095:34787, 2095:38396, 2095:38538
+ * Catatan: Seluruh token dan gaya di bawah dibatasi ketat pada .location-edition
+ * agar tidak mengubah tipografi global (Plus Jakarta Sans), header/footer portal,
+ * atau halaman layanan UniPath lainnya.
+ */
+
+.location-edition {
+    /* Permukaan (Terukur V3 Light / Dark) */
+    --loc-canvas: light-dark(#f8f7f4, #15121f);
+    --loc-canvas-alt: light-dark(#f2efea, #191526);
+    --loc-surface: light-dark(#ffffff, #1e1a2e);
+    --loc-surface-soft: light-dark(#f6f5f1, #241f38);
+    --loc-header-bg: light-dark(#ffffff, #191526);
+
+    /* Garis batas struktural */
+    --loc-line: light-dark(#e3e0eb, #332d4b);
+    --loc-line-soft: light-dark(#eeece6, #28223c);
+    --loc-line-strong: light-dark(#cbc5da, #4a426b);
+
+    /* Hierarki teks (diselaraskan WCAG 2.2 AA >= 4.5:1 di atas seluruh permukaan) */
+    --loc-ink: light-dark(#241b40, #f3f0fa);
+    --loc-ink-2: light-dark(#534c6a, #c5bedb);
+    --loc-ink-3: light-dark(#625b78, #a39cc0);
+
+    /* Aksen merek hemat (<10% luas layar; tombol primer >= 4.5:1 teks putih di kedua tema) */
+    --loc-brand: light-dark(#4338ca, #7c74f2);
+    --loc-brand-fill: light-dark(#4338ca, #5f55e0);
+    --loc-brand-hover: light-dark(#3730a3, #5046cf);
+    --loc-brand-text: light-dark(#4338ca, #a8b2ff);
+    --loc-brand-tint: light-dark(#efeefd, #272247);
+    --loc-brand-line: light-dark(#c6c1f2, #524991);
+    --loc-focus-ring: light-dark(#1e1b4b, #e0e7ff);
+
+    /* Warna semantik status */
+    --loc-emerald: light-dark(#047857, #5ee0b0);
+    --loc-emerald-bg: light-dark(#eaf7f2, #17332c);
+    --loc-emerald-line: light-dark(#b9e4d5, #275e4e);
+    --loc-amber: light-dark(#9a5b06, #f5c26b);
+    --loc-amber-bg: light-dark(#fdf6e9, #312618);
+    --loc-amber-line: light-dark(#ead5ae, #5e4725);
+    --loc-rose: light-dark(#be123c, #fb7185);
+    --loc-rose-bg: light-dark(#fef2f4, #351b25);
+    --loc-rose-line: light-dark(#f6c8d2, #6b2f43);
+
+    /* Palet ilustrasi arsitektural (penampang data-driven & frame thumbnail) */
+    --loc-arch-bg: light-dark(#efece5, #171324);
+    --loc-arch-box: light-dark(#ffffff, #231e38);
+    --loc-arch-box-hi: light-dark(#eceafb, #2e2750);
+    --loc-arch-line: light-dark(#b4acc9, #4b4273);
+    --loc-arch-accent: light-dark(#4338ca, #928cfa);
+    --loc-arch-win: light-dark(#e3dfee, #38305c);
+
+    /* Sudut, jarak & ukuran komponen terukur */
+    --loc-radius-xs: 0.25rem;
+    --loc-radius-sm: 0.375rem;
+    --loc-radius-md: 0.5rem;
+    --loc-radius-lg: 0.625rem;
+    --loc-radius-pill: 999px;
+    --loc-pad-x: clamp(0.875rem, 2.3vw, 2.75rem);
+    --loc-gap-xs: 0.5rem;
+    --loc-gap-sm: 0.625rem;
+    --loc-gap-md: 1rem;
+    --loc-gap-lg: 1.25rem;
+    --loc-thumb-size: 4rem;
+    --loc-touch-min: 2.75rem;
+    --loc-transition: 140ms ease-out;
+
+    /* Aset SVG ilustrasi statis (Default: Light) — hanya tema aktif yang diunduh browser */
+    --loc-skyline-art: url('../images/campus-explorer/campus-skyline-light.svg');
+    --loc-thumb-dekanat: url('../images/campus-explorer/thumb-dekanat-light.svg');
+    --loc-thumb-elektro: url('../images/campus-explorer/thumb-elektro-light.svg');
+    --loc-thumb-mesin: url('../images/campus-explorer/thumb-mesin-light.svg');
+    --loc-thumb-sipil: url('../images/campus-explorer/thumb-sipil-light.svg');
+    --loc-thumb-lab: url('../images/campus-explorer/thumb-lab-light.svg');
+    --loc-thumb-info: url('../images/campus-explorer/thumb-info-light.svg');
+    --loc-thumb-oto: url('../images/campus-explorer/thumb-oto-light.svg');
+    --loc-thumb-elind: url('../images/campus-explorer/thumb-elind-light.svg');
+    --loc-thumb-generic: var(--loc-thumb-dekanat);
+}
+
+/* Override aset ilustrasi statis saat tema gelap dipilih eksplisit lewat toggle portal */
+:root[data-theme="dark"] .location-edition {
+    --loc-skyline-art: url('../images/campus-explorer/campus-skyline-dark.svg');
+    --loc-thumb-dekanat: url('../images/campus-explorer/thumb-dekanat-dark.svg');
+    --loc-thumb-elektro: url('../images/campus-explorer/thumb-elektro-dark.svg');
+    --loc-thumb-mesin: url('../images/campus-explorer/thumb-mesin-dark.svg');
+    --loc-thumb-sipil: url('../images/campus-explorer/thumb-sipil-dark.svg');
+    --loc-thumb-lab: url('../images/campus-explorer/thumb-lab-dark.svg');
+    --loc-thumb-info: url('../images/campus-explorer/thumb-info-dark.svg');
+    --loc-thumb-oto: url('../images/campus-explorer/thumb-oto-dark.svg');
+    --loc-thumb-elind: url('../images/campus-explorer/thumb-elind-dark.svg');
+}
+
+/* Override aset ilustrasi statis saat mengikuti preferensi gelap OS tanpa data-theme */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .location-edition {
+        --loc-skyline-art: url('../images/campus-explorer/campus-skyline-dark.svg');
+        --loc-thumb-dekanat: url('../images/campus-explorer/thumb-dekanat-dark.svg');
+        --loc-thumb-elektro: url('../images/campus-explorer/thumb-elektro-dark.svg');
+        --loc-thumb-mesin: url('../images/campus-explorer/thumb-mesin-dark.svg');
+        --loc-thumb-sipil: url('../images/campus-explorer/thumb-sipil-dark.svg');
+        --loc-thumb-lab: url('../images/campus-explorer/thumb-lab-dark.svg');
+        --loc-thumb-info: url('../images/campus-explorer/thumb-info-dark.svg');
+        --loc-thumb-oto: url('../images/campus-explorer/thumb-oto-dark.svg');
+        --loc-thumb-elind: url('../images/campus-explorer/thumb-elind-dark.svg');
+    }
+}
+
+/* Skala ukuran thumbnail arsitektural responsif (320 -> 360/390 -> 768 -> 1366 -> 1440 -> 1920) */
+@media (min-width: 22.5rem) {
+    .location-edition { --loc-thumb-size: 4.625rem; }
+}
+@media (min-width: 48rem) {
+    .location-edition { --loc-thumb-size: 5.625rem; }
+}
+@media (min-width: 75rem) {
+    .location-edition { --loc-thumb-size: 5.125rem; }
+}
+@media (min-width: 90rem) {
+    .location-edition { --loc-thumb-size: 6.375rem; }
+}
+@media (min-width: 105rem) {
+    .location-edition { --loc-thumb-size: 8.625rem; }
+}
+
+/* --------------------------------------------------------------------------
+ * Komponen 1: Thumbnail Arsitektural Gedung (building-thumb)
+ * -------------------------------------------------------------------------- */
+.location-edition .loc-thumb {
+    position: relative;
+    flex: none;
+    inline-size: min(var(--loc-thumb-size), 24vw);
+    block-size: min(var(--loc-thumb-size), 24vw);
+    aspect-ratio: 1 / 1;
+    border-radius: var(--loc-radius-sm);
+    background-color: var(--loc-arch-bg);
+    border: 1px solid var(--loc-line-soft);
+    overflow: hidden;
+}
+
+.location-edition .loc-thumb-compact {
+    --loc-thumb-size: 4rem;
+}
+
+.location-edition .loc-thumb-plate {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    background-image: var(--loc-thumb-generic);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+}
+
+.location-edition .loc-thumb[data-loc-variant="dekanat"] .loc-thumb-plate { background-image: var(--loc-thumb-dekanat); }
+.location-edition .loc-thumb[data-loc-variant="elektro"] .loc-thumb-plate { background-image: var(--loc-thumb-elektro); }
+.location-edition .loc-thumb[data-loc-variant="mesin"] .loc-thumb-plate { background-image: var(--loc-thumb-mesin); }
+.location-edition .loc-thumb[data-loc-variant="sipil"] .loc-thumb-plate { background-image: var(--loc-thumb-sipil); }
+.location-edition .loc-thumb[data-loc-variant="lab"] .loc-thumb-plate { background-image: var(--loc-thumb-lab); }
+.location-edition .loc-thumb[data-loc-variant="info"] .loc-thumb-plate { background-image: var(--loc-thumb-info); }
+.location-edition .loc-thumb[data-loc-variant="oto"] .loc-thumb-plate { background-image: var(--loc-thumb-oto); }
+.location-edition .loc-thumb[data-loc-variant="elind"] .loc-thumb-plate { background-image: var(--loc-thumb-elind); }
+
+.location-edition .loc-thumb-code {
+    position: absolute;
+    inset-block-start: 0.375rem;
+    inset-inline-start: 0.375rem;
+    max-inline-size: calc(100% - 0.75rem);
+    padding: 0.125rem 0.375rem;
+    border: 1px solid var(--loc-line-strong);
+    border-radius: var(--loc-radius-xs);
+    background: var(--loc-surface);
+    color: var(--loc-ink);
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+ * Komponen 2: Panel Ilustrasi Kawasan Kampus (campus-architecture)
+ * -------------------------------------------------------------------------- */
+.location-edition .loc-skyline-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--loc-line);
+    border-radius: var(--loc-radius-lg);
+    background: var(--loc-surface);
+    color: var(--loc-ink);
+    overflow: hidden;
+}
+
+.location-edition .loc-skyline-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    padding: 0.75rem 1.25rem;
+    border-block-end: 1px solid var(--loc-line);
+}
+
+.location-edition .loc-skyline-title {
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--loc-ink);
+}
+
+.location-edition .loc-disclaimer-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1875rem 0.5rem;
+    border: 1px solid var(--loc-amber-line);
+    border-radius: var(--loc-radius-xs);
+    background: var(--loc-amber-bg);
+    color: var(--loc-amber);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.location-edition .loc-skyline-stage {
+    position: relative;
+    background-color: var(--loc-arch-bg);
+    border-block-end: 1px solid var(--loc-line-soft);
+}
+
+.location-edition .loc-skyline-canvas {
+    inline-size: 100%;
+    aspect-ratio: 560 / 320;
+    background-image: var(--loc-skyline-art);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+}
+
+.location-edition .loc-skyline-caption {
+    padding: 0.5rem 1.25rem;
+    border-block-start: 1px solid var(--loc-line-soft);
+    background: var(--loc-arch-bg);
+    color: var(--loc-ink-3);
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.location-edition .loc-skyline-guide {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+}
+
+.location-edition .loc-skyline-guide-title {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--loc-ink);
+}
+
+.location-edition .loc-skyline-guide p {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--loc-ink-2);
+}
+
+.location-edition .loc-skyline-meta {
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--loc-ink-3);
+}
+
+/* --------------------------------------------------------------------------
+ * Komponen 3: Penampang Struktur Lantai Data-Driven (floor-stack)
+ * -------------------------------------------------------------------------- */
+.location-edition .loc-floor-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--loc-line);
+    border-radius: var(--loc-radius-lg);
+    background: var(--loc-surface);
+    color: var(--loc-ink);
+    overflow: hidden;
+}
+
+.location-edition .loc-floor-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    padding: 0.75rem 1.125rem;
+    border-block-end: 1px solid var(--loc-line);
+}
+
+.location-edition .loc-floor-card-title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    color: var(--loc-brand-text);
+}
+
+.location-edition .loc-floor-card-title {
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--loc-ink);
+}
+
+.location-edition .loc-icon {
+    flex: none;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    color: currentColor;
+}
+
+.location-edition .loc-floor-canvas {
+    position: relative;
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.875rem 1.125rem;
+    background: var(--loc-arch-bg);
+    border-block-end: 1px solid var(--loc-line);
+}
+
+.location-edition .loc-floor-canvas-kicker,
+.location-edition .loc-floor-canvas-note {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: 0.04em;
+    color: var(--loc-ink-3);
+}
+
+.location-edition .loc-floor-canvas-kicker {
+    text-transform: uppercase;
+}
+
+.location-edition .loc-floor-stack-body {
+    position: relative;
+    display: grid;
+    gap: 0.625rem;
+    padding-block-start: 0.5rem;
+    padding-block-end: 0.625rem;
+    border-block-end: 2px solid var(--loc-arch-line);
+}
+
+.location-edition .loc-floor-stack-roof {
+    inline-size: 100%;
+    block-size: 0.25rem;
+    border-radius: 2px;
+    background: var(--loc-arch-accent);
+    opacity: 0.78;
+}
+
+.location-edition .loc-floor-slab-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.625rem;
+}
+
+.location-edition .loc-floor-spine-marker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-inline-size: 2.75rem;
+    color: var(--loc-ink-3);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.location-edition .loc-floor-spine-dot {
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: var(--loc-radius-pill);
+    background: var(--loc-arch-box);
+    border: 1.5px solid var(--loc-arch-accent);
+    flex: none;
+}
+
+.location-edition .loc-floor-slab {
+    display: grid;
+    gap: 0.4375rem;
+    min-width: 0;
+    padding: 0.625rem 0.75rem;
+    border: 1.3px solid var(--loc-arch-line);
+    border-radius: var(--loc-radius-sm);
+    background: var(--loc-arch-box);
+}
+
+.location-edition .loc-floor-stack-dense .loc-floor-slab {
+    padding: 0.4375rem 0.625rem;
+    gap: 0.3125rem;
+}
+
+.location-edition .loc-floor-slab-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
+}
+
+.location-edition .loc-floor-slab-label {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--loc-ink);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.location-edition .loc-floor-slab-count {
+    font-size: 0.75rem;
+    color: var(--loc-ink-3);
+    font-variant-numeric: tabular-nums;
+    flex: none;
+}
+
+.location-edition .loc-floor-bays {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3125rem;
+    min-width: 0;
+}
+
+.location-edition .loc-floor-bay {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 1.25rem;
+    padding: 0.125rem 0.375rem;
+    border: 1px solid var(--loc-line);
+    border-radius: 3px;
+    background: var(--loc-arch-win);
+    color: var(--loc-ink-2);
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.location-edition .loc-floor-bay-empty {
+    background: var(--loc-surface-soft);
+    color: var(--loc-ink-3);
+    font-weight: 600;
+}
+
+.location-edition .loc-floor-empty {
+    padding: 1rem 1.125rem;
+    background: var(--loc-canvas);
+    color: var(--loc-ink-2);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.location-edition .loc-floor-anchors {
+    display: grid;
+    gap: 0.625rem;
+    padding: 0.875rem 1.125rem;
+}
+
+.location-edition .loc-floor-anchors-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+}
+
+.location-edition .loc-floor-anchors-label {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--loc-ink-3);
+}
+
+.location-edition .loc-floor-anchors-count {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--loc-emerald);
+}
+
+.location-edition .loc-floor-anchor-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.location-edition .loc-floor-anchor-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-block-size: var(--loc-touch-min);
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--loc-line-strong);
+    border-radius: 0.4375rem;
+    background: var(--loc-surface-soft);
+    color: var(--loc-ink);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--loc-transition), border-color var(--loc-transition), color var(--loc-transition);
+}
+
+.location-edition .loc-floor-anchor-link:hover {
+    background: var(--loc-brand-tint);
+    border-color: var(--loc-brand-line);
+    color: var(--loc-brand-text);
+}
+
+.location-edition .loc-floor-anchor-link:focus-visible {
+    outline: 3px solid var(--loc-brand);
+    outline-offset: 2px;
+}
+
+.location-edition .loc-floor-anchor-link[data-loc-empty="true"] {
+    border-color: var(--loc-line);
+    color: var(--loc-ink-3);
+}
+
+.location-edition .loc-floor-anchor-meta {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--loc-ink-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.location-edition .loc-floor-anchors-help {
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--loc-ink-3);
+}
+
+/* --------------------------------------------------------------------------
+ * Komponen 4: Android Handoff Khusus Lokasi (portal/locations/android)
+ * -------------------------------------------------------------------------- */
+.location-edition .location-note.loc-android {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+    max-width: none;
+    padding: 1rem 1.125rem 1rem 1rem;
+    border: 1px solid var(--loc-line);
+    border-block-start-width: 1px;
+    border-inline-start: 3.5px solid var(--loc-brand);
+    border-radius: var(--loc-radius-lg);
+    background: var(--loc-surface);
+    color: var(--loc-ink);
+}
+
+.location-edition .loc-android-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.location-edition .loc-android-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    inline-size: 2.125rem;
+    block-size: 2.125rem;
+    border: 1px solid var(--loc-brand-line);
+    border-radius: var(--loc-radius-md);
+    background: var(--loc-brand-tint);
+    color: var(--loc-brand-text);
+}
+
+.location-edition .loc-android-copy {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.location-edition .location-note.loc-android h2 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--loc-ink);
+}
+
+.location-edition .location-note.loc-android p {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--loc-ink-2);
+}
+
+.location-edition .loc-android-scope {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-block-start: 0.75rem;
+    border-block-start: 1px solid var(--loc-line-soft);
+}
+
+@media (min-width: 36rem) {
+    .location-edition .loc-android-scope {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+    }
+}
+
+.location-edition .loc-android-col {
+    display: grid;
+    gap: 0.3125rem;
+    align-content: start;
+    min-width: 0;
+}
+
+.location-edition .loc-android-col-title {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.location-edition .loc-android-col-web .loc-android-col-title { color: var(--loc-emerald); }
+.location-edition .loc-android-col-mobile .loc-android-col-title { color: var(--loc-brand-text); }
+
+.location-edition .loc-android-list {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.location-edition .loc-android-list li {
+    position: relative;
+    padding-inline-start: 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--loc-ink-2);
+}
+
+.location-edition .loc-android-list li::before {
+    content: "\2022";
+    position: absolute;
+    inset-inline-start: 0;
+    color: var(--loc-ink-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .location-edition .loc-floor-anchor-link,
+    .location-edition.loc-v3 .loc-building-card,
+    .location-edition.loc-v3 .loc-search-submit,
+    .location-edition.loc-v3 .loc-search-box,
+    .location-edition.loc-v3 .loc-pagination-bar .event-action {
+        transition: none;
+    }
+}
+
+/* --------------------------------------------------------------------------
+ * Fase 2: Direktori Lokasi V3 (/lokasi · .location-edition.loc-v3)
+ * Acuan kanonik: Figma 2095:38655 (Light), 2095:38963 (Dark), 2095:34787, 2095:38396
+ * -------------------------------------------------------------------------- */
+.location-edition.loc-v3 {
+    background: var(--loc-canvas);
+    color: var(--loc-ink);
+}
+
+.location-edition.loc-v3 .loc-v3-shell {
+    inline-size: 100%;
+    max-inline-size: 120rem;
+    margin-inline: auto;
+}
+
+.location-edition.loc-v3 .loc-sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+.location-edition.loc-v3 :focus-visible {
+    outline: 3px solid var(--loc-brand);
+    outline-offset: 2px;
+}
+
+/* Search-First Command Bar */
+.location-edition.loc-v3 .loc-command-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.875rem var(--loc-pad-x);
+    background: var(--loc-surface);
+    border-block-end: 1px solid var(--loc-line);
+}
+
+.location-edition.loc-v3 .loc-command-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    min-width: 0;
+}
+
+.location-edition.loc-v3 .loc-command-title {
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.location-edition.loc-v3 .loc-eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--loc-brand-text);
+}
+
+.location-edition.loc-v3 .loc-command-title h1 {
+    max-inline-size: none;
+    margin: 0;
+    font-size: clamp(1.125rem, 1.8vw, 1.625rem);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    text-wrap: pretty;
+    color: var(--loc-ink);
+}
+
+.location-edition.loc-v3 .loc-vrule {
+    display: none;
+    flex: none;
+    inline-size: 1px;
+    block-size: 2.375rem;
+    background: var(--loc-line);
+}
+
+.location-edition.loc-v3 .loc-vrule-sm {
+    block-size: 1.125rem;
+}
+
+.location-edition.loc-v3 .loc-search-form {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    inline-size: 100%;
+}
+
+.location-edition.loc-v3 .loc-search-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+/* Mobile sempit (<360px / 320px): input penuh di atas tombol Cari gedung penuh */
+.location-edition.loc-v3 .loc-search-box {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1 1 100%;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    transition: border-color var(--loc-transition);
+}
+
+.location-edition.loc-v3 .loc-search-icon {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: var(--loc-brand-text);
+    flex: none;
+}
+
+.location-edition.loc-v3 .loc-search-input {
+    grid-column: 1 / -1;
+    inline-size: 100%;
+    min-width: 0;
+    min-block-size: var(--loc-touch-min);
+    padding: 0.5rem 0.75rem;
+    border: 1.3px solid var(--loc-line-strong);
+    border-radius: 0.4375rem;
+    background: var(--loc-canvas);
+    color: var(--loc-ink);
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.4;
+}
+
+.location-edition.loc-v3 .loc-search-input::placeholder {
+    color: var(--loc-ink-3);
+}
+
+.location-edition.loc-v3 .loc-search-input[aria-invalid="true"] {
+    border: 2px solid var(--loc-rose);
+}
+
+.location-edition.loc-v3 .loc-search-submit {
+    grid-column: 1 / -1;
+    inline-size: 100%;
+    min-block-size: var(--loc-touch-min);
+    padding: 0.5rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.4375rem;
+    background: var(--loc-brand-fill);
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: background-color var(--loc-transition);
+}
+
+.location-edition.loc-v3 .loc-search-submit:hover {
+    background: var(--loc-brand-hover);
+}
+
+.location-edition.loc-v3 .loc-search-submit:focus-visible {
+    outline: 3px solid var(--loc-focus-ring);
+    outline-offset: 2px;
+}
+
+.location-edition.loc-v3 .loc-search-reset-wrap {
+    display: inline-flex;
+    align-items: stretch;
+    flex: none;
+}
+
+.location-edition.loc-v3 .portal-filter-reset {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-inline-size: var(--loc-touch-min);
+    min-block-size: var(--loc-touch-min);
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--loc-line-strong);
+    border-radius: 0.4375rem;
+    background: var(--loc-surface-soft);
+    color: var(--loc-ink-2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.location-edition.loc-v3 .portal-filter-reset:hover {
+    background: var(--loc-brand-tint);
+    border-color: var(--loc-brand-line);
+    color: var(--loc-brand-text);
+}
+
+.location-edition.loc-v3 .loc-input-error {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--loc-rose-line);
+    border-radius: var(--loc-radius-sm);
+    background: var(--loc-rose-bg);
+    color: var(--loc-rose);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.location-edition.loc-v3 .loc-command-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.875rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--loc-ink-3);
+}
+
+.location-edition.loc-v3 .loc-assistant-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--loc-brand-text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.location-edition.loc-v3 .loc-assistant-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+/* Mobile standard (>=360px): kotak pencarian 1 baris terpadu */
+@media (min-width: 22.5rem) {
+    .location-edition.loc-v3 .loc-search-box {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex: 1 1 16rem;
+        min-block-size: var(--loc-touch-min);
+        padding: 0.25rem 0.3125rem 0.25rem 0.75rem;
+        border: 1.3px solid var(--loc-line-strong);
+        border-radius: var(--loc-radius-md);
+        background: var(--loc-canvas);
+    }
+
+    .location-edition.loc-v3 .loc-search-box:focus-within {
+        border-color: var(--loc-brand);
+    }
+
+    .location-edition.loc-v3 .loc-search-box:has(.loc-search-input:focus-visible) {
+        outline: 3px solid var(--loc-brand);
+        outline-offset: 2px;
+    }
+
+    .location-edition.loc-v3 .loc-search-box-invalid {
+        border: 2px solid var(--loc-rose);
+    }
+
+    .location-edition.loc-v3 .loc-search-icon {
+        display: inline-flex;
+    }
+
+    .location-edition.loc-v3 .loc-search-input {
+        flex: 1 1 auto;
+        min-block-size: 2.125rem;
+        padding: 0.25rem 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+    }
+
+    .location-edition.loc-v3 .loc-search-input:focus-visible {
+        outline: none;
+    }
+
+    .location-edition.loc-v3 .loc-search-input[aria-invalid="true"] {
+        border: 0;
+    }
+
+    .location-edition.loc-v3 .loc-search-submit {
+        flex: none;
+        inline-size: auto;
+        min-inline-size: 5.5rem;
+        min-block-size: var(--loc-touch-min);
+        padding: 0.375rem 0.875rem;
+        border-radius: var(--loc-radius-sm);
+    }
+}
+
+/* Tablet (>=768px) */
+@media (min-width: 48rem) {
+    .location-edition.loc-v3 .loc-command-bar {
+        padding: 1rem var(--loc-pad-x);
+    }
+
+    .location-edition.loc-v3 .loc-search-input {
+        font-size: 0.875rem;
+    }
+
+    .location-edition.loc-v3 .loc-search-submit {
+        min-inline-size: 7rem;
+    }
+}
+
+/* Desktop Compact (>=1200px: 1366 & 1440) */
+@media (min-width: 75rem) {
+    .location-edition.loc-v3 .loc-search-submit {
+        min-block-size: 2.25rem;
+    }
+
+    .location-edition.loc-v3 .loc-command-bar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.25rem;
+        min-block-size: 4.5rem;
+        padding-block: 0.75rem;
+    }
+
+    .location-edition.loc-v3 .loc-command-main {
+        flex-direction: row;
+        align-items: center;
+        gap: 1.25rem;
+        flex: 1 1 auto;
+    }
+
+    .location-edition.loc-v3 .loc-command-title {
+        flex: none;
+    }
+
+    .location-edition.loc-v3 .loc-vrule {
+        display: block;
+    }
+
+    .location-edition.loc-v3 .loc-search-form {
+        flex: 1 1 30rem;
+        max-inline-size: 36rem;
+    }
+
+    .location-edition.loc-v3 .loc-command-meta {
+        flex: none;
+        justify-content: flex-end;
+    }
+}
+
+/* Desktop Wide (>=1536px: Kanonik 1920px -> Command Bar 84px, Search Box 716x48) */
+@media (min-width: 96rem) {
+    .location-edition.loc-v3 .loc-command-bar {
+        min-block-size: 5.25rem;
+        padding-inline: 2.75rem;
+    }
+
+    .location-edition.loc-v3 .loc-command-main {
+        gap: 1.75rem;
+    }
+
+    .location-edition.loc-v3 .loc-search-form {
+        max-inline-size: 46rem;
+    }
+
+    .location-edition.loc-v3 .loc-search-box {
+        min-block-size: 3rem;
+        padding: 0.375rem 0.375rem 0.375rem 1rem;
+        border-radius: 0.5625rem;
+    }
+
+    .location-edition.loc-v3 .loc-search-submit {
+        min-inline-size: 7.5rem;
+        min-block-size: 2.25rem;
+        border-radius: 0.4375rem;
+    }
+}
+
+/* Dual-Pane Workspace */
+.location-edition.loc-v3 .loc-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+}
+
+.location-edition.loc-v3 .loc-directory-pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--loc-canvas);
+}
+
+.location-edition.loc-v3 .loc-pane-subheader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.75rem var(--loc-pad-x);
+    border-block-end: 1px solid var(--loc-line);
+}
+
+.location-edition.loc-v3 .loc-pane-heading-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.375rem 0.75rem;
+    min-width: 0;
+}
+
+.location-edition.loc-v3 .loc-pane-subheader h2 {
+    font-size: clamp(0.9375rem, 1.1vw, 1rem);
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--loc-ink);
+}
+
+.location-edition.loc-v3 .loc-pane-count {
+    font-size: 0.75rem;
+    color: var(--loc-ink-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.location-edition.loc-v3 .loc-pane-disclaimer {
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--loc-ink-3);
+}
+
+.location-edition.loc-v3 .loc-directory-body {
+    flex: 1 0 auto;
+    padding: 0.875rem var(--loc-pad-x) 1.25rem;
+}
+
+/* Building Grid & Cards */
+.location-edition.loc-v3 .loc-building-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.625rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.location-edition.loc-v3 .loc-building-grid > li {
+    display: flex;
+    min-width: 0;
+}
+
+.location-edition.loc-v3 .loc-building-card {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    inline-size: 100%;
+    min-width: 0;
+    min-block-size: 5.5rem;
+    padding: 0.5625rem 0.625rem;
+    border: 1px solid var(--loc-line);
+    border-radius: var(--loc-radius-md);
+    background: var(--loc-surface);
+    color: var(--loc-ink);
+    text-decoration: none;
+    transition: border-color var(--loc-transition), background-color var(--loc-transition);
+}
+
+.location-edition.loc-v3 .loc-building-card:hover {
+    border-color: var(--loc-brand-line);
+    background: var(--loc-brand-tint);
+}
+
+.location-edition.loc-v3 .loc-building-card:hover .loc-card-name {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+}
+
+.location-edition.loc-v3 .loc-card-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-width: 0;
+}
+
+.location-edition.loc-v3 .loc-card-top {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.location-edition.loc-v3 .loc-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
+}
+
+.location-edition.loc-v3 .loc-card-code {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+    color: var(--loc-ink-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.location-edition.loc-v3 .loc-card-slug {
+    display: none;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--loc-ink-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.location-edition.loc-v3 .loc-card-name {
+    font-size: clamp(0.875rem, 1.05vw, 1.0625rem);
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--loc-ink);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.location-edition.loc-v3 .loc-card-desc {
+    display: none;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--loc-ink-2);
+    overflow-wrap: anywhere;
+}
+
+.location-edition.loc-v3 .loc-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
+}
+
+.location-edition.loc-v3 .loc-card-slug-mobile {
+    font-size: 0.6875rem;
+    color: var(--loc-ink-3);
+    overflow-wrap: anywhere;
+}
+
+.location-edition.loc-v3 .loc-card-cta {
+    flex: 0 1 auto;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--loc-brand-text);
+}
+
+/* State Panels (Empty, 422 Warning, 503 Error) */
+.location-edition.loc-v3 .loc-state-panel {
+    display: grid;
+    gap: 0.375rem;
+    justify-items: start;
+    padding: 1.25rem 1.25rem;
+    border: 1px solid var(--loc-line);
+    border-radius: var(--loc-radius-lg);
+    background: var(--loc-surface);
+    color: var(--loc-ink-2);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.location-edition.loc-v3 .loc-state-title {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--loc-ink);
+}
+
+.location-edition.loc-v3 .loc-state-warning {
+    background: var(--loc-amber-bg);
+    border-color: var(--loc-amber-line);
+}
+
+.location-edition.loc-v3 .loc-state-warning .loc-state-title {
+    color: var(--loc-amber);
+}
+
+.location-edition.loc-v3 .loc-state-error {
+    background: var(--loc-rose-bg);
+    border-color: var(--loc-rose-line);
+}
+
+.location-edition.loc-v3 .loc-state-error .loc-state-title {
+    color: var(--loc-rose);
+}
+
+.location-edition.loc-v3 .loc-state-recovery {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--loc-touch-min);
+    margin-block-start: 0.25rem;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid var(--loc-brand-line);
+    border-radius: 0.4375rem;
+    background: var(--loc-brand-tint);
+    color: var(--loc-brand-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.location-edition.loc-v3 .loc-state-recovery:hover {
+    border-color: var(--loc-brand);
+}
+
+/* Pagination Bar */
+.location-edition.loc-v3 .loc-pagination-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 0.75rem var(--loc-pad-x);
+    border-block-start: 1px solid var(--loc-line);
+    background: var(--loc-surface);
+}
+
+.location-edition.loc-v3 .loc-pagination-meta {
+    font-size: 0.75rem;
+    color: var(--loc-ink-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.location-edition.loc-v3 .loc-pagination-bar .event-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    inline-size: 100%;
+    gap: 0.5rem 0.625rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.location-edition.loc-v3 .loc-pagination-bar .event-pagination > span {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--loc-ink-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.location-edition.loc-v3 .loc-pagination-bar .event-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-block-size: var(--loc-touch-min);
+    margin: 0;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid var(--loc-line-strong);
+    border-radius: 0.4375rem;
+    background: var(--loc-surface);
+    color: var(--loc-ink);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--loc-transition), border-color var(--loc-transition), color var(--loc-transition);
+}
+
+.location-edition.loc-v3 .loc-pagination-bar .event-action:hover {
+    background: var(--loc-brand-tint);
+    border-color: var(--loc-brand-line);
+    color: var(--loc-brand-text);
+}
+
+/* Right Supporting Pane */
+.location-edition.loc-v3 .loc-support-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    padding: 0 var(--loc-pad-x) 1.5rem;
+    background: var(--loc-canvas);
+}
+
+/* Sembunyikan panel skyline ilustratif di bawah desktop agar direktori tampil langsung di atas lipatan */
+.location-edition.loc-v3 .loc-support-skyline {
+    display: none;
+}
+
+/* Tablet (>=768px): 2-column building directory */
+@media (min-width: 48rem) {
+    .location-edition.loc-v3 .loc-directory-body {
+        padding: 1rem var(--loc-pad-x) 1.25rem;
+    }
+
+    .location-edition.loc-v3 .loc-building-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.875rem 1rem;
+    }
+
+    .location-edition.loc-v3 .loc-building-card {
+        gap: 0.75rem;
+        padding: 0.6875rem;
+        border-radius: var(--loc-radius-lg);
+    }
+
+    .location-edition.loc-v3 .loc-card-slug {
+        display: inline;
+    }
+
+    .location-edition.loc-v3 .loc-card-slug-mobile {
+        display: none;
+    }
+
+    .location-edition.loc-v3 .loc-card-foot {
+        padding-block-start: 0.375rem;
+        border-block-start: 1px solid var(--loc-line-soft);
+    }
+
+    .location-edition.loc-v3 .loc-pagination-bar .event-pagination {
+        inline-size: auto;
+        justify-content: flex-end;
+    }
+
+    .location-edition.loc-v3 .loc-pagination-bar .event-action {
+        min-block-size: 2.25rem;
+    }
+}
+
+/* Desktop Compact (>=1200px: 1366 & 1440 -> Dual-Pane 65.8% : 34.1%) */
+@media (min-width: 75rem) {
+    .location-edition.loc-v3 .loc-workspace {
+        grid-template-columns: minmax(0, 948fr) minmax(22rem, 491fr);
+    }
+
+    .location-edition.loc-v3 .loc-support-pane {
+        padding: 1rem var(--loc-pad-x) 1.5rem 1.5rem;
+        background: var(--loc-canvas-alt);
+        border-inline-start: 1px solid var(--loc-line);
+    }
+
+    .location-edition.loc-v3 .loc-support-skyline {
+        display: block;
+    }
+}
+
+/* Desktop Wide (>=1536px: Kanonik 1920px -> Dual-Pane 58.3% : 41.7%, 2x4 grid 506x166) */
+@media (min-width: 96rem) {
+    .location-edition.loc-v3 .loc-workspace {
+        grid-template-columns: minmax(0, 1120fr) minmax(24rem, 799fr);
+    }
+
+    .location-edition.loc-v3 .loc-pane-subheader {
+        min-block-size: 3.375rem;
+        padding-inline: 2.75rem;
+    }
+
+    .location-edition.loc-v3 .loc-directory-body {
+        padding: 1.25rem 2.75rem;
+    }
+
+    .location-edition.loc-v3 .loc-building-grid {
+        gap: 1rem 1.25rem;
+    }
+
+    .location-edition.loc-v3 .loc-building-card {
+        gap: 1rem;
+        padding: 0.875rem;
+        min-block-size: 10.375rem;
+    }
+
+    .location-edition.loc-v3 .loc-card-desc {
+        display: block;
+    }
+
+    .location-edition.loc-v3 .loc-pagination-bar {
+        min-block-size: 3.75rem;
+        padding-inline: 2.75rem;
+    }
+
+    .location-edition.loc-v3 .loc-support-pane {
+        gap: 1.125rem;
+        padding: 1.375rem 2.75rem 1.5rem 2rem;
+    }
+}
+
+/* --------------------------------------------------------------------------
+ * Fase 3: Detail Gedung & Penjelajah Lantai V3 (/lokasi/{code})
+ * Acuan kanonik: Figma 2095:39272 (Light), 2095:39557 (Dark), 2095:34787, 2095:38538
+ * -------------------------------------------------------------------------- */
+.location-edition.loc-v3 .loc-detail-masthead {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.875rem var(--loc-pad-x);
+    background: var(--loc-surface);
+    border-block-end: 1px solid var(--loc-line);
+}
+
+.location-edition.loc-v3 .loc-detail-masthead-main {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.location-edition.loc-v3 .loc-detail-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.location-edition.loc-v3 .loc-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-block-size: var(--loc-touch-min);
+    color: var(--loc-brand-text);
+    text-decoration: none;
+}
+
+.location-edition.loc-v3 .loc-back-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.location-edition.loc-v3 .loc-crumb-sep,
+.location-edition.loc-v3 .loc-crumb-code {
+    color: var(--loc-ink-3);
+}
+
+.location-edition.loc-v3 .loc-detail-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.875rem;
+    min-width: 0;
+}
+
+.location-edition.loc-v3 .loc-detail-title-row h1 {
+    max-inline-size: none;
+    margin: 0;
+    font-size: clamp(1.125rem, 2vw, 1.75rem);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    text-wrap: pretty;
+    color: var(--loc-ink);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.location-edition.loc-v3 .loc-code-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border: 1px solid var(--loc-brand-line);
+    border-radius: 0.3125rem;
+    background: var(--loc-brand-tint);
+    color: var(--loc-brand-text);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+}
+
+.location-edition.loc-v3 .loc-detail-desc {
+    max-inline-size: 68ch;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--loc-ink-2);
+    overflow-wrap: anywhere;
+}
+
+.location-edition.loc-v3 .loc-detail-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem 1.25rem;
+    margin: 0;
+    padding-block-start: 0.5rem;
+    border-block-start: 1px solid var(--loc-line-soft);
+}
+
+.location-edition.loc-v3 .loc-stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.0625rem;
+    min-width: 0;
+}
+
+.location-edition.loc-v3 .loc-stat-item dd {
+    order: -1;
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--loc-ink);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.location-edition.loc-v3 .loc-stat-item dt {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--loc-ink-3);
+}
+
+/* Grid Area Workspace: 1 set DOM tunggal, urutan visual responsif eksak */
+.location-edition.loc-v3 .loc-detail-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "anchors"
+        "directory"
+        "stack"
+        "android";
+    align-items: start;
+    background: var(--loc-canvas);
+}
+
+.location-edition.loc-v3 .loc-detail-workspace-no-anchors {
+    grid-template-areas:
+        "directory"
+        "stack"
+        "android";
+}
+
+.location-edition.loc-v3 .loc-detail-anchors {
+    grid-area: anchors;
+    display: grid;
+    gap: 0.625rem;
+    min-width: 0;
+    margin: 0.875rem var(--loc-pad-x) 0;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--loc-line);
+    border-radius: var(--loc-radius-md);
+    background: var(--loc-surface);
+}
+
+.location-edition.loc-v3 .loc-detail-directory {
+    grid-area: directory;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--loc-canvas);
+}
+
+.location-edition.loc-v3 .loc-detail-directory-body {
+    padding: 0.875rem var(--loc-pad-x) 1.25rem;
+}
+
+.location-edition.loc-v3 .loc-detail-stack-area {
+    grid-area: stack;
+    min-width: 0;
+    padding: 0 var(--loc-pad-x) 0.875rem;
+}
+
+.location-edition.loc-v3 .loc-detail-android-area {
+    grid-area: android;
+    min-width: 0;
+    padding: 0 var(--loc-pad-x) 1.5rem;
+}
+
+/* Floor Sections & Editorial Room Directory */
+.location-edition.loc-v3 .loc-floor-sections {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.location-edition.loc-v3 .loc-floor-section {
+    display: grid;
+    gap: 0.625rem;
+    min-width: 0;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--loc-line);
+    border-radius: var(--loc-radius-lg);
+    background: var(--loc-surface);
+    scroll-margin-top: 5.5rem;
+}
+
+.location-edition.loc-v3 .loc-floor-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem 0.75rem;
+    padding-block-end: 0.5rem;
+    border-block-end: 1px solid var(--loc-line-soft);
+}
+
+.location-edition.loc-v3 .loc-floor-section-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.625rem;
+    min-width: 0;
+}
+
+.location-edition.loc-v3 .loc-floor-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-inline-size: 1.875rem;
+    padding: 0.125rem 0.4375rem;
+    border: 1px solid var(--loc-line-strong);
+    border-radius: 0.3125rem;
+    background: var(--loc-surface-soft);
+    color: var(--loc-ink);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+}
+
+.location-edition.loc-v3 .loc-floor-section-title h3 {
+    font-size: clamp(0.9375rem, 1.3vw, 1.25rem);
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--loc-ink);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.location-edition.loc-v3 .loc-floor-room-count,
+.location-edition.loc-v3 .loc-floor-anchor-id {
+    font-size: 0.75rem;
+    color: var(--loc-ink-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.location-edition.loc-v3 .loc-floor-anchor-id {
+    display: none;
+}
+
+.location-edition.loc-v3 .loc-floor-rooms-empty {
+    padding: 0.625rem 0.75rem;
+    border: 1px dashed var(--loc-line);
+    border-radius: var(--loc-radius-sm);
+    background: var(--loc-canvas);
+    color: var(--loc-ink-2);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.location-edition.loc-v3 .loc-room-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.location-edition.loc-v3 .loc-room-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem 0.75rem;
+    min-width: 0;
+    min-block-size: 2.75rem;
+    padding-block: 0.5rem;
+    border-block-end: 1px solid var(--loc-line-soft);
+}
+
+.location-edition.loc-v3 .loc-room-row:last-child {
+    border-block-end: 0;
+}
+
+.location-edition.loc-v3 .loc-room-name-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 0.625rem;
+    flex: 1 1 11rem;
+    min-width: 0;
+}
+
+.location-edition.loc-v3 .loc-room-index {
+    display: none;
+    flex: none;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--loc-ink-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.location-edition.loc-v3 .loc-room-name {
+    font-size: clamp(0.875rem, 1vw, 0.9375rem);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--loc-ink);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.location-edition.loc-v3 .loc-room-code {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    max-inline-size: 100%;
+    padding: 0.25rem 0.5625rem;
+    border: 1px solid var(--loc-line);
+    border-radius: var(--loc-radius-sm);
+    background: var(--loc-surface-soft);
+    color: var(--loc-ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+/* Tablet (>=768px): 2-column room directory, stack & Android side-by-side below */
+@media (min-width: 48rem) {
+    .location-edition.loc-v3 .loc-detail-masthead {
+        padding: 1rem var(--loc-pad-x);
+    }
+
+    .location-edition.loc-v3 .loc-back-link {
+        min-block-size: 1.5rem;
+    }
+
+    .location-edition.loc-v3 .loc-detail-workspace {
+        grid-template-columns: minmax(0, 368fr) minmax(0, 338fr);
+        grid-template-areas:
+            "anchors   anchors"
+            "directory directory"
+            "stack     android";
+        column-gap: 0.875rem;
+    }
+
+    .location-edition.loc-v3 .loc-detail-workspace-no-anchors {
+        grid-template-areas:
+            "directory directory"
+            "stack     android";
+    }
+
+    .location-edition.loc-v3 .loc-detail-anchors {
+        margin: 1rem var(--loc-pad-x) 0;
+        padding: 0.75rem 1rem;
+    }
+
+    .location-edition.loc-v3 .loc-detail-directory-body {
+        padding: 1rem var(--loc-pad-x) 1.25rem;
+    }
+
+    .location-edition.loc-v3 .loc-detail-stack-area {
+        padding: 0 0 1.5rem var(--loc-pad-x);
+    }
+
+    .location-edition.loc-v3 .loc-detail-android-area {
+        padding: 0 var(--loc-pad-x) 1.5rem 0;
+    }
+
+    .location-edition.loc-v3 .loc-floor-section {
+        padding: 0.875rem 1.125rem;
+    }
+
+    .location-edition.loc-v3 .loc-floor-anchor-id {
+        display: inline;
+    }
+
+    .location-edition.loc-v3 .loc-room-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 1.5rem;
+    }
+
+    .location-edition.loc-v3 .loc-room-row {
+        flex-wrap: nowrap;
+        min-block-size: 2.625rem;
+    }
+
+    .location-edition.loc-v3 .loc-room-index {
+        display: inline;
+    }
+
+    .location-edition.loc-v3 .loc-room-row:nth-last-child(2):nth-child(odd) {
+        border-block-end: 0;
+    }
+}
+
+/* Desktop Compact (>=1200px: 1366 & 1440 -> Dual-Pane 35.1% : 64.8%) */
+@media (min-width: 75rem) {
+    .location-edition.loc-v3 .loc-detail-masthead {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        min-block-size: 5.5rem;
+    }
+
+    .location-edition.loc-v3 .loc-detail-stats {
+        flex: none;
+        flex-wrap: nowrap;
+        gap: 1.25rem;
+        padding-block-start: 0;
+        border-block-start: 0;
+    }
+
+    .location-edition.loc-v3 .loc-stat-item + .loc-stat-item {
+        padding-inline-start: 1.25rem;
+        border-inline-start: 1px solid var(--loc-line);
+    }
+
+    .location-edition.loc-v3 .loc-detail-workspace {
+        grid-template-columns: minmax(22rem, 506fr) minmax(0, 933fr);
+        grid-template-rows: auto auto 1fr;
+        grid-template-areas:
+            "stack   directory"
+            "anchors directory"
+            "android directory";
+        column-gap: 0;
+        background: var(--loc-canvas-alt);
+    }
+
+    .location-edition.loc-v3 .loc-detail-workspace-no-anchors {
+        grid-template-rows: auto 1fr;
+        grid-template-areas:
+            "stack   directory"
+            "android directory";
+    }
+
+    .location-edition.loc-v3 .loc-detail-stack-area {
+        padding: 1rem 1.375rem 0 var(--loc-pad-x);
+    }
+
+    .location-edition.loc-v3 .loc-detail-workspace:not(.loc-detail-workspace-no-anchors) .loc-detail-stack-area .loc-floor-card {
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+        border-block-end: 0;
+    }
+
+    .location-edition.loc-v3 .loc-detail-anchors {
+        margin: 0 1.375rem 1rem var(--loc-pad-x);
+        padding: 0.75rem 1rem;
+        border-start-start-radius: 0;
+        border-start-end-radius: 0;
+        border-end-start-radius: var(--loc-radius-lg);
+        border-end-end-radius: var(--loc-radius-lg);
+    }
+
+    .location-edition.loc-v3 .loc-detail-android-area {
+        padding: 0 1.375rem 1.5rem var(--loc-pad-x);
+    }
+
+    .location-edition.loc-v3 .loc-detail-workspace-no-anchors .loc-detail-android-area {
+        padding-block-start: 1rem;
+    }
+
+    .location-edition.loc-v3 .loc-detail-directory {
+        align-self: stretch;
+        border-inline-start: 1px solid var(--loc-line);
+    }
+
+    .location-edition.loc-v3 .loc-detail-directory .loc-pane-subheader {
+        padding-inline: 1.75rem var(--loc-pad-x);
+    }
+
+    .location-edition.loc-v3 .loc-detail-directory-body {
+        padding: 1rem 1.75rem 1.5rem;
+    }
+
+    .location-edition.loc-v3 .loc-room-grid {
+        column-gap: 1.75rem;
+    }
+}
+
+/* Desktop Wide (>=1536px: Kanonik 1920px -> Masthead ~100px, Dual-Pane 34.6% : 65.4%) */
+@media (min-width: 96rem) {
+    .location-edition.loc-v3 .loc-detail-masthead {
+        min-block-size: 6.25rem;
+        padding: 0.75rem 2.75rem;
+    }
+
+    .location-edition.loc-v3 .loc-detail-masthead-main {
+        gap: 0.25rem;
+    }
+
+    .location-edition.loc-v3 .loc-back-link {
+        margin-block: -0.1875rem;
+    }
+
+    .location-edition.loc-v3 .loc-detail-desc {
+        max-inline-size: 92ch;
+        font-size: 0.8125rem;
+        line-height: 1.45;
+    }
+
+    .location-edition.loc-v3 .loc-stat-item dd {
+        font-size: 1.0625rem;
+    }
+
+    .location-edition.loc-v3 .loc-detail-workspace {
+        grid-template-columns: minmax(24rem, 664fr) minmax(0, 1255fr);
+    }
+
+    .location-edition.loc-v3 .loc-detail-stack-area {
+        padding: 1.375rem 2rem 0 2.75rem;
+    }
+
+    .location-edition.loc-v3 .loc-detail-anchors {
+        margin: 0 2rem 1.125rem 2.75rem;
+        padding: 0.875rem 1.125rem;
+    }
+
+    .location-edition.loc-v3 .loc-detail-android-area {
+        padding: 0 2rem 1.5rem 2.75rem;
+    }
+
+    .location-edition.loc-v3 .loc-detail-directory .loc-pane-subheader {
+        min-block-size: 3.25rem;
+        padding-inline: 2.25rem 2.75rem;
+    }
+
+    .location-edition.loc-v3 .loc-detail-directory-body {
+        padding: 1.25rem 2.75rem 1.75rem 2.25rem;
+    }
+
+    .location-edition.loc-v3 .loc-floor-sections {
+        gap: 1.125rem;
+    }
+
+    .location-edition.loc-v3 .loc-floor-section {
+        padding: 0.875rem 1.375rem;
+    }
+
+    .location-edition.loc-v3 .loc-room-grid {
+        column-gap: 2.25rem;
+    }
+
+    .location-edition.loc-v3 .loc-room-row {
+        min-block-size: 3.25rem;
+    }
+}
+
+/* --------------------------------------------------------------------------
+ * Fase 3: Halaman Error Khusus Lokasi (404 & 503 · unavailable.blade.php)
+ * -------------------------------------------------------------------------- */
+.location-edition.loc-v3 .loc-unavailable-wrap {
+    display: grid;
+    place-items: start center;
+    padding: clamp(2rem, 6vw, 4.5rem) var(--loc-pad-x);
+}
+
+.location-edition.loc-v3 .loc-unavailable-card {
+    display: grid;
+    gap: 0.875rem;
+    inline-size: min(100%, 42rem);
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border: 1px solid var(--loc-line);
+    border-radius: var(--loc-radius-lg);
+    background: var(--loc-surface);
+    color: var(--loc-ink);
+}
+
+.location-edition.loc-v3 .loc-unavailable-card-503 {
+    background: var(--loc-rose-bg);
+    border-color: var(--loc-rose-line);
+}
+
+.location-edition.loc-v3 .loc-unavailable-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+}
+
+.location-edition.loc-v3 .loc-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1875rem 0.5rem;
+    border-radius: var(--loc-radius-xs);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.location-edition.loc-v3 .loc-status-pill-neutral {
+    border: 1px solid var(--loc-line-strong);
+    background: var(--loc-surface-soft);
+    color: var(--loc-ink-2);
+}
+
+.location-edition.loc-v3 .loc-status-pill-error {
+    border: 1px solid var(--loc-rose-line);
+    background: var(--loc-surface);
+    color: var(--loc-rose);
+}
+
+.location-edition.loc-v3 .loc-unavailable-card h1 {
+    max-inline-size: none;
+    margin: 0;
+    font-size: clamp(1.375rem, 2.4vw, 1.875rem);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    text-wrap: pretty;
+    color: var(--loc-ink);
+}
+
+.location-edition.loc-v3 .loc-unavailable-card-503 h1 {
+    color: var(--loc-rose);
+}
+
+.location-edition.loc-v3 .loc-unavailable-copy {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--loc-ink-2);
+}
+
+.location-edition.loc-v3 .loc-unavailable-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-block-start: 0.375rem;
+}
+
+.location-edition.loc-v3 .loc-unavailable-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-block-size: var(--loc-touch-min);
+    padding: 0.5rem 1.125rem;
+    border-radius: 0.4375rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--loc-transition), border-color var(--loc-transition), color var(--loc-transition);
+}
+
+.location-edition.loc-v3 .loc-unavailable-cta-primary {
+    border: 1px solid transparent;
+    background: var(--loc-brand-fill);
+    color: #ffffff;
+}
+
+.location-edition.loc-v3 .loc-unavailable-cta-primary:hover {
+    background: var(--loc-brand-hover);
+}
+
+.location-edition.loc-v3 .loc-unavailable-cta-secondary {
+    border: 1px solid var(--loc-line-strong);
+    background: var(--loc-surface);
+    color: var(--loc-ink);
+}
+
+.location-edition.loc-v3 .loc-unavailable-cta-secondary:hover {
+    background: var(--loc-brand-tint);
+    border-color: var(--loc-brand-line);
+    color: var(--loc-brand-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .location-edition.loc-v3 .loc-unavailable-cta {
+        transition: none;
+    }
+}

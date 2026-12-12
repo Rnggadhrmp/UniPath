@@ -1,3 +1,5 @@
+@import './portal-locations.css';
+
 @font-face {
     font-family: 'Plus Jakarta Sans';
     src: url('../fonts/plus-jakarta-sans/latin-variable.woff2') format('woff2');

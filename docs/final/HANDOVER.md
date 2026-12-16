@@ -2,7 +2,40 @@
 
 **UniPath — Your Campus Journey** · Smart Campus Assistant untuk prototipe akademik FT UNP
 
-**Status 9 Desember 2026:** GO untuk pameran 18 Desember 2026 dengan startup manual MySQL pameran. Feature freeze berlaku.
+## Pembaruan 16 Desember 2026
+
+**GO untuk demo lokal 18 Desember menggunakan posisi awal manual. Distribusi produksi masih diblokir.** Induk rangkaian checkpoint V4 adalah `26d27b87efe2c6e3a805116f8c4a385542a039e1` pada `codex/unipath-checkpoint`. Catatan 9 Desember dan bagian historis di bawah tidak mencakup seluruh perubahan V4.
+
+### Standard terpasang dan bukti versi
+
+RMX2001 (Android 11) menyimpan hanya Standard `id.ac.unp.unipath` 1.0.0+3 dan Pilot `id.ac.unp.unipath.pilot` 1.0.0+1. Empat varian QA telah diarsipkan dan dihapus dari perangkat. Pembaruan Standard mempertahankan UID 10133 dan sesi mahasiswa. Jangan mengganti Pilot atau menghapus data aplikasi untuk mengulang demo.
+
+- APK debug lokal `C:/Users/lenovo/.codex/visualizations/2026/12/02/01a23654-7ce4-7a20-aaed-6a83e34fa5a5/Android-Guest-V4/Konsolidasi/Splash-V4/UniPath-Standard-V4-3.apk`
+- SHA-256 APK dan paket terpasang `2778DFD1B89769F88836CE70C7A3E715C90AC65B561E91F7F8D4B49E2BE289DF`. Lembar perbandingan dan log tersedia di folder yang sama. Untuk mereproduksi konfigurasi dari `mobile/`, gunakan `flutter build apk --debug --flavor standard -t lib/main.dart --build-number=3 --dart-define=API_BASE_URL=http://127.0.0.1:18083/UniPath/backend/public/api/v1 --dart-define=UNIPATH_EXHIBITION=true --dart-define=UNIPATH_EXHIBITION_USB=true`.
+- Sebelumnya Android menampilkan bitmap logo saat peluncuran dan Flutter memulai logo pada opasitas 45%. Tema khusus Standard kini memakai Deep Plum sampai frame pertama, dengan ikon sistem transparan pada API 31+. Flutter memulai logo dari nol setelah 260 ms, disusul judul pada 520 ms. Tidak ada penundaan paksa. Mode pengurangan gerak langsung menampilkan identitas. Pembukaan dingin dan kembali ke proses aktif diperiksa di Android 11. Interval frame ADB tidak seragam. Android 12+ baru diperiksa melalui resource APK.
+
+### Prosedur operator
+
+1. Jalankan `D:/laragon/data/UniPathExhibition/mulai-unipath.cmd` setelah masuk Windows. Periksa MySQL pameran pada loopback 33511, Apache Laragon dan [health](http://unipath.test/backend/public/up). Ikuti [prosedur USB](OPERASI-DAN-PEMULIHAN.md). Gunakan kabel data, debugging USB yang diizinkan dan satu RMX2001. Pertahankan sesi sintetis yang ada.
+2. Periksa gateway sebelum menjalankannya lagi. Gunakan konfigurasi `D:/laragon/backup/UniPath-Pameran/Android/Prompt383/gateway-usb.conf` dan `adb reverse --no-rebind tcp:18083 tcp:18083` hanya bila pemetaan belum ada. Pastikan GET `http://127.0.0.1:18083/UniPath/backend/public/api/v1/buildings` menghasilkan 200 dan PUSAT-PAMERAN. Jangan gunakan port G2 18089 untuk Standard.
+3. Buka UniPath Standard debug 1.0.0+3. Dari Jelajah pilih Pusat Layanan Pameran dan A01. Ketuk titik koridor di Lantai 1 untuk rute satu lantai. Untuk lintas lantai, pilih Lantai 2, konfirmasi, ketuk titik koridor dekat ujung kanan, lalu ikuti arahan tangga dan konfirmasi tampilan Lantai 1. A adalah awal dan B tujuan. Denah konseptual dan ketersediaan berdasarkan jadwal. Gunakan data yang tersedia, hindari transaksi demo. Asisten memerlukan login. Pilihan pertanyaan mengisi draf. Jangan kirim ke penyedia eksternal.
+4. Cadangan offline memakai UniPath Pilot 1.0.0+1. Pilih PNG asli `Download/UniPath-Exhibition-Pilot-Lantai-1.png`, lalu **Muat Graf Tersimpan**. Pilih Akses lantai ke A01 atau A02. Jangan simpan ulang atau hapus graf. Graf satu lantai, lima simpul dan empat sisi. Arsip pemulihan ada di `D:/laragon/backup/UniPath-Pameran/Android/Prompt386/pilot`.
+5. Setelah review pemilik selesai, lepas hanya pemetaan demo dengan `adb reverse --remove tcp:18083`. Hentikan gateway khusus lewat Ctrl+C di terminal foreground miliknya. Untuk proses tersembunyi, cocokkan PID dari gateway.pid dan argumen konfigurasi persis sebelum menghentikan pohon proses itu saja. Jangan hentikan Apache utama. Periksa kembali port dan pemetaan. Panduan PowerShell lokal tersedia di GATEWAY-STANDARD.md dalam folder Konsolidasi.
+
+### Bukti dan batas verifikasi
+
+- RMX2001 hanya menyimpan Standard dan Pilot. Verifikasi terdahulu mencakup mahasiswa sintetis, sesi setelah restart, kedua tema, akses layanan, profil, kapsul Asisten dan rute satu lantai. Riwayat akun kosong. Pada 16 Desember rute manual Lantai 2 ke A01 melalui tangga menampilkan 14 titik. Penanda tetap sejajar saat zoom tombol. Pemilik melewati QR dan pinch fisik serta menunda pemilihan foto.
+- Regresi pada working tree sebelum pemisahan commit lulus dengan 258 tes Flutter setelah perbaikan splash, analisis bersih dan 393 tes Laravel dengan 6.615 asersi di SQLite memori. Hasil ini mencakup perubahan lokal yang mungkin dikecualikan dari checkpoint. Uji terpisah memakai Dijkstra Flutter dan snapshot Pilot yang cocok dengan HP menghasilkan dua sambungan ke A01 dan tiga ke A02. Tidak ada pemilihan PNG ulang di HP pada sesi ini.
+- Login dan pembatasan dosen diuji melalui API terisolasi. Pergantian akun dan isolasi avatar diuji dengan penyedia Flutter sintetis. Keduanya belum diuji langsung pada Standard dengan sesi mahasiswa dipertahankan. Tes StudentAccountTest dan StudentRecoveryTest memastikan GET /akun dengan versi sesi lama menghasilkan 403 setelah perubahan atau pemulihan kata sandi. Status kejadian historis tidak tersimpan di log server yang ditemukan.
+- Bukti privat berada di folder lokal Android-Guest-V4/Konsolidasi/Final-Android-V4-20261216 di luar repositori. Gunakan SHA256SUMS.txt dan akun Windows pembuat untuk membuka salinan DPAPI. Jangan memasukkan artefak atau data privat ke Git. Rilis masih memerlukan HTTPS, penandatanganan resmi dan pengujian APK rilis. Gemini live belum diverifikasi.
+
+### Reproduksi checkpoint lokal V4
+
+Pengujian terpisah pada salinan sumber sampai `0a28c42` memakai dependensi lokal. Vite dan analisis Flutter lulus. Laravel dengan SQLite memori meluluskan 389 dari 393 tes (6.597 asersi). Empat kegagalan Admin menyangkut teks SIMULASI, middleware rute POST, teks inventaris kosong dan judul data navigasi. Perubahan Admin di luar pemulihan mahasiswa tetap terpisah. Jangan menyamakan hasil ini dengan regresi direktori kerja lengkap.
+
+Flutter dari Git meluluskan 245 dari 258 tes. Untuk 13 tes Pilot, sediakan referensi lokal `design/references/Denah Lantai Gedung Berwarna Pastel.png` (SHA-256 `9C789C401479F804A1B5C06205003CADC7F91A2412608563CF41EC5AB85786B3`). Dengan berkas itu 258 tes lulus. PNG tidak disertakan karena hak aset masih perlu ditinjau sesuai manifes kandidat rilis.
+
+## Riwayat 9 Desember 2026
 
 **Baseline aplikasi:** branch `codex/unipath-checkpoint`, commit `35d4262eed5f8889bf6603cfa757bfe4b7de0fa4`. Referensi `main` dan `origin/main` lokal yang diperiksa sama-sama `a602c2bde88e3b440f362a033cc57ea5eaa4bdb3`.
 

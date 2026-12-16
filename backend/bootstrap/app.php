@@ -32,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['recovery_code']);
         $isApi = static fn (Request $request): bool => $request->is('api/v1/*');
 
         $exceptions->render(function (HttpExceptionInterface $exception, Request $request) {

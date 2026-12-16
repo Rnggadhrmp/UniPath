@@ -58,7 +58,7 @@ class SyncSimulationGraphV2Test extends TestCase
         $this->assertFalse(Storage::disk('local')->exists('simulation/floorplans/v2/floor-2.svg'));
     }
 
-    public function test_apply_preserves_room_node_and_qr_relations_and_serves_v2_api(): void
+    public function test_apply_preserves_room_node_and_qr_relations_without_exposing_the_archive(): void
     {
         $roomIds = DB::table('rooms')->orderBy('id')->pluck('id')->all();
         $roomNodeIds = DB::table('navigation_nodes')->whereNotNull('room_id')->orderBy('id')->pluck('id')->all();
@@ -109,22 +109,11 @@ class SyncSimulationGraphV2Test extends TestCase
         }
 
         $this->getJson('/api/v1/buildings/'.$this->buildingId.'/graph')
-            ->assertOk()
-            ->assertJsonPath('data.graph_version', 3)
-            ->assertJsonCount(26, 'data.nodes')
-            ->assertJsonCount(26, 'data.edges')
-            ->assertJsonCount(12, 'data.destinations')
-            ->assertJsonPath('data.floors.0.floorplan_url', '/api/v1/buildings/'.$this->buildingId.'/floors/'.$this->floorIds[1].'/floorplan')
-            ->assertJsonPath('data.destinations.0.code', 'FTK-001')
-            ->assertJsonPath('data.destinations.0.label', 'Ruang Multimedia');
+            ->assertNotFound()->assertJsonPath('code', 'GRAPH_NOT_PUBLISHED');
 
         foreach ($this->floorIds as $floorId) {
-            $response = $this->get('/api/v1/buildings/'.$this->buildingId.'/floors/'.$floorId.'/floorplan');
-            $response
-                ->assertOk()
-                ->assertHeader('Content-Type', 'image/svg+xml')
-                ->assertSee('Denah SIMULASI UniPath', false);
-            $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+            $this->get('/api/v1/buildings/'.$this->buildingId.'/floors/'.$floorId.'/floorplan')
+                ->assertNotFound()->assertJsonPath('code', 'FLOORPLAN_NOT_FOUND');
         }
     }
 

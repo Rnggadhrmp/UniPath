@@ -12,7 +12,7 @@ final class EnsureStudentPortalSession
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (self::marked($request) && self::activeStudent($request)) {
+        if (self::valid($request)) {
             $response = $next($request);
             $response->headers->set('Cache-Control', 'private, no-store');
 
@@ -30,6 +30,11 @@ final class EnsureStudentPortalSession
         return self::unavailable();
     }
 
+    public static function valid(Request $request): bool
+    {
+        return self::marked($request) && self::activeStudent($request);
+    }
+
     public static function marked(Request $request): bool
     {
         return $request->session()->get(StudentSessionController::SESSION_KEY) === true;
@@ -39,7 +44,8 @@ final class EnsureStudentPortalSession
     {
         $user = $request->user('student');
 
-        return $user?->role === 'student' && $user->is_active && ! $user->trashed();
+        return $user?->role === 'student' && $user->is_active && ! $user->trashed()
+            && (int) $request->session()->get('portal.student_version', 0) === (int) $user->student_session_version;
     }
 
     public static function revoke(Request $request): void

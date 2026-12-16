@@ -43,7 +43,7 @@ class PublishSimulationBuildingTest extends TestCase
             ->assertJsonPath('code', 'GRAPH_NOT_PUBLISHED');
     }
 
-    public function test_v2_graph_and_floorplans_are_served_together_in_isolated_api_test(): void
+    public function test_archived_v2_graph_and_floorplans_stay_private_even_when_marked_published(): void
     {
         DB::table('buildings')->where('id', $this->buildingId)->update([
             'status' => 'published',
@@ -52,24 +52,12 @@ class PublishSimulationBuildingTest extends TestCase
         ]);
 
         $this->getJson('/api/v1/buildings/'.$this->buildingId.'/graph')
-            ->assertOk()
-            ->assertJsonPath('data.graph_version', 2)
-            ->assertJsonPath('data.is_simulation', true)
-            ->assertJsonCount(2, 'data.floors')
-            ->assertJsonCount(26, 'data.nodes')
-            ->assertJsonCount(26, 'data.edges')
-            ->assertJsonCount(12, 'data.destinations')
-            ->assertJsonPath('data.destinations.0.code', 'FTK-001')
-            ->assertJsonPath('data.destinations.0.label', 'Ruang Multimedia')
-            ->assertJsonFragment(['type' => 'stairs'])
-            ->assertJsonFragment(['type' => 'entrance']);
+            ->assertNotFound()
+            ->assertJsonPath('code', 'GRAPH_NOT_PUBLISHED');
 
-        foreach ($this->floorIds as $index => $floorId) {
+        foreach ($this->floorIds as $floorId) {
             $this->get('/api/v1/buildings/'.$this->buildingId.'/floors/'.$floorId.'/floorplan')
-                ->assertOk()
-                ->assertHeader('Content-Type', 'image/svg+xml')
-                ->assertSee('Denah SIMULASI UniPath', false)
-                ->assertSee('Lantai '.($index + 1), false);
+                ->assertNotFound()->assertJsonPath('code', 'FLOORPLAN_NOT_FOUND');
         }
     }
 
@@ -137,24 +125,14 @@ class PublishSimulationBuildingTest extends TestCase
 
         $this->getJson('/api/v1/buildings')
             ->assertOk()
-            ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.code', 'SIM-BLD-A')
-            ->assertJsonPath('data.0.is_simulation', true);
+            ->assertJsonPath('meta.total', 0);
 
         $this->getJson('/api/v1/buildings/'.$this->buildingId.'/graph')
-            ->assertOk()
-            ->assertJsonPath('data.graph_version', 2)
-            ->assertJsonPath('data.is_simulation', true)
-            ->assertJsonCount(2, 'data.floors')
-            ->assertJsonCount(26, 'data.nodes')
-            ->assertJsonCount(26, 'data.edges')
-            ->assertJsonCount(12, 'data.destinations');
+            ->assertNotFound()->assertJsonPath('code', 'GRAPH_NOT_PUBLISHED');
 
         foreach ($this->floorIds as $floorId) {
             $this->get('/api/v1/buildings/'.$this->buildingId.'/floors/'.$floorId.'/floorplan')
-                ->assertOk()
-                ->assertHeader('Content-Type', 'image/svg+xml')
-                ->assertHeader('X-Content-Type-Options', 'nosniff');
+                ->assertNotFound()->assertJsonPath('code', 'FLOORPLAN_NOT_FOUND');
         }
     }
 

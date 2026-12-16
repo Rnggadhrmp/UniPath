@@ -94,6 +94,36 @@ class AuthenticationTest extends TestCase
             ->assertJsonPath('code', 'RATE_LIMITED');
     }
 
+    public function test_identity_limit_spans_addresses_and_resets_after_the_window(): void
+    {
+        config(['unipath.auth_login_attempts_per_minute' => 2]);
+        $this->freezeTime();
+        $user = $this->createStudent();
+        foreach (['192.0.2.10', '192.0.2.11'] as $ip) {
+            $this->withServerVariables(['REMOTE_ADDR' => $ip])
+                ->postJson('/api/v1/auth/login', ['login_id' => strtolower($user->login_id), 'password' => 'wrong'])
+                ->assertUnauthorized();
+        }
+        $data = ['login_id' => $user->login_id, 'password' => $this->password];
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.12'])->postJson('/api/v1/auth/login', $data)
+            ->assertTooManyRequests()->assertJsonPath('code', 'RATE_LIMITED')->assertHeader('Retry-After', '60');
+        $this->travel(61)->seconds();
+        $this->postJson('/api/v1/auth/login', $data)->assertOk();
+    }
+
+    public function test_ip_limit_spans_identities_and_ignores_forwarded_headers_from_untrusted_clients(): void
+    {
+        config(['unipath.auth_login_ip_attempts_per_minute' => 2]);
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.20']);
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
+            $response = $this->postJson('/api/v1/auth/login', ['login_id' => 'UNKNOWN-'.$attempt, 'password' => 'wrong'], [
+                'X-Forwarded-For' => '198.51.100.'.$attempt,
+            ]);
+            $response->assertStatus($attempt === 3 ? 429 : 401);
+        }
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
     public function test_me_rejects_requests_without_a_token(): void
     {
         $this->getJson('/api/v1/auth/me')
@@ -161,6 +191,42 @@ class AuthenticationTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/auth/me')
             ->assertUnauthorized()
             ->assertJsonPath('code', 'UNAUTHENTICATED');
+    }
+
+    public function test_mobile_token_expiry_is_configurable_and_legacy_token_remains_valid(): void
+    {
+        config(['unipath.mobile_token_ttl_minutes' => 2]);
+        $this->freezeSecond();
+        $user = $this->createStudent();
+        $legacy = $user->createToken('mobile')->plainTextToken;
+        $token = $this->postJson('/api/v1/auth/login', ['login_id' => $user->login_id, 'password' => $this->password])
+            ->assertOk()->json('data.access_token');
+        $this->assertEquals(now()->addMinutes(2), $user->tokens()->latest('id')->firstOrFail()->expires_at);
+        $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk();
+        $this->travel(121)->seconds();
+        Auth::forgetGuards();
+        $this->withToken($token)->getJson('/api/v1/auth/me')->assertUnauthorized();
+        Auth::forgetGuards();
+        $this->withToken($legacy)->getJson('/api/v1/auth/me')->assertOk();
+        config(['unipath.mobile_legacy_token_ttl_minutes' => 2]);
+        Auth::forgetGuards();
+        $this->withToken($legacy)->getJson('/api/v1/auth/me')->assertUnauthorized();
+    }
+
+    public function test_mobile_token_follows_current_role_and_rejects_deleted_accounts(): void
+    {
+        $user = $this->createStudent();
+        $token = $user->createToken('mobile')->plainTextToken;
+        $user->update(['role' => 'lecturer']);
+        $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk()
+            ->assertJsonPath('data.role', 'lecturer')
+            ->assertJsonPath('data.class', null);
+        Auth::forgetGuards();
+        $user->update(['role' => 'admin']);
+        $this->withToken($token)->getJson('/api/v1/auth/me')->assertForbidden();
+        Auth::forgetGuards();
+        $user->delete();
+        $this->withToken($token)->getJson('/api/v1/auth/me')->assertUnauthorized();
     }
 
     private function createStudent(array $attributes = []): User

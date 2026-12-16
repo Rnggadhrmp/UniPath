@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Middleware\EnsureStudentPortalSession;
+use App\Http\Middleware\MobileAssistantSession;
 use App\Http\Requests\ClassroomAvailabilityFilters;
 use App\Models\Building;
 use App\Services\CampusAssistant;
@@ -13,6 +14,7 @@ use App\Services\CampusRoomQuestion;
 use Carbon\CarbonImmutable;
 use Exception;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -42,15 +44,19 @@ final class CampusAssistantController extends Controller
         return $this->perform($request, $assistant, $tool, $request->except('_token'));
     }
 
-    public function reset(Request $request): RedirectResponse
+    public function reset(Request $request): RedirectResponse|JsonResponse
     {
         $this->clearPending($request);
         $request->session()->forget([self::ROOM_CONTEXT, self::TRANSCRIPT]);
 
+        if ($request->attributes->get(MobileAssistantSession::class)) {
+            return response()->json(['success' => true, 'data' => null], headers: ['Cache-Control' => 'private, no-store']);
+        }
+
         return redirect()->route('portal.assistant.index', status: 303);
     }
 
-    public function ask(Request $request, CampusAssistant $assistant, CampusRoomQuestion $roomQuestion, CampusPublicQuestion $publicQuestion): Response
+    public function ask(Request $request, CampusAssistant $assistant, CampusRoomQuestion $roomQuestion, CampusPublicQuestion $publicQuestion): Response|JsonResponse
     {
         $this->clearPending($request);
         $input = $request->except('_token');
@@ -117,7 +123,7 @@ final class CampusAssistantController extends Controller
         }
     }
 
-    public function confirm(Request $request, CampusAssistant $assistant, CampusPublicQuestion $publicQuestion): Response|RedirectResponse
+    public function confirm(Request $request, CampusAssistant $assistant, CampusPublicQuestion $publicQuestion): Response|RedirectResponse|JsonResponse
     {
         $pending = $this->pending($request);
         $input = $request->except('_token');
@@ -128,6 +134,10 @@ final class CampusAssistantController extends Controller
         }
         if (($input['cancel'] ?? null) === '1') {
             $this->clearPending($request);
+
+            if ($request->attributes->get(MobileAssistantSession::class)) {
+                return $this->page($request, 'lokasi', intentMessage: 'Pertanyaan tidak dikirim ke penyedia eksternal.');
+            }
 
             return redirect()->route('portal.assistant.index', status: 303);
         }
@@ -154,6 +164,7 @@ final class CampusAssistantController extends Controller
             }
 
             $intent = $this->intent->interpret($question, CarbonImmutable::now('Asia/Jakarta'), $this->canSearchRooms($request));
+            $request->attributes->set('assistant.external_processed', true);
         } catch (CampusIntentUnavailable $exception) {
             $quotaReached = $exception->getCode() === 429;
 
@@ -177,7 +188,7 @@ final class CampusAssistantController extends Controller
         return $this->perform($request, $assistant, $tool, $intent['arguments'], $question);
     }
 
-    private function askAboutRooms(Request $request, CampusAssistant $assistant, CampusRoomQuestion $parser, string $question, CarbonImmutable $now): ?Response
+    private function askAboutRooms(Request $request, CampusAssistant $assistant, CampusRoomQuestion $parser, string $question, CarbonImmutable $now): Response|JsonResponse|null
     {
         $session = $request->session();
         $owner = $this->owner($request);
@@ -270,7 +281,7 @@ final class CampusAssistantController extends Controller
         }
     }
 
-    private function perform(Request $request, CampusAssistant $assistant, string $tool, array $input, ?string $question = null, bool $localBuilding = false): Response
+    private function perform(Request $request, CampusAssistant $assistant, string $tool, array $input, ?string $question = null, bool $localBuilding = false): Response|JsonResponse
     {
         $rules = match ($tool) {
             'lokasi' => ['q' => 'required|string|min:2|max:80'],
@@ -343,11 +354,19 @@ final class CampusAssistantController extends Controller
 
     private function canSearchRooms(Request $request): bool
     {
+        if ($request->attributes->get(MobileAssistantSession::class)) {
+            return $request->user()->role === 'student';
+        }
+
         return EnsureStudentPortalSession::marked($request) && EnsureStudentPortalSession::activeStudent($request);
     }
 
     private function owner(Request $request): string
     {
+        if ($request->attributes->get(MobileAssistantSession::class)) {
+            return hash('sha256', $request->session()->getId().':'.$request->user()->role.':'.$request->user()->getAuthIdentifier());
+        }
+
         return hash('sha256', $request->session()->getId().':'.($this->canSearchRooms($request) ? $request->user('student')->getAuthIdentifier() : 'guest'));
     }
 
@@ -374,8 +393,31 @@ final class CampusAssistantController extends Controller
         return $pending !== null && Cache::forget($this->pendingKey($pending['token']));
     }
 
-    private function page(Request $request, string $tool, array $values = [], ?array $result = null, array $errors = [], int $status = 200, ?string $question = null, ?string $intentMessage = null, bool $keepDraft = true, bool $offerChoices = false): Response
+    private function page(Request $request, string $tool, array $values = [], ?array $result = null, array $errors = [], int $status = 200, ?string $question = null, ?string $intentMessage = null, bool $keepDraft = true, bool $offerChoices = false): Response|JsonResponse
     {
+        if ($request->attributes->get(MobileAssistantSession::class)) {
+            $pending = $this->intent->available() ? $this->pending($request) : null;
+            $consent = $pending !== null && Cache::has($this->pendingKey($pending['token']));
+            $message = $intentMessage ?? ($errors ? implode(' ', $errors) : ($result['message'] ?? 'Pencarian kampus selesai.'));
+            $headers = ['Cache-Control' => 'private, no-store'];
+            if ($status === 403 || $status >= 429) {
+                return response()->json(['success' => false, 'code' => match ($status) {
+                    403 => 'ASSISTANT_FORBIDDEN',
+                    429 => 'ASSISTANT_LIMIT',
+                    default => 'ASSISTANT_UNAVAILABLE',
+                }, 'message' => $message], $status, $headers);
+            }
+
+            return response()->json(['success' => true, 'data' => [
+                'kind' => $consent ? 'consent_required' : ($result !== null ? 'result' : 'message'),
+                'message' => $consent ? 'Pertanyaan ini perlu ditafsirkan oleh penyedia eksternal.' : $message,
+                'source' => $consent ? null : ($request->attributes->get('assistant.external_processed') ? 'provider_intent' : 'local'),
+                'items' => array_map(fn (array $item) => array_intersect_key($item, array_flip(['title', 'label', 'detail'])), $result['items'] ?? []),
+                'notice' => $tool === 'ruang' && $result !== null ? 'Kandidat berdasarkan jadwal tercatat. Ketersediaan fisik dan persetujuan reservasi belum dipastikan.' : null,
+                'pending' => $consent ? ['token' => $pending['token'], 'provider' => $pending['provider']] : null,
+            ]], headers: $headers);
+        }
+
         $session = $request->session();
         $owner = $this->owner($request);
         $now = CarbonImmutable::now()->timestamp;

@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Event;
+use App\Support\PublicEventPoster;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EventController extends Controller
@@ -78,17 +78,24 @@ class EventController extends Controller
         return response()->json(['success' => true, 'data' => $this->eventData($event, includeDescription: true)]);
     }
 
-    public function poster(string $publicId): StreamedResponse
+    public function poster(string $publicId, PublicEventPoster $posters): StreamedResponse
     {
         $event = Event::query()->published()->where('public_id', $publicId)->firstOrFail();
-        $path = $event->poster_path;
-        abort_unless(
-            is_string($path) && str_starts_with($path, 'event-posters/')
-                && ! str_contains($path, '..') && Storage::disk('local')->exists($path),
-            404,
-        );
+        $poster = $posters->resolve($event->poster_path);
+        abort_if($poster === null, 404);
 
-        return Storage::disk('local')->response($path, null, [
+        $stream = @fopen($poster['real_path'], 'rb');
+        abort_if($stream === false, 404);
+
+        return response()->stream(function () use ($stream): void {
+            try {
+                fpassthru($stream);
+            } finally {
+                fclose($stream);
+            }
+        }, 200, [
+            'Content-Type' => $poster['mime'],
+            'Content-Length' => (string) $poster['size'],
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
@@ -99,6 +106,7 @@ class EventController extends Controller
         $startsAt = CarbonImmutable::parse($event->starts_at)->utc();
         $endsAt = CarbonImmutable::parse($event->ends_at)->utc();
         $building = $event->building;
+
         return [
             'id' => $event->public_id,
             'title' => $event->title,

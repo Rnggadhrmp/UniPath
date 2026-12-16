@@ -74,6 +74,7 @@ class StudentSessionController extends Controller
         $request->session()->regenerate();
         $request->session()->forget('url.intended');
         $request->session()->put(self::SESSION_KEY, true);
+        $request->session()->put('portal.student_version', (int) $request->user('student')->student_session_version);
 
         return redirect()->route('portal.account');
     }

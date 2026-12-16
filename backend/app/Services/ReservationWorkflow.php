@@ -25,9 +25,9 @@ final class ReservationWorkflow
     }
 
     /** Recheck the academic actor under the same lock that serializes their booking requests. */
-    public function submit(User $user, array $data, ?int $portalBaselineId = null): Reservation
+    public function submit(User $user, array $data, ?int $portalBaselineId = null, bool $mobile = false): Reservation
     {
-        return DB::transaction(function () use ($user, $data, $portalBaselineId) {
+        return DB::transaction(function () use ($user, $data, $portalBaselineId, $mobile) {
             $requester = User::whereKey($user->id)->lockForUpdate()->first();
             abort_unless($this->isActiveAcademic($requester), 403);
             abort_if($portalBaselineId !== null && $requester->role !== 'student', 403);
@@ -35,12 +35,38 @@ final class ReservationWorkflow
             $room = Room::whereKey($data['room_id'])->lockForUpdate()->firstOrFail();
             $start = CarbonImmutable::parse($data['date'].' '.$data['start_time'], 'Asia/Jakarta');
             $end = CarbonImmutable::parse($data['date'].' '.$data['end_time'], 'Asia/Jakarta');
+            $mobileKey = $mobile ? ($data['request_id'] ?? null) : null;
+            if ($mobile || $portalBaselineId !== null) {
+                $matching = $requester->reservations()->where('room_id', $data['room_id'])
+                    ->where('starts_at', $start->utc())->where('ends_at', $end->utc())
+                    ->where('purpose', $data['purpose'])->where('participant_count', $data['participant_count']);
+            }
+            if ($mobileKey !== null) {
+                $existing = $requester->reservations()->where('mobile_request_key', $mobileKey)->first();
+                if ($existing) {
+                    if (! (clone $matching)->whereKey($existing->id)->exists()) {
+                        throw ValidationException::withMessages(['request_id' => 'ID pengajuan sudah digunakan untuk rincian reservasi lain.']);
+                    }
+
+                    return $existing;
+                }
+            }
+
+            if ($mobile) {
+                // The user lock serializes identical requests; the room lock precedes the first snapshot read.
+                $duplicate = (clone $matching)->whereIn('status', ['pending', 'reviewing', 'confirmed'])
+                    ->orderBy('id')->first();
+                if ($duplicate) {
+                    if ($mobileKey === null) {
+                        return $duplicate;
+                    }
+
+                    throw ValidationException::withMessages(['reservation' => 'Pengajuan yang sama masih aktif. Lihat riwayat reservasi Anda.']);
+                }
+            }
 
             if ($portalBaselineId !== null) {
                 // An identical request created after the form was issued is a replay, even after cancellation.
-                $matching = $requester->reservations()->where('room_id', $room->id)
-                    ->where('starts_at', $start->utc())->where('ends_at', $end->utc())
-                    ->where('purpose', $data['purpose'])->where('participant_count', $data['participant_count']);
                 $existing = (clone $matching)->where('id', '>', $portalBaselineId)->orderBy('id')->first();
                 if ($existing) {
                     return $existing;
@@ -51,11 +77,15 @@ final class ReservationWorkflow
             }
 
             $this->check($room, $requester->id, $start, $end, $data['purpose'], $data['participant_count']);
-            $record = Reservation::create([
+            $record = new Reservation([
                 'room_id' => $room->id, 'user_id' => $requester->id, 'purpose' => $data['purpose'],
                 'participant_count' => $data['participant_count'], 'status' => 'pending',
                 'starts_at' => $start->utc(), 'ends_at' => $end->utc(),
             ]);
+            if ($mobileKey !== null) {
+                $record->mobile_request_key = $mobileKey;
+            }
+            $record->save();
             $this->record($record, $requester, null, false);
 
             return $record;

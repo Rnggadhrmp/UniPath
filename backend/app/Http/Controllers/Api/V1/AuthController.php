@@ -8,15 +8,23 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Timebox;
 
 class AuthController extends Controller
 {
     public function login(LoginRequest $request): JsonResponse
     {
         $credentials = $request->validated();
-        $user = User::query()->where('login_id', $credentials['login_id'])->first();
+        $user = app(Timebox::class)->call(function (Timebox $timebox) use ($credentials): ?User {
+            $user = User::query()->where('login_id', $credentials['login_id'])->first();
+            if (! $user || ! Hash::check($credentials['password'], $user->password) || ! $user->is_active) {
+                return null;
+            }
+            $timebox->returnEarly();
 
-        if (! $user || ! $user->is_active || ! Hash::check($credentials['password'], $user->password)) {
+            return $user;
+        }, 200000);
+        if (! $user) {
             return response()->json([
                 'success' => false,
                 'code' => 'INVALID_CREDENTIALS',
@@ -44,7 +52,8 @@ class AuthController extends Controller
         }
 
         $user->load(['studentProfile.studyProgram', 'studentProfile.campusClass', 'lecturerProfile.studyProgram']);
-        $token = $user->createToken('mobile')->plainTextToken;
+        $expiresAt = now()->addMinutes(max(1, (int) config('unipath.mobile_token_ttl_minutes', 43200)));
+        $token = $user->createToken('mobile', ['*'], $expiresAt)->plainTextToken;
 
         return response()->json([
             'success' => true,
@@ -88,8 +97,10 @@ class AuthController extends Controller
             'role' => $user->role,
             'login_id' => $user->login_id,
             'name' => $user->name,
-            'program' => $user->studentProfile?->studyProgram?->name ?? $user->lecturerProfile?->studyProgram?->name,
-            'class' => $user->studentProfile?->campusClass?->name,
+            'program' => $user->role === 'student'
+                ? $user->studentProfile?->studyProgram?->name
+                : $user->lecturerProfile?->studyProgram?->name,
+            'class' => $user->role === 'student' ? $user->studentProfile?->campusClass?->name : null,
         ];
     }
 }

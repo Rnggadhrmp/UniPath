@@ -55,6 +55,7 @@ class ReservationController extends Controller
     public function store(Request $request, ReservationWorkflow $workflow)
     {
         $data = $request->validate([
+            'request_id' => ['sometimes', 'required', 'string', 'regex:/\A[0-9a-f]{32}\z/'],
             'room_id'=>'required|integer|min:1','date'=>'required|date_format:Y-m-d',
             'start_time'=>'required|date_format:H:i','end_time'=>'required|date_format:H:i|after:start_time',
             'purpose'=>['required',Rule::in(array_keys(ReservationWorkflow::PURPOSES))],
@@ -63,8 +64,13 @@ class ReservationController extends Controller
             '*.date_format'=>'Gunakan format :format.','*.min'=>'Nilai terlalu kecil.',
             '*.between'=>'Jumlah peserta harus antara 1 dan 65.535.','purpose.in'=>'Tujuan kegiatan tidak tersedia.',
             'end_time.after'=>'Waktu selesai harus setelah waktu mulai.']);
-        return response()->json(['success'=>true,'message'=>'Pengajuan diterima dan menunggu peninjauan.',
-            'data'=>$this->summary($workflow->submit($request->user(),$data))],201);
+        $record = $workflow->submit($request->user(), $data, mobile: true);
+
+        return response()->json([
+            'success' => true,
+            'message' => $record->wasRecentlyCreated ? 'Pengajuan diterima dan menunggu peninjauan.' : 'Pengajuan sudah tercatat.',
+            'data' => $this->summary($record),
+        ], $record->wasRecentlyCreated ? 201 : 200);
     }
 
     public function cancel(Request $request, int $id, ReservationWorkflow $workflow)

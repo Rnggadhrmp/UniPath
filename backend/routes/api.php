@@ -5,6 +5,9 @@ use App\Http\Controllers\Api\V1\NavigationController;
 use App\Http\Controllers\Api\V1\FacilityReportController;
 use App\Http\Controllers\Api\V1\EventController as PublicEventController;
 use App\Http\Controllers\Api\V1\LostFoundController;
+use App\Http\Controllers\CampusAssistantController;
+use App\Http\Middleware\MobileAssistantSession;
+use App\Http\Controllers\Api\V1\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1/auth')->group(function (): void {
@@ -28,6 +31,12 @@ Route::prefix('v1')->group(function (): void {
         ->whereUuid('publicId')->name('api.v1.events.show');
     Route::get('/events', [PublicEventController::class, 'index'])->name('api.v1.events.index');
     Route::middleware(['auth:sanctum', 'account.active', 'role:student,lecturer'])->group(function (): void {
+        Route::prefix('assistant')->name('api.v1.assistant.')
+            ->middleware(['throttle:campus-intent', MobileAssistantSession::class])->group(function (): void {
+                Route::post('/ask', [CampusAssistantController::class, 'ask'])->name('ask');
+                Route::post('/confirm', [CampusAssistantController::class, 'confirm'])->name('confirm');
+                Route::delete('/conversation', [CampusAssistantController::class, 'reset'])->name('reset');
+            });
         Route::get('/lost-found/my/items', [LostFoundController::class, 'myItems'])->name('api.v1.lost-found.my-items.index');
         Route::post('/lost-found/my/items', [LostFoundController::class, 'storeItem'])
             ->middleware('throttle:5,1')->name('api.v1.lost-found.my-items.store');
@@ -70,3 +79,13 @@ Route::prefix('v1')->group(function (): void {
         ->where('code', '[A-Za-z0-9_-]{1,128}')
         ->middleware('throttle:qr-resolution');
 });
+
+Route::prefix('v1/profile')->middleware(['auth:sanctum', 'account.active', 'role:student'])
+    ->controller(ProfileController::class)->group(function (): void {
+        Route::get('/', 'show')->middleware('throttle:60,1,profile-read');
+        Route::patch('/contact', 'contact')->middleware('throttle:6,1,profile-contact');
+        Route::get('/photo', 'photo')->middleware('throttle:60,1,profile-image');
+        Route::post('/photo', 'upload')->middleware('throttle:8,1,profile-photo');
+        Route::delete('/photo', 'remove')->middleware('throttle:8,1,profile-remove');
+        Route::put('/password', 'password')->middleware('throttle:student-password');
+    });

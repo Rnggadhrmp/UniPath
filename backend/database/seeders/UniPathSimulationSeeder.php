@@ -7,6 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -354,6 +355,7 @@ class UniPathSimulationSeeder extends Seeder
                         ? DB::table('facilities')->where('room_id', $roomIds[$roomIndex])->value('id')
                         : null;
                     $reportId = DB::table('facility_reports')->insertGetId([
+                        'public_id' => (string) Str::uuid(),
                         'reporter_user_id' => $studentUserIds[$index], 'room_id' => $roomIds[$roomIndex],
                         'node_id' => null, 'facility_id' => $facilityId, 'report_category_id' => $categoryIds[$index],
                         'title' => "Laporan Simulasi: $categoryName",

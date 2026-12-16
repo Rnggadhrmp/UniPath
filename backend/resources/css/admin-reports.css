@@ -1,0 +1,157 @@
+/* ==========================================================================
+   UniPath Admin Facility Report Management — Phases 10.5–10.7 Editorial System
+   Desktop targets: 1920px & 1366px · Light & Dark Mode
+   ========================================================================== */
+
+.rep-root {
+    display: grid;
+    gap: 20px;
+    max-width: 1620px;
+}
+
+/* Status Badge Tone for In Repair (Sky / Teal) */
+.rep-badge--repair {
+    border-color: #bae6fd;
+    background: #f0f9ff;
+    color: #0369a1;
+}
+
+.rep-badge--repair::before {
+    background: #0284c7;
+}
+
+[data-admin-theme='dark'] .rep-badge--repair {
+    border-color: rgb(56 189 248 / 0.36);
+    background: rgb(14 165 233 / 0.18);
+    color: #7dd3fc;
+}
+
+[data-admin-theme='dark'] .rep-badge--repair::before {
+    background: #38bdf8;
+}
+
+.cm-hero-pill--sky {
+    border-color: rgb(56 189 248 / 0.42);
+    background: rgb(14 165 233 / 0.22);
+    color: #bae6fd;
+}
+
+.cm-hero-pill--sky::before {
+    background: #38bdf8;
+}
+
+.res-timeline-dot--pending_verification { background: #f59e0b; }
+.res-timeline-dot--verified { background: #6366f1; }
+.res-timeline-dot--in_repair { background: #0284c7; }
+.res-timeline-dot--completed { background: #10b981; }
+
+/* 5-Field Compact Desktop Filter Bar (Reports Index) */
+.rep-filter-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr) minmax(0, 0.95fr) minmax(0, 0.95fr) minmax(0, 0.9fr) auto;
+    align-items: end;
+    gap: 12px;
+}
+
+/* Thumbnail / Monogram Cell in Report Table */
+.rep-thumb {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 54px;
+    height: 48px;
+    border: 1px solid var(--admin-border-subtle);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--admin-surface-raised);
+    color: #4338ca;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+}
+
+[data-admin-theme='dark'] .rep-thumb {
+    color: #c7d2fe;
+}
+
+.rep-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Report Description & Resolution Callout */
+.rep-desc-body {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.68;
+    color: var(--admin-ink);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.rep-quiet-success {
+    padding: 14px 16px;
+    border: 1px solid #bbf7d0;
+    border-inline-start: 3px solid #059669;
+    border-radius: 10px;
+    background: #ecfdf5;
+    color: #065f46;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+[data-admin-theme='dark'] .rep-quiet-success {
+    border-color: rgb(52 211 153 / 0.34);
+    border-inline-start-color: #34d399;
+    background: rgb(16 185 129 / 0.14);
+    color: #a7f3d0;
+}
+
+/* Evidence Attachment Gallery */
+.rep-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+}
+
+.rep-photo-card {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--admin-border-subtle);
+    border-radius: 14px;
+    background:
+        radial-gradient(ellipse 65% 80% at 80% 20%, rgb(111 104 230 / 0.12), transparent 72%),
+        var(--admin-surface-raised);
+}
+
+.rep-photo-card img {
+    display: block;
+    width: 100%;
+    max-height: 300px;
+    border-radius: 10px;
+    border: 1px solid var(--admin-border);
+    object-fit: contain;
+    background: var(--admin-surface);
+}
+
+.rep-photo-card figcaption {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--admin-muted);
+}
+
+@media (max-width: 1320px) {
+    .rep-filter-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rep-root * {
+        transition-duration: 0.01ms !important;
+        transform: none !important;
+    }
+}

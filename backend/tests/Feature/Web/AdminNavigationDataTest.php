@@ -51,13 +51,16 @@ class AdminNavigationDataTest extends TestCase
         [$building, $floor, $room, $node] = $this->makeLocation('SIM-BLD-A', 'Gedung simulasi <script>');
         $node->update(['is_active' => true]);
         $building->update(['status' => 'published', 'graph_version' => 3]);
-        $this->get('/admin/buildings')->assertOk()->assertSee('SIM-BLD-A')->assertSee('Data navigasi tersimpan')->assertDontSee('SIMULASI');
+        $this->get('/admin/buildings')->assertOk()->assertSee('SIM-BLD-A')
+            ->assertSee('Arsip navigasi (SIM-*)')->assertDontSee('private/simulation/floor1.svg');
         $this->get('/admin/buildings/'.$building->id)->assertOk()
             ->assertSee('Gedung simulasi &lt;script&gt;', false)
-            ->assertSee('Denah')
-            ->assertSee('Tersedia')
-            ->assertSee('Ruang aktif')
-            ->assertSee('Node aktif')
+            ->assertSee('Lantai tersimpan')
+            ->assertSee('Berkas denah perlu diperiksa')
+            ->assertSee('Arsip · Baca saja')
+            ->assertSee('ruang aktif')
+            ->assertSee('node aktif')
+            ->assertDontSee('Tambah Lantai')
             ->assertDontSee('private/simulation/floor1.svg');
         $this->get('/admin/buildings/99999')->assertNotFound();
     }

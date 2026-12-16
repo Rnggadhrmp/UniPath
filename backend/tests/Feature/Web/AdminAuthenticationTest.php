@@ -4,6 +4,7 @@ namespace Tests\Feature\Web;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -37,7 +38,7 @@ class AdminAuthenticationTest extends TestCase
         $response->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($admin, 'admin');
         $this->assertNotSame($oldSessionId, session()->getId());
-        $this->get(route('admin.dashboard'))->assertOk()->assertSee('SIMULASI');
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('Ringkasan kampus')->assertSee('Data navigasi aktif');
     }
 
     public function test_invalid_credentials_use_a_generic_message(): void
@@ -124,10 +125,14 @@ class AdminAuthenticationTest extends TestCase
 
     public function test_admin_post_routes_are_in_web_csrf_middleware_group(): void
     {
-        $route = Route::getRoutes()->getByName('admin.logout');
-
-        $this->assertContains('admin', $route->middleware());
-        $this->assertContains('auth:web', $route->middleware());
+        $login = Route::getRoutes()->getByName('admin.login.store');
+        $logout = Route::getRoutes()->getByName('admin.logout');
+        foreach ([$login, $logout] as $route) {
+            $this->assertContains('POST', $route->methods());
+            $this->assertContains(PreventRequestForgery::class, app('router')->gatherRouteMiddleware($route));
+        }
+        $this->assertContains('throttle:admin-login', $login->middleware());
+        $this->assertContains('auth:admin', $logout->middleware());
         $this->assertStringContainsString('_token', $this->get(route('admin.login'))->getContent());
     }
 

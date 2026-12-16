@@ -1,0 +1,316 @@
+/* ==========================================================================
+   UniPath Admin Room Reservation Management — Phases 10.5–10.7 Editorial System
+   Desktop targets: 1920px & 1366px · Light & Dark Mode
+   ========================================================================== */
+
+.res-root {
+    display: grid;
+    gap: 20px;
+    max-width: 1620px;
+}
+
+/* Additional Status Dot Badge Tones (Reviewing = Indigo, Rejected = Crimson) */
+.res-badge--reviewing {
+    border-color: #c7d2fe;
+    background: #eef2ff;
+    color: #3730a3;
+}
+
+.res-badge--reviewing::before {
+    background: #4f46e5;
+}
+
+.res-badge--danger {
+    border-color: #fecdd3;
+    background: #fff1f2;
+    color: #be123c;
+}
+
+.res-badge--danger::before {
+    background: #e11d48;
+}
+
+[data-admin-theme='dark'] .res-badge--reviewing {
+    border-color: rgb(129 140 248 / 0.36);
+    background: rgb(99 102 241 / 0.18);
+    color: #c7d2fe;
+}
+
+[data-admin-theme='dark'] .res-badge--reviewing::before {
+    background: #818cf8;
+}
+
+[data-admin-theme='dark'] .res-badge--danger {
+    border-color: rgb(251 113 133 / 0.36);
+    background: rgb(225 29 72 / 0.18);
+    color: #fda4af;
+}
+
+[data-admin-theme='dark'] .res-badge--danger::before {
+    background: #fb7185;
+}
+
+/* Hero Status Pill Variants */
+.cm-hero-pill--indigo {
+    border-color: rgb(129 140 248 / 0.42);
+    background: rgb(99 102 241 / 0.22);
+    color: #e0e7ff;
+}
+
+.cm-hero-pill--indigo::before {
+    background: #a5b4fc;
+}
+
+.cm-hero-pill--danger {
+    border-color: rgb(251 113 133 / 0.42);
+    background: rgb(225 29 72 / 0.22);
+    color: #fecdd3;
+}
+
+.cm-hero-pill--danger::before {
+    background: #fb7185;
+}
+
+/* Reservation Queue Row Cells */
+.res-entity-cell {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.res-date-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 50px;
+    height: 50px;
+    border-radius: 11px;
+    background: #f0edfa;
+    color: #241a41;
+    border: 1px solid var(--admin-border-subtle);
+}
+
+.res-date-box--active {
+    background: linear-gradient(145deg, #2b234d 0%, #1d1738 100%);
+    border-color: #463b78;
+    color: #ffffff;
+    box-shadow: 0 6px 14px -8px rgb(36 26 65 / 0.45);
+}
+
+[data-admin-theme='dark'] .res-date-box {
+    background: #272141;
+    border-color: #39315c;
+    color: #f3f0fa;
+}
+
+[data-admin-theme='dark'] .res-date-box--active {
+    background: linear-gradient(145deg, #32295c 0%, #241d46 100%);
+    border-color: #534886;
+}
+
+.res-date-day {
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+}
+
+.res-date-month {
+    margin-top: 2px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.78;
+}
+
+.res-id-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    margin-inline-start: 6px;
+    border-radius: 6px;
+    background: var(--admin-surface-raised);
+    border: 1px solid var(--admin-border-subtle);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--admin-muted);
+    font-variant-numeric: tabular-nums;
+    vertical-align: middle;
+}
+
+.res-requester-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--admin-ink);
+}
+
+.res-meta-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-top: 3px;
+    font-size: 12px;
+    color: var(--admin-muted);
+}
+
+/* Detail Two-Column Grid */
+.res-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(340px, 0.95fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.res-stack {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+}
+
+/* Audit Decision Timeline */
+.res-timeline {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.res-timeline-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 12px;
+    padding-bottom: 18px;
+}
+
+.res-timeline-item:last-child {
+    padding-bottom: 0;
+}
+
+.res-timeline-rail {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.res-timeline-rail::after {
+    content: '';
+    position: absolute;
+    top: 16px;
+    bottom: -18px;
+    width: 1.5px;
+    background: var(--admin-border-subtle);
+}
+
+.res-timeline-item:last-child .res-timeline-rail::after {
+    display: none;
+}
+
+.res-timeline-dot {
+    width: 10px;
+    height: 10px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: #8b85a8;
+    box-shadow: 0 0 0 3px var(--admin-surface-raised);
+    z-index: 1;
+}
+
+.res-timeline-dot--pending { background: #f59e0b; }
+.res-timeline-dot--reviewing { background: #6366f1; }
+.res-timeline-dot--confirmed { background: #10b981; }
+.res-timeline-dot--rejected { background: #e11d48; }
+
+.res-timeline-content {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+
+.res-timeline-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+}
+
+.res-timeline-actor {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--admin-ink);
+}
+
+.res-timeline-time {
+    font-size: 12px;
+    color: var(--admin-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.res-timeline-reason {
+    margin: 2px 0 0;
+    padding: 10px 12px;
+    border: 1px solid var(--admin-border-subtle);
+    border-radius: 9px;
+    background: var(--admin-surface-raised);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--admin-ink);
+    overflow-wrap: anywhere;
+}
+
+/* Decision Panel Cards */
+.res-decision-card {
+    display: grid;
+    gap: 14px;
+}
+
+.res-decision-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 750;
+    color: var(--admin-ink);
+}
+
+.res-decision-heading::before {
+    content: '';
+    width: 3px;
+    height: 18px;
+    border-radius: 999px;
+    background: #4338ca;
+}
+
+[data-admin-theme='dark'] .res-decision-heading::before {
+    background: #818cf8;
+}
+
+.res-decision-heading--approve::before {
+    background: #10b981;
+}
+
+.res-decision-card textarea.admin-field {
+    min-height: 92px;
+    resize: vertical;
+}
+
+@media (max-width: 1240px) {
+    .res-detail-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .res-root * {
+        transition-duration: 0.01ms !important;
+        transform: none !important;
+    }
+}

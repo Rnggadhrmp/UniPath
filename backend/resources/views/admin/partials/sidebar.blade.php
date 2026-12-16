@@ -7,7 +7,7 @@
 
 <div class="admin-sidebar-content">
     <div class="admin-profile">
-        <a href="{{ route('admin.dashboard') }}" class="admin-wordmark">UniPath <span>Admin</span></a>
+        <a href="{{ route('admin.dashboard') }}" class="admin-rail-brand">@include('admin.partials.wordmark')</a>
         <div class="admin-profile-account">
             <span class="admin-avatar" aria-hidden="true">{{ $initials ?: 'U' }}</span>
             <div class="min-w-0">
@@ -24,7 +24,11 @@
     <div class="admin-sidebar-footer">
         <form method="POST" action="{{ route('admin.logout') }}">
             @csrf
-            <button type="submit" class="admin-logout">Keluar</button>
+            <button type="submit" class="admin-logout">
+                @include('admin.partials.icon', ['name' => 'logout'])
+                <span>Keluar</span>
+            </button>
         </form>
+        <p class="admin-sidebar-org">Fakultas Teknik · UNP</p>
     </div>
 </div>

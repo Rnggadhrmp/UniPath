@@ -1,0 +1,226 @@
+/* ==========================================================================
+   UniPath Admin Lost & Found Moderation — Phases 10.5–10.7 Editorial System
+   Desktop targets: 1920px & 1366px · Light & Dark Mode
+   ========================================================================== */
+
+.lf-root {
+    display: grid;
+    gap: 20px;
+    max-width: 1620px;
+}
+
+.lf-root .dash-card-header {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 12px 16px;
+}
+
+.lf-root .dash-card-header > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.lf-root .dash-card-header > .dash-badge-dot,
+.lf-root .dash-card-header > .lf-type-tabs {
+    flex-shrink: 0;
+}
+
+/* Type Pills & Monogram Separation (Lost = Rose/Coral, Found = Sky/Indigo) */
+.lf-type-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.lf-type-pill--lost {
+    background: #fff1f2;
+    border-color: #fecdd3;
+    color: #be123c;
+}
+
+.lf-type-pill--found {
+    background: #e0f2fe;
+    border-color: #bae6fd;
+    color: #0369a1;
+}
+
+[data-admin-theme='dark'] .lf-type-pill--lost {
+    background: rgb(225 29 72 / 0.16);
+    border-color: rgb(251 113 133 / 0.34);
+    color: #fda4af;
+}
+
+[data-admin-theme='dark'] .lf-type-pill--found {
+    background: rgb(14 165 233 / 0.16);
+    border-color: rgb(56 189 248 / 0.34);
+    color: #7dd3fc;
+}
+
+.lf-mono--lost {
+    background: #ffe4e6;
+    border-color: #fecdd3;
+    color: #be123c;
+}
+
+.lf-mono--found {
+    background: #e0f2fe;
+    border-color: #bae6fd;
+    color: #0369a1;
+}
+
+[data-admin-theme='dark'] .lf-mono--lost {
+    background: rgb(225 29 72 / 0.18);
+    border-color: rgb(251 113 133 / 0.34);
+    color: #fda4af;
+}
+
+[data-admin-theme='dark'] .lf-mono--found {
+    background: rgb(14 165 233 / 0.18);
+    border-color: rgb(56 189 248 / 0.34);
+    color: #7dd3fc;
+}
+
+/* Segmented Quick Filter Tabs in Table Header */
+.lf-type-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--admin-border-subtle);
+    border-radius: 10px;
+    background: var(--admin-surface-raised);
+}
+
+.lf-type-tab {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--admin-muted);
+    text-decoration: none;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.lf-type-tab:hover {
+    color: var(--admin-ink);
+}
+
+.lf-type-tab--active {
+    background: var(--admin-surface);
+    color: #4338ca;
+    box-shadow: 0 1px 3px rgb(24 18 52 / 0.12);
+}
+
+[data-admin-theme='dark'] .lf-type-tab--active {
+    background: #312856;
+    color: #e0e7ff;
+    box-shadow: none;
+}
+
+/* Timeline Dots for Lost & Found Statuses */
+.res-timeline-dot--submitted { background: #f59e0b; }
+.res-timeline-dot--published { background: #10b981; }
+.res-timeline-dot--resolved { background: #6366f1; }
+.res-timeline-dot--archived { background: #64748b; }
+.res-timeline-dot--approved { background: #10b981; }
+.res-timeline-dot--returned { background: #6366f1; }
+
+/* Claim Sub-Card & Decision Controls */
+.lf-claim-list {
+    display: grid;
+    gap: 16px;
+}
+
+.lf-claim-card {
+    display: grid;
+    gap: 14px;
+    padding: 18px 20px;
+    border: 1px solid var(--admin-border-subtle);
+    border-radius: 14px;
+    background: var(--admin-surface-raised);
+}
+
+.lf-claim-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+}
+
+.lf-claim-head h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 750;
+    color: var(--admin-ink);
+}
+
+.lf-claim-role {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--admin-muted);
+}
+
+.lf-claim-actions {
+    display: grid;
+    gap: 12px;
+    padding-top: 14px;
+    border-top: 1px solid var(--admin-border-subtle);
+}
+
+.lf-claim-reject-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid #fecdd3;
+    border-radius: 11px;
+    background: #fffafa;
+}
+
+[data-admin-theme='dark'] .lf-claim-reject-form {
+    border-color: #7f1d44;
+    background: #271520;
+}
+
+.lf-claim-reject-form .ev-form-field {
+    gap: 5px;
+}
+
+.lf-claim-reject-form .admin-field {
+    min-height: 40px;
+    padding: 7px 12px;
+}
+
+.lf-claim-reject-form .admin-action {
+    min-height: 40px;
+}
+
+.lf-claim-history {
+    margin: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--admin-border-subtle);
+}
+
+@media (max-width: 1180px) {
+    .lf-claim-reject-form {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lf-root * {
+        transition-duration: 0.01ms !important;
+        transform: none !important;
+    }
+}

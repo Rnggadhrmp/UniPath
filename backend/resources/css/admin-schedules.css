@@ -1,0 +1,199 @@
+/* ==========================================================================
+   UniPath Admin Room Schedule Management — Phases 10.5–10.7 Editorial System
+   Desktop targets: 1920px & 1366px · Light & Dark Mode
+   ========================================================================== */
+
+.sch-root {
+    display: grid;
+    gap: 20px;
+    max-width: 1620px;
+}
+
+.sch-hero-actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+}
+
+/* Day Pill & Time Cell (Schedule Table) */
+.sch-slot-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.sch-day-tile {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.sch-day-tile--1 { background: #ede9fe; border-color: #ddd6fe; color: #4338ca; }
+.sch-day-tile--2 { background: #e0f2fe; border-color: #bae6fd; color: #0369a1; }
+.sch-day-tile--3 { background: #d1fae5; border-color: #a7f3d0; color: #047857; }
+.sch-day-tile--4 { background: #fef3c7; border-color: #fde68a; color: #b45309; }
+.sch-day-tile--5 { background: #fce7f3; border-color: #fbcfe8; color: #be185d; }
+.sch-day-tile--6,
+.sch-day-tile--7 { background: #f1f5f9; border-color: #e2e8f0; color: #475569; }
+
+[data-admin-theme='dark'] .sch-day-tile--1 { background: rgb(99 102 241 / 0.18); border-color: rgb(129 140 248 / 0.34); color: #c7d2fe; }
+[data-admin-theme='dark'] .sch-day-tile--2 { background: rgb(56 189 248 / 0.16); border-color: rgb(56 189 248 / 0.32); color: #7dd3fc; }
+[data-admin-theme='dark'] .sch-day-tile--3 { background: rgb(16 185 129 / 0.16); border-color: rgb(52 211 153 / 0.32); color: #6ee7b7; }
+[data-admin-theme='dark'] .sch-day-tile--4 { background: rgb(245 158 11 / 0.16); border-color: rgb(251 191 36 / 0.34); color: #fcd34d; }
+[data-admin-theme='dark'] .sch-day-tile--5 { background: rgb(236 72 153 / 0.16); border-color: rgb(244 114 182 / 0.34); color: #f9a8d4; }
+[data-admin-theme='dark'] .sch-day-tile--6,
+[data-admin-theme='dark'] .sch-day-tile--7 { background: rgb(148 163 184 / 0.14); border-color: rgb(148 163 184 / 0.28); color: #cbd5e1; }
+
+.sch-slot-copy {
+    min-width: 0;
+}
+
+.sch-slot-time {
+    font-size: 14px;
+    font-weight: 750;
+    color: var(--admin-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.sch-slot-day {
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--admin-muted);
+}
+
+/* Inline Delete Confirmation Popover inside Table Row */
+.sch-delete-details {
+    position: relative;
+}
+
+.sch-delete-details summary {
+    list-style: none;
+    cursor: pointer;
+    color: #be123c;
+    border-color: #fecdd3;
+}
+
+.sch-delete-details summary::-webkit-details-marker {
+    display: none;
+}
+
+.sch-delete-details summary:hover {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+}
+
+[data-admin-theme='dark'] .sch-delete-details summary {
+    color: #fda4af;
+    border-color: #7f1d44;
+}
+
+[data-admin-theme='dark'] .sch-delete-details summary:hover {
+    background: #2f1522 !important;
+    border-color: #be123c !important;
+}
+
+.sch-delete-popover {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + 8px);
+    z-index: 20;
+    display: grid;
+    gap: 12px;
+    width: 300px;
+    padding: 16px;
+    border: 1px solid #fecdd3;
+    border-radius: 12px;
+    background: var(--admin-surface);
+    box-shadow: 0 16px 34px -14px rgb(24 18 52 / 0.35);
+    text-align: start;
+    white-space: normal;
+}
+
+[data-admin-theme='dark'] .sch-delete-popover {
+    border-color: #7f1d44;
+    background: #231c38;
+    box-shadow: 0 18px 36px -12px rgb(6 4 16 / 0.72);
+}
+
+.sch-delete-popover label {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--admin-ink);
+    cursor: pointer;
+}
+
+.sch-delete-popover input[type='checkbox'] {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin-top: 2px;
+    accent-color: #be123c;
+}
+
+/* Availability Preview 3-Column Coverage Bar & Idle Steps */
+.sch-coverage-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    padding: 18px 24px;
+    border: 1px solid var(--admin-border);
+    border-radius: 14px;
+    background: var(--admin-surface);
+    box-shadow: var(--admin-shadow-soft);
+}
+
+.sch-preview-filter-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 0.95fr) auto;
+    align-items: end;
+    gap: 14px;
+}
+
+.sch-idle-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.sch-form-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 16px 20px;
+}
+
+@media (max-width: 1260px) {
+    .sch-preview-filter-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sch-coverage-bar,
+    .sch-idle-grid,
+    .sch-form-grid-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sch-root * {
+        transition-duration: 0.01ms !important;
+        transform: none !important;
+    }
+}

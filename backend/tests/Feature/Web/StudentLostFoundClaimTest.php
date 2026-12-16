@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -97,6 +98,23 @@ final class StudentLostFoundClaimTest extends TestCase
         $this->login($claimantB);
         $this->get(route('portal.lost-found.claims'))->assertOk()->assertSee('Menunggu tinjauan')
             ->assertDontSee(route('portal.lost-found.claims.show', $claimA));
+    }
+
+    public function test_mobile_duplicate_claim_returns_the_safe_item_error(): void
+    {
+        $claimant = $this->user('UJI-CLAIMANT');
+        [$item] = $this->item($this->user('UJI-REPORTER'), 'Barang uji');
+        $this->claim($claimant, $item);
+        Sanctum::actingAs($claimant);
+
+        $this->post(route('api.v1.lost-found.claims.store', $item), [
+            'evidence_description' => 'Gantungan sintetis untuk bukti uji.',
+        ], ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonPath('message', 'Data permintaan tidak valid.')
+            ->assertJsonPath('errors.item.0', 'Anda sudah memiliki klaim yang menunggu tinjauan untuk barang ini.');
+        $this->assertDatabaseCount('lost_found_claims', 1);
     }
 
     public function test_private_or_removed_item_metadata_stays_hidden_and_claims_remain_visible(): void

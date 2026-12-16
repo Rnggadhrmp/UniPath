@@ -4,10 +4,9 @@
 
 @section('content')
     <article class="shell events-page student-service report-page lf-edition">
-        <a class="event-action student-back" href="{{ route('portal.lost-found.mine') }}">
-            <span aria-hidden="true">←</span> Kembali ke laporan saya
-        </a>
-        <header class="events-heading lf-heading">
+        <x-portal.back-link :href="route('portal.lost-found.mine')">Kembali ke laporan saya</x-portal.back-link>
+        <header class="events-heading lf-heading lf-personal">
+            @include('portal.lost-found.illustration', ['category' => $item->category])
             @include('portal.lost-found.public-labels')
             <h1>{{ $item->title }}</h1>
             <span class="event-status" data-lf-status="{{ $item->status }}">{{ \App\Models\LostFoundItem::STATUSES[$item->status] ?? 'Status tidak tersedia' }}</span>

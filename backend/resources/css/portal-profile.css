@@ -1,0 +1,91 @@
+.student-avatar:has([data-student-photo]) { position:relative }
+.student-avatar img[data-student-photo] { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; object-fit:cover; background:var(--pm-card,#eeeaff) }
+.dash-v4.pm {
+    --pm-card:light-dark(#fffefa,#252135);
+    --pm-red:light-dark(#aa263f,#ffacb8);
+    width:min(1390px,88%); padding-top:clamp(24px,2.5vw,48px);
+}
+.pm h1 { margin:32px 0; font-size:clamp(33px,3vw,49px); letter-spacing:-.04em }
+.pm .dv-identity::after { grid-row:1/4 }
+.pm .dv-identity h2 { grid-column:1/3; color:white; font-size:clamp(26px,2.3vw,43px); margin:0 }
+.pm .dv-identity .pm-btn { grid-column:1/3; justify-self:start }
+.pm .dv-info dl { display:grid; gap:22px }
+.pm .dv-info dl div { display:grid; grid-template-columns:32% 1fr; gap:12px; padding:0; border:none }
+.pm .dv-info dd { margin:0; font-size:clamp(14px,1vw,19px) }
+.pm .dv-info p { margin-top:26px }
+.pm .dv-profile { margin-bottom:clamp(24px,3vw,56px) }
+.pm .pm-btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:10px; padding:10px 24px;
+    min-height:clamp(44px,2.65vw,50px); border:1px solid var(--dv-edge); border-radius:13px;
+    background:var(--pm-card); color:var(--dv-link); text-decoration:none; font:inherit; font-size:clamp(14px,.87vw,16px);
+    font-weight:700; cursor:pointer; transition:box-shadow .25s,border-color .25s;
+}
+.pm .primary { background:var(--dv-link); color:var(--pm-card) }
+.pm .pm-btn:disabled { opacity:.58; cursor:not-allowed }
+.pm .danger,.pm p[role=alert] { color:var(--pm-red) }
+.pm .pm-btn:is(:hover,:focus-visible) { box-shadow:0 4px 18px #7962ee38; border-color:var(--dv-link); text-decoration:none }
+.pm :focus-visible { outline:3px solid var(--dv-link); outline-offset:3px }
+.pm .pm-btn svg,.pm-row svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round }
+.pm-row { display:grid; grid-template-columns:auto 1fr 1.5fr minmax(185px,16%); align-items:center; gap:18px; padding:30px 0; border-top:1px solid var(--dv-edge); font-size:clamp(15px,1vw,18px) }
+.pm-row svg { width:44px; height:44px; padding:11px; color:var(--dv-link); border-radius:13px; background:light-dark(#eeebff,#38304d) }
+.pm-row h2 { font-size:clamp(18px,1.2vw,22px); margin:0 }
+.pm-row p,.pm .dv-info p,.pm-panel p { font-size:clamp(14px,.92vw,17px); line-height:1.5 }
+.pm-row p { margin:6px 0 0 }
+.pm-row:last-of-type { border-bottom:1px solid var(--dv-edge); margin-bottom:32px }
+.pm-editor { display:grid; grid-template-columns:40% minmax(0,1fr); gap:4%; margin-top:55px }
+.pm-editor header { padding-top:42px }
+.pm-editor header p { max-width:38ch }
+.pm-editor header::after { content:""; display:block; width:70%; height:clamp(200px,19vw,350px); margin:40px auto 0 0; background:url('../images/student-dashboard/identity.svg') center/contain no-repeat }
+.pm-panel,.pm dialog { min-width:0; padding:clamp(24px,3vw,58px); border:1px solid var(--dv-edge); border-radius:26px; background:var(--pm-card); box-shadow:var(--dv-depth); color:var(--ink) }
+.pm dialog { max-width:min(530px,92%) }
+.pm dialog::backdrop { background:#16102788 }
+.pm-panel h2 { font-size:clamp(22px,1.7vw,31px); padding-bottom:24px; margin:0 0 32px; border-bottom:1px solid var(--dv-edge) }
+.pm-panel label { display:block; margin:26px 0 10px; font-weight:700 }
+.pm-panel input { accent-color:var(--dv-link); font:inherit; font-weight:500 }
+.pm-panel input:not([type=checkbox],[type=radio]) { display:block; width:100%; min-width:0; padding:14px; color:var(--ink); border-radius:13px; background:light-dark(#fffefc,#201c30); border:1px solid light-dark(#bdb7d3,#776d92); margin-top:10px }
+.pm-panel input:read-only:not([type=file]) { color:var(--muted) }
+.pm-secret { position:relative }
+.pm .pm-secret input { padding-right:114px }
+.pm-secret button { position:absolute; right:4px; top:3px; bottom:3px; border:none; color:var(--dv-link); cursor:pointer; font-weight:700; background:transparent }
+.pm-actions,.pm-themes { display:flex; flex-wrap:wrap; gap:14px; justify-content:flex-end; margin-top:42px }
+.pm-actions [data-remove-photo] { margin-right:auto }
+.pm-themes label { flex:1; cursor:pointer; margin-top:0 }
+.pm-themes input { float:right }
+.pm-panel input:is([type=radio],[type=checkbox]) { width:20px; height:20px; vertical-align:middle }
+.pm-sample { display:block; padding:10%; margin-bottom:16px; background:#f7f5ff; border-radius:15px; border:1px solid var(--dv-edge) }
+.pm-sample.dark { background:#211a39 }
+.pm-sample::before,.pm-sample::after { content:""; display:block; height:clamp(30px,4vw,76px); border-radius:7px; background:radial-gradient(circle at 16% 50%,#d6ceff 7%,transparent 8%),#433683 }
+.pm-sample::after { margin-top:5%; background:linear-gradient(90deg,#aca1ed55 48%,transparent 48% 52%,#aca1ed55 52%); height:clamp(22px,3vw,54px) }
+.pm-themes label:has(:checked) .pm-sample { outline:2px solid var(--dv-link) }
+.pm-panel input::file-selector-button {
+    border:1px solid var(--dv-edge); background:var(--pm-card); color:var(--dv-link);
+    border-radius:10px; min-height:44px; padding:0 16px; margin-right:12px;
+    font:inherit; font-weight:700; cursor:pointer;
+}
+.pm-panel input::file-selector-button:hover { box-shadow:0 3px 12px #7962ee38 }
+.pm-preview { position:relative; width:min(250px,80%); aspect-ratio:1; margin:auto }
+.pm-preview .student-avatar,.pm-preview>img { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; object-fit:cover; font-size:48px }
+.pm p[role=status]:not(:empty) { color:light-dark(#116554,#80ddc1); font-weight:bold; margin-top:22px }
+@media(max-width:900px){
+    .pm-editor { display:block; margin-top:22px }
+    .pm-editor header { padding:0; margin-bottom:24px }
+    .pm-editor header::after { display:none }
+    .pm-editor h1 { margin:10px 0 }
+    .pm-row { grid-template-columns:auto 1fr; gap:10px 16px; padding:18px 0 }
+    .pm-row :is(div,a) { grid-column:2; justify-self:start }
+}
+@media(max-width:600px){
+    .dash-v4.pm { width:calc(100% - 36px); padding-top:18px }
+    .pm h1 { margin:24px 0 18px }
+    .pm .dv-profile { margin-top:0 }
+    .pm .dv-identity::after { grid-row:1 }
+    .pm .dv-identity h2, .pm .dv-identity .pm-btn { grid-column:1/-1 }
+    .pm .dv-identity h2 { font-size:clamp(23px,6.4vw,26px); overflow-wrap:anywhere }
+    .pm .dv-info { padding:20px }
+    .pm .dv-info dl div { grid-template-columns:31% 1fr; gap:6px }
+    .pm-panel { padding:18px; border-radius:18px }
+    .pm-actions .pm-btn { width:100% }
+    .pm .dv-identity .pm-btn { padding-inline:14px }
+    .pm .portal-back { max-width:calc(100% - 52px) }
+}
+@media(prefers-reduced-motion:reduce){.pm .pm-btn { transition:none }}

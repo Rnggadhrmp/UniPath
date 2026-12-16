@@ -1,6 +1,6 @@
 @php
     $campusLinks = [
-        ['Beranda', 'portal.home', 'portal.home'],
+        ['Beranda', $homeRoute, $homeRoute],
         ['Lokasi', 'portal.locations.index', 'portal.locations.*'],
         ['Agenda', 'portal.events.index', 'portal.events.*'],
         ['Asisten Kampus', 'portal.assistant.index', 'portal.assistant.*'],
@@ -22,20 +22,21 @@
             <a href="{{ route($route) }}" @if (request()->routeIs($route, $routes)) aria-current="{{ request()->routeIs($route) ? 'page' : 'location' }}" @endif>{{ $label }}</a>
         </li>
     @endforeach
+    @if ($hasStudentNavigation)
+        <li>
+            <details class="portal-nav-group portal-student-nav" data-portal-disclosure>
+                <summary @class(['portal-nav-current' => $studentSection])>Layanan mahasiswa</summary>
+                <ul class="portal-nav-panel">
+                    @foreach ($studentLinks as [$label, $route, $routes])
+                        <li>
+                            <a href="{{ route($route) }}" @if (request()->routeIs($route, ...((array) $routes))) aria-current="{{ request()->routeIs($route) ? 'page' : 'location' }}" @endif>{{ $label }}</a>
+                        </li>
+                    @endforeach
+                </ul>
+            </details>
+        </li>
+    @endif
 </ul>
-
-@if ($hasStudentNavigation)
-    <details class="portal-nav-group portal-student-nav" data-portal-disclosure>
-        <summary @class(['portal-nav-current' => $studentSection])>Layanan mahasiswa</summary>
-        <ul class="portal-nav-panel">
-            @foreach ($studentLinks as [$label, $route, $routes])
-                <li>
-                    <a href="{{ route($route) }}" @if (request()->routeIs($route, ...((array) $routes))) aria-current="{{ request()->routeIs($route) ? 'page' : 'location' }}" @endif>{{ $label }}</a>
-                </li>
-            @endforeach
-        </ul>
-    </details>
-@endif
 
 @if (! $hasStudentNavigation)
     <a class="portal-session-link" href="{{ route('portal.login') }}" @if (request()->routeIs('portal.login')) aria-current="page" @endif>Masuk</a>

@@ -12,14 +12,18 @@
 @section('title', $title.' · UniPath')
 
 @section('content')
-    <div class="location-edition location-edition-unavailable loc-v3">
-        <div class="loc-v3-shell">
+    <x-portal.campus-motion />
+    <div class="location-edition location-edition-unavailable loc-v4">
+        <div class="loc-v4-shell">
             <div class="loc-unavailable-wrap">
                 <section @class([
                     'loc-unavailable-card',
                     'loc-unavailable-card-503' => $isUnavailable,
                     'loc-unavailable-card-404' => ! $isUnavailable,
                 ]) aria-labelledby="loc-unavailable-heading" role="{{ $isUnavailable ? 'alert' : 'status' }}">
+                    <div class="loc-unavailable-actions">
+                        <x-portal.back-link :href="route('portal.locations.index')">Kembali ke daftar gedung</x-portal.back-link>
+                    </div>
                     <div class="loc-unavailable-head">
                         <p class="loc-eyebrow">Lokasi kampus</p>
                         <span @class([
@@ -31,16 +35,6 @@
 
                     <h1 id="loc-unavailable-heading">{{ $title }}</h1>
                     <p class="loc-unavailable-copy">{{ $message }}</p>
-
-                    <div class="loc-unavailable-actions">
-                        <a @class([
-                            'loc-unavailable-cta',
-                            'loc-unavailable-cta-primary' => ! $isUnavailable,
-                            'loc-unavailable-cta-secondary' => $isUnavailable,
-                        ]) href="{{ route('portal.locations.index') }}">
-                            <span aria-hidden="true">←</span> Kembali ke daftar gedung
-                        </a>
-                    </div>
                 </section>
             </div>
         </div>

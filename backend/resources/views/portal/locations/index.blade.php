@@ -3,6 +3,7 @@
 @section('title', 'Lokasi kampus · UniPath')
 
 @section('content')
+    <x-portal.campus-motion />
     @php
         $hasInvalidSearch = (bool) ($invalidSearch ?? false);
         $hasInvalidPage = (bool) ($invalidPage ?? false);
@@ -10,19 +11,19 @@
         $hasResetCondition = $term !== '' || $hasInvalidSearch || $hasInvalidPage || ($buildings && ! $buildings->onFirstPage());
         $currentPage = $buildings ? $buildings->currentPage() : 1;
         $perPage = $buildings ? $buildings->perPage() : 8;
+        $returnQuery = ($term !== '' ? ['q' => $term] : []) + ($currentPage > 1 ? ['page' => $currentPage] : []);
         $visibleCount = $buildings ? $buildings->count() : 0;
     @endphp
 
-    <div class="location-edition location-edition-index loc-v3">
-        <div class="loc-v3-shell">
+    <div class="location-edition location-edition-index loc-v4">
+        <div class="loc-v4-shell">
             <header class="loc-command-bar">
                 <div class="loc-command-main">
                     <div class="loc-command-title">
-                        <p class="loc-eyebrow">Direktori lokasi · Fakultas Teknik UNP</p>
-                        <h1>Gedung dan ruang FT UNP</h1>
+                        <p class="loc-eyebrow">Direktori / FT UNP</p>
+                        <h1>Gedung dan ruang</h1>
+                        <p>Temukan gedung, lalu lihat daftar lantai dan ruang yang dipublikasikan.</p>
                     </div>
-
-                    <span class="loc-vrule" aria-hidden="true"></span>
 
                     <form class="loc-search-form" method="get" action="{{ route('portal.locations.index') }}" role="search" aria-label="Cari gedung kampus">
                         <label class="loc-sr-only" for="pencarian-gedung">Nama atau kode gedung</label>
@@ -40,7 +41,7 @@
                                     type="search"
                                     value="{{ $term }}"
                                     maxlength="120"
-                                    placeholder="Cari nama atau kode gedung (mis. GDA, Teknik Elektro)..."
+                                    placeholder="Nama atau kode gedung"
                                     @if ($hasInvalidSearch) aria-invalid="true" aria-describedby="pesan-pencarian" @endif>
                                 <button class="loc-search-submit" type="submit">Cari gedung</button>
                             </div>
@@ -63,9 +64,10 @@
 
                 <div class="loc-command-meta">
                     <span class="loc-meta-summary">Urut abjad · 8 gedung/halaman</span>
-                    <span class="loc-vrule loc-vrule-sm" aria-hidden="true"></span>
-                    <a class="loc-assistant-link" href="{{ route('portal.assistant.index') }}">Tanya Asisten Kampus <span aria-hidden="true">→</span></a>
                 </div>
+                <figure class="loc-campus">
+                    <figcaption>ILUSTRATIF · BUKAN PETA FAKTUAL</figcaption>
+                </figure>
             </header>
 
             <div class="loc-workspace">
@@ -112,7 +114,7 @@
                                     @endif
                                 </p>
                                 @if ($term !== '' || ! $buildings->onFirstPage())
-                                    <a class="loc-state-recovery" href="{{ route('portal.locations.index') }}">Kembali ke seluruh daftar gedung</a>
+                                    <x-portal.back-link :href="route('portal.locations.index')">Kembali ke seluruh daftar gedung</x-portal.back-link>
                                 @endif
                             </div>
                         @else
@@ -120,31 +122,18 @@
                                 @foreach ($buildings as $building)
                                     @php
                                         $itemNumber = (($currentPage - 1) * $perPage) + $loop->iteration;
-                                        $publicDescription = is_string($building->description ?? null) && trim($building->description) !== ''
-                                            ? trim($building->description)
-                                            : null;
                                     @endphp
                                     <li>
-                                        <a class="loc-building-card" href="{{ route('portal.locations.show', $building->code) }}">
-                                            @include('portal.locations.partials.building-thumb', ['code' => $building->code])
+                                        <a class="loc-building-card" href="{{ route('portal.locations.show', ['code' => $building->code] + $returnQuery) }}">
+                                            @include('portal.locations.partials.building-thumb', ['code' => $building->code, 'showCodeBadge' => false])
 
                                             <div class="loc-card-info">
-                                                <div class="loc-card-top">
-                                                    <div class="loc-card-meta">
-                                                        <span class="loc-card-code">{{ sprintf('%02d', $itemNumber) }} · KODE {{ $building->code }}</span>
-                                                        <span class="loc-card-slug" aria-hidden="true">/lokasi/{{ $building->code }}</span>
-                                                    </div>
-                                                    <strong class="loc-card-name">{{ $building->name }}</strong>
-                                                    <p class="loc-card-desc">
-                                                        {{ $publicDescription ?? 'Buka detail untuk melihat deskripsi publik, daftar lantai, dan daftar ruang.' }}
-                                                    </p>
-                                                </div>
-
-                                                <div class="loc-card-foot">
-                                                    <span class="loc-card-slug-mobile" aria-hidden="true">/lokasi/{{ $building->code }}</span>
-                                                    <span class="loc-card-cta" aria-hidden="true">Lihat detail →</span>
-                                                </div>
+                                                <span class="loc-card-code">{{ sprintf('%02d', $itemNumber) }} · KODE {{ $building->code }}</span>
+                                                <strong class="loc-card-name">{{ $building->name }}</strong>
                                             </div>
+                                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M4 12h16m-7-7 7 7-7 7"/>
+                                            </svg>
                                         </a>
                                     </li>
                                 @endforeach
@@ -161,13 +150,12 @@
                 </section>
 
                 <div class="loc-support-pane">
-                    <div class="loc-support-skyline">
-                        @include('portal.locations.partials.campus-architecture')
-                    </div>
-
                     @include('portal.locations.android', ['context' => 'index'])
                 </div>
             </div>
         </div>
     </div>
+    <a class="loc-assistant-fab" href="{{ route('portal.assistant.index') }}" aria-label="Tanya Asisten Kampus">
+        <span aria-hidden="true">Tanya Asisten Kampus</span>
+    </a>
 @endsection

@@ -5,28 +5,34 @@
 @endsection
 
 @section('content')
+    <x-portal.campus-motion />
     @php
         $floorCollection = collect($floors ?? [])->values();
         $floorCount = $floorCollection->count();
         $roomCount = $floorCollection->sum(fn ($floor): int => collect($floor['rooms'] ?? [])->count());
+        $query = request()->query();
+        $returnQuery = [];
+        if (is_string($query['q'] ?? null) && mb_strlen($query['q']) <= 120 && trim($query['q']) !== '') {
+            $returnQuery['q'] = trim($query['q']);
+        }
+        $page = filter_var($query['page'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]);
+        if ($page !== false) {
+            $returnQuery['page'] = $page;
+        }
         $hasDescription = filled($building['description'] ?? null);
     @endphp
 
-    <article class="location-edition location-edition-show loc-v3">
-        <div class="loc-v3-shell">
+    <article class="location-edition location-edition-show loc-v4">
+        <div class="loc-v4-shell">
             <header class="loc-detail-masthead">
                 <div class="loc-detail-masthead-main">
                     <div class="loc-detail-breadcrumb">
-                        <a class="loc-back-link" href="{{ route('portal.locations.index') }}">
-                            <span aria-hidden="true">←</span> Kembali ke daftar gedung
-                        </a>
-                        <span class="loc-crumb-sep" aria-hidden="true">/</span>
+                        <x-portal.back-link :href="route('portal.locations.index', $returnQuery)">Kembali ke daftar gedung</x-portal.back-link>
                         <span class="loc-crumb-code">Kode gedung {{ $building['code'] }}</span>
                     </div>
 
                     <div class="loc-detail-title-row">
                         <h1>{{ $building['name'] }}</h1>
-                        <span class="loc-code-pill" aria-hidden="true">{{ $building['code'] }}</span>
                     </div>
 
                     @if ($hasDescription)
@@ -36,11 +42,11 @@
 
                 <dl class="loc-detail-stats" aria-label="Ringkasan publik gedung">
                     <div class="loc-stat-item">
-                        <dt>Terpublikasi publik</dt>
+                        <dt>Lantai terpublikasi</dt>
                         <dd>{{ $floorCount }} Lantai</dd>
                     </div>
                     <div class="loc-stat-item">
-                        <dt>Nama &amp; kode ruang</dt>
+                        <dt>Ruang terpublikasi</dt>
                         <dd>{{ $roomCount }} Ruang</dd>
                     </div>
                     <div class="loc-stat-item">
@@ -48,13 +54,19 @@
                         <dd>/lokasi/{{ $building['code'] }}</dd>
                     </div>
                 </dl>
+                <div class="loc-detail-stack-area">
+                    @include('portal.locations.partials.floor-stack', [
+                        'floors' => $floorCollection,
+                        'showAnchors' => false,
+                    ])
+                </div>
             </header>
 
             <div @class(['loc-detail-workspace', 'loc-detail-workspace-no-anchors' => $floorCount === 0])>
                 @if ($floorCount > 0)
                     <nav class="loc-detail-anchors" aria-label="Lompat ke lantai">
                         <div class="loc-floor-anchors-head">
-                            <span class="loc-floor-anchors-label">Tautan jangkar lantai</span>
+                            <span class="loc-floor-anchors-label">Lompat ke lantai</span>
                             <span class="loc-floor-anchors-count">{{ $floorCount }} lantai tersedia</span>
                         </div>
                         <ul class="loc-floor-anchor-list">
@@ -72,7 +84,6 @@
                                 </li>
                             @endforeach
                         </ul>
-                        <p class="loc-floor-anchors-help">Seluruh lantai ditampilkan pada daftar utama; tautan jangkar menggulir ke bagian lantai terkait.</p>
                     </nav>
                 @endif
 
@@ -101,11 +112,9 @@
                                     <li id="lantai-{{ $loop->iteration }}" class="loc-floor-section">
                                         <header class="loc-floor-section-head">
                                             <div class="loc-floor-section-title">
-                                                <span class="loc-floor-tag" aria-hidden="true">L{{ $loop->iteration }}</span>
                                                 <h3>{{ $floor['label'] }}</h3>
                                                 <span class="loc-floor-room-count">· {{ $floorRoomsCount }} ruang terpublikasi</span>
                                             </div>
-                                            <span class="loc-floor-anchor-id" aria-hidden="true">#lantai-{{ $loop->iteration }}</span>
                                         </header>
 
                                         @if ($floorRoomsCount === 0)
@@ -115,7 +124,9 @@
                                                 @foreach ($floorRooms as $room)
                                                     <li class="loc-room-row">
                                                         <div class="loc-room-name-wrap">
-                                                            <span class="loc-room-index" aria-hidden="true">{{ sprintf('%02d', $loop->iteration) }}</span>
+                                                            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+                                                                <path d="M3 23V3h16v20M1 23h22M7 22V6l9-2v18M13 14h1"/>
+                                                            </svg>
                                                             <strong class="loc-room-name">{{ $room['name'] }}</strong>
                                                         </div>
                                                         <span class="loc-room-code">{{ $room['code'] }}</span>
@@ -129,13 +140,6 @@
                         @endif
                     </div>
                 </section>
-
-                <div class="loc-detail-stack-area">
-                    @include('portal.locations.partials.floor-stack', [
-                        'floors' => $floorCollection,
-                        'showAnchors' => false,
-                    ])
-                </div>
 
                 <div class="loc-detail-android-area">
                     @include('portal.locations.android', ['context' => 'detail'])

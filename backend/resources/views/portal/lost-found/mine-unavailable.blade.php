@@ -9,6 +9,6 @@
             <h1>{{ $heading }}</h1>
             <p class="intro">{{ ($serviceUnavailable ?? false) ? 'Silakan coba lagi nanti.' : 'Buka laporan pribadi Anda untuk melihat laporan yang tersedia di akun ini.' }}</p>
         </header>
-        <a class="event-action" href="{{ route('portal.lost-found.mine') }}">Kembali ke laporan saya</a>
+        <x-portal.back-link :href="route('portal.lost-found.mine')">Kembali ke laporan saya</x-portal.back-link>
     </section>
 @endsection

@@ -142,6 +142,25 @@ final class StudentNotificationTest extends TestCase
             ->assertSee('portal-notification-badge-unavailable', false);
     }
 
+    public function test_notification_actions_keep_the_application_subdirectory(): void
+    {
+        $student = $this->user('UJI-A');
+        StudentReservationTest::createReservationSchema();
+        DB::table('reservations')->insert(['id' => 17, 'user_id' => $student->id, 'room_id' => 1,
+            'starts_at' => '2026-12-02 18:30:00', 'ends_at' => '2026-12-02 19:30:00']);
+        $id = $this->notification($student, 'reservation', '17', 'confirmed');
+        $this->signInStudent($student);
+        $base = '/backend/public';
+        $response = $this->withServerVariables([
+            'SCRIPT_NAME' => $base.'/index.php',
+            'SCRIPT_FILENAME' => public_path('index.php'),
+        ])->get('http://localhost'.$base.'/akun/notifikasi')->assertOk();
+
+        $this->assertSame($base, request()->getBaseUrl());
+        $response->assertSee('href="http://localhost'.$base.'/riwayat-reservasi/17"', false)
+            ->assertSee('action="http://localhost'.$base.'/akun/notifikasi/'.$id.'/baca"', false);
+    }
+
     public function test_destinations_check_current_ownership_and_batch_each_resource(): void
     {
         $student = $this->user('UJI-A');

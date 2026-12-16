@@ -8,6 +8,11 @@
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('branding/unipath-icon-16.png') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('branding/unipath-icon-32.png') }}">
     <script>
+        // Cegah menu seluler sempat terbuka. Pulihkan tautan jika modul gagal dimuat.
+        document.documentElement.dataset.menuPending = '';
+        document.addEventListener('DOMContentLoaded', () => {
+            delete document.documentElement.dataset.menuPending;
+        }, { once: true });
         try {
             const theme = localStorage.getItem('unipath.portal.theme');
             if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
@@ -15,16 +20,16 @@
             // CSS mengikuti preferensi sistem jika penyimpanan tidak tersedia.
         }
     </script>
-    @vite(['resources/css/portal.css', 'resources/js/portal.js'])
+    @vite(['resources/css/portal.css', 'resources/css/portal-navbar.css', 'resources/js/portal.js'])
 </head>
 <body>
     @php($portalUser = auth('student')->user())
-    @php($isStudentSession = session()->get(\App\Http\Controllers\StudentSessionController::SESSION_KEY) === true)
-    @php($hasStudentNavigation = $isStudentSession && $portalUser?->role === 'student' && $portalUser->is_active && ! $portalUser->trashed())
+    @php($hasStudentNavigation = \App\Http\Middleware\EnsureStudentPortalSession::valid(request()))
+    @php($homeRoute = $hasStudentNavigation ? 'portal.account' : 'portal.home')
     <a class="skip-link" href="#konten">Lewati ke konten utama</a>
     <header class="site-header" data-portal-header @if ($hasStudentNavigation) data-portal-student @endif>
         <div class="shell header-inner">
-            <a class="brand" href="{{ route('portal.home') }}" aria-label="UniPath, beranda">
+            <a class="brand" href="{{ route($homeRoute) }}" aria-label="UniPath, beranda">
                 <img src="{{ asset('branding/unipath-symbol-dark.png') }}" width="40" height="40" alt="">
                 <span>UniPath <small>FT UNP</small></span>
             </a>
@@ -56,6 +61,9 @@
         </div>
     </header>
     <main id="konten" tabindex="-1">
+        @if (request()->routeIs('portal.lost-found.*', 'portal.reports.*', 'portal.classrooms.*', 'portal.reservations.*'))
+            <x-portal.campus-motion />
+        @endif
         @yield('content')
     </main>
     <footer class="site-footer">

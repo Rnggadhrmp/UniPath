@@ -11,19 +11,21 @@
             'description' => ['label' => 'Deskripsi laporan', 'type' => 'textarea', 'min' => 10, 'max' => 5000, 'help' => 'Jelaskan kondisi fasilitas dan dampaknya. Hindari memasukkan nomor telepon, NIM, atau data pribadi.'],
         ];
     @endphp
-    <section class="shell events-page student-service student-form-page facility-edition" aria-labelledby="judul-laporan">
-        <a class="event-action student-back" href="{{ route('portal.reports.index') }}"><span aria-hidden="true">←</span> Kembali ke riwayat laporan</a>
-        <header class="events-heading facility-heading">
-            <p class="eyebrow">Laporan fasilitas</p>
+    <section class="care-v4 care-form" aria-labelledby="judul-laporan">
+        <header>
+            @include('portal.reports.back')
+            <p class="care-kicker">Fasilitas &nbsp; / &nbsp; Laporan baru</p>
             <h1 id="judul-laporan">Laporkan masalah fasilitas</h1>
-            <p class="intro">Admin akan memverifikasi laporan. Anda dapat mengikuti statusnya dari riwayat laporan.</p>
+            <p>Admin akan memverifikasi laporan. Anda dapat mengikuti statusnya dari riwayat laporan.</p>
+            <div class="care-art care-board" aria-hidden="true"></div>
+            <p><strong>Jika ada bahaya langsung,</strong><br> hubungi petugas kampus.</p>
         </header>
 
         @if ($categories->isEmpty())
             <p class="agenda-message student-message" role="status">{{ $error ?? 'Belum ada kategori laporan yang aktif. Coba kembali nanti.' }}</p>
         @else
             <div class="facility-layout">
-                <form class="facility-card portal-auth-form portal-report-form" method="post" action="{{ route('portal.reports.store') }}" data-portal-report-form>
+                <form class="care-panel portal-report-form" method="post" action="{{ route('portal.reports.store') }}" data-portal-report-form>
                     @csrf
                     <input type="hidden" name="_submission" value="{{ $token }}">
                     @if ($issues->any() || $error)
@@ -34,9 +36,9 @@
                         ])
                     @endif
 
-                    <h2>Formulir laporan baru</h2>
+                    <h2>Informasi laporan</h2>
                     <p class="portal-report-guidance">Semua kolom wajib diisi.</p>
-                    <div class="student-fields student-fields-single">
+                    <div class="care-fields">
                         <fieldset class="facility-categories">
                             <legend>{{ $fields['report_category_id']['label'] }} <span aria-hidden="true">*</span></legend>
                             <div class="facility-category-options">
@@ -83,18 +85,10 @@
                     </div>
 
                     <div class="portal-report-actions">
-                        <button class="button facility-primary" type="submit">Kirim laporan</button>
+                        <button class="care-action" type="submit">Kirim laporan</button>
                         <p role="status" data-portal-report-loading></p>
                     </div>
                 </form>
-                <aside class="facility-card facility-guidance" aria-labelledby="panduan-laporan">
-                    <h2 id="panduan-laporan">Panduan pelaporan</h2>
-                    <ul>
-                        <li>Pilih kategori yang paling sesuai dengan masalah fasilitas.</li>
-                        <li>Sebutkan letak fasilitas agar petugas dapat menemukannya.</li>
-                        <li>Jika ada bahaya langsung, hubungi petugas kampus.</li>
-                    </ul>
-                </aside>
             </div>
         @endif
     </section>

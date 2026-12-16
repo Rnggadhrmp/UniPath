@@ -1,0 +1,227 @@
+/* Beranda publik. Ukuran dan susunan tetap saat tema berubah. */
+.campus-motion:has(~ .hp-v4) {
+    mask-image: linear-gradient(90deg, black, #0002 9% 91%, black);
+}
+.hp-v4 {
+    --hp-link: light-dark(#4839c5, #c3b6ff);
+    --hp-panel: light-dark(#fffefa, #252135);
+    --hp-line: light-dark(#dfdce6, #453d59);
+    --hp-plum: light-dark(#2b2057, #372a63);
+    --hp-depth: 0 12px 34px light-dark(#1e123d17,#09051855), 0 2px 5px #1e123d0d;
+    --hp-gap: clamp(18px, 1.25vw, 24px);
+    width: min(1520px, 88%);
+    margin-inline: auto;
+    padding-bottom: clamp(48px, 4vw, 76px);
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    font-size: clamp(16px, 1.25vw, 19px);
+}
+.hp-v4 section { scroll-margin-top: 96px }
+.hp-v4 figure { margin: 0; text-align: center }
+.hp-v4 figcaption { font-size: 14px; color: var(--muted) }
+.hp-v4 :is(h1,h2,h3) { line-height: 1.2; font-weight: 800; letter-spacing: -.04em }
+.hp-v4 h2 { margin-block: 10px 32px; font-size: clamp(32px, 3vw, 42px) }
+.hp-v4 h3 { font-size: clamp(21px, 1.9vw, 26px) }
+.hp-v4 .hp-tag { color: var(--hp-link); font-size: 14px; letter-spacing: .1em; font-weight: 800; text-transform: uppercase }
+.hp-v4 a:not(.loc-assistant-fab), .hp-v4 summary {
+    color: var(--hp-link);
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: 700;
+    min-height: 44px;
+    transition: text-shadow .25s, box-shadow .25s, transform .25s;
+}
+.hp-v4 a:not(.loc-assistant-fab), .hp-ai strong { display: inline-flex; align-items: center; gap: 9px }
+.hp-v4 :is(a,summary):is(:hover,:focus-visible) { text-shadow: 0 0 14px light-dark(#5840dc55,#cbb4ff80) }
+.hp-v4 :is(a,summary):focus-visible { outline: 3px solid var(--hp-link); outline-offset: 4px }
+.hp-v4 a:not(.loc-assistant-fab):active { transform: scale(.99) }
+.hp-v4 svg { flex: none }
+.hp-hero {
+    display: grid;
+    grid-template-columns: 51% 49%;
+    align-items: center;
+    padding-block: clamp(48px,4vw,72px) clamp(62px,5vw,96px);
+}
+.hp-hero h1 { font-size: min(4.55vw,80px); margin-block: .4em .3em; line-height: 1.15 }
+.hp-hero h1 span { display: block; color: var(--hp-link) }
+.hp-hero h1 + p { max-width: min(46ch,94%); color: var(--muted) }
+.hp-actions { display: flex; gap: 16px; margin-top: 32px }
+.hp-hero .hp-actions a {
+    justify-content: center;
+    background: var(--hp-panel);
+    border: 1px solid var(--hp-line);
+    border-radius: 13px;
+    min-height: 52px;
+    padding: 10px 32px;
+    font-size: 18px;
+    box-shadow: var(--hp-depth);
+}
+.hp-hero .hp-actions a:first-child { background: var(--hp-link); border-color: transparent; color: light-dark(white,#251940) }
+.hp-hero .hp-actions a:hover, .hp-v4 .hp-public > :has(a:hover), .hp-v4 .hp-ai:hover { box-shadow: var(--hp-depth),0 0 20px #9982ee42 }
+.hp-campus { position: relative; isolation: isolate; aspect-ratio: 700/456 }
+.hp-campus svg { width: 100%; position: absolute; inset: 0; color: var(--hp-link); opacity: .6; z-index: -2 }
+.hp-campus::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url('../images/explorer-v4/mint.svg') 100% 75% / 32% auto no-repeat,
+        url('../images/explorer-v4/terracotta.svg') 0 55% / 31% auto no-repeat,
+        url('../images/explorer-v4/campus.svg') 60% top / 80% auto no-repeat;
+    filter: drop-shadow(0 16px 14px #26145730);
+}
+.hp-campus .loc-assistant-fab { position: absolute; top: 14%; right: 12%; bottom: auto }
+.hp-public { display: grid; grid-template-columns: 48.5% 1fr; gap: var(--hp-gap) }
+.hp-public > *, .hp-android { background: var(--hp-panel); border: 1px solid var(--hp-line); border-radius: 24px; box-shadow: var(--hp-depth) }
+.hp-public > div {
+    position: relative;
+    padding: clamp(22px,1.65vw,32px) 34% 14px 32px;
+    transition: box-shadow .25s;
+}
+.hp-public > div p { margin: 9px 0; color: var(--muted); font-size: 16px }
+.hp-public > div a::after { content: ""; position: absolute; inset: 0; border-radius: 24px }
+.hp-directory::before, .hp-lost img {
+    position: absolute;
+    width: 30%;
+    height: 90%;
+    top: 5%;
+    right: 2%;
+    object-fit: contain;
+    pointer-events: none;
+    filter: drop-shadow(0 9px 8px #26145730);
+}
+.hp-directory::before { content: ""; background: url('../images/explorer-v4/mint.svg') center / contain no-repeat }
+.hp-lost { background: light-dark(#fff8ee,#312936) }
+.hp-lost img { height: 75%; top: 12%; transform: rotate(6deg) }
+.hp-public a.hp-ai, .hp-android { color: white; background: var(--hp-plum); box-shadow: 0 16px 34px #1e123d30 }
+.hp-public a.hp-ai {
+    grid-row: span 2;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: clamp(24px,2vw,34px);
+    gap: 13px;
+}
+.hp-ai .hp-tag { display: flex; align-items: center; gap: 16px }
+.hp-ai .hp-tag::before { content: ""; width: 42px; height: 46px; background: url('../images/campus-assistant/dark-symbol.png') center / contain no-repeat }
+.hp-ai h3 { font-size: 36px; margin-block: 5px }
+.hp-ai span:not(.hp-question), .hp-android :is(.hp-tag,p,figcaption) { color: #ddd6ff }
+.hp-question { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 16px; background: #493b80; border-radius: 14px; font-size: 19px }
+.hp-ai strong { margin-top: 14px; font-size: 18px }
+.hp-student {
+    display: grid;
+    grid-template-columns: 1.4fr repeat(3,1fr);
+    gap: var(--hp-gap);
+    margin-top: 56px;
+    padding-top: 28px;
+    border-top: 1px solid var(--hp-line);
+}
+.hp-student h2 { font-size: clamp(24px,2.15vw,30px) }
+.hp-v4 .hp-student > a { display: grid; justify-items: start; color: var(--muted); font-weight: 500; align-content: start }
+.hp-student strong { color: var(--ink); font-size: 21px; font-weight: 800 }
+.hp-student > a::before {
+    content: "";
+    width: 82px;
+    height: 82px;
+    background: var(--icon) center / contain no-repeat;
+    filter: drop-shadow(0 6px 6px #1e123d30);
+    transform: rotate(5deg);
+}
+.hp-student > a:nth-of-type(1) { --icon: url('../images/room-v4/desk.svg') }
+.hp-student > a:nth-of-type(2) { --icon: url('../images/room-v4/calendar.svg') }
+.hp-student > a:nth-of-type(3) { --icon: url('../images/facility-v4/kit.svg') }
+.hp-agenda {
+    display: grid;
+    grid-template-columns: 36% 64%;
+    margin-block: clamp(58px, 5vw, 94px);
+    align-items: start;
+}
+.hp-agenda > div:has(~ ul)::after {
+    content: "";
+    display: block;
+    width: min(60%,210px);
+    aspect-ratio: 1;
+    margin: 0 0 24px 5%;
+    background: url('../images/room-v4/calendar.svg') center / contain no-repeat;
+    filter: drop-shadow(0 12px 12px #28165833);
+    transform: rotate(8deg);
+}
+.hp-agenda > a { grid-column: 1; width: fit-content }
+.hp-list, .hp-message { grid-area: 1 / 2 / 3 }
+.hp-entry {
+    display: grid;
+    grid-template-columns: 85px minmax(0,1fr) auto;
+    padding: 15px 0;
+    border-top: 1px solid var(--hp-line);
+    row-gap: 5px;
+}
+.hp-entry h3 { font-size: 21px }
+.hp-date { grid-row: span 2; color: var(--hp-link); font-size: 13px; font-weight: 800; text-transform: uppercase }
+.hp-date strong { display: block; font-size: 31px; line-height: 1.2 }
+.hp-schedule { grid-column: 2; font-size: 15px; color: var(--muted) }
+.hp-time { font-weight: 700 }
+.hp-category { grid-area: 1 / 3 / 3; align-self: center; color: light-dark(#116554,#80ddc1); font-size: 15px; font-weight: 700; max-width: 16ch; padding-left: 14px }
+.hp-android { display: grid; grid-template-columns: 55% 45%; align-items: center; padding: 38px 4%; font-size: 16px }
+.hp-android h2 { margin: 22px 0; font-size: clamp(36px,3.5vw,46px) }
+.hp-android h2 span { display: block }
+.hp-android p + p { margin-block: 14px }
+.hp-android summary { color: white; cursor: pointer; padding-block: 10px; width: fit-content }
+.hp-android details summary:focus-visible { outline-color: #e2dfff }
+.hp-android figure::before { content: ""; display: block; aspect-ratio: 4/3; max-width: 456px; margin: auto; background: url('../images/explorer-v4/android.svg') center / contain no-repeat }
+@media (max-width: 1050px) {
+    .hp-v4 { width: 92% }
+    .hp-hero { padding-top: 74px }
+    .hp-hero .hp-actions a { padding-inline: 18px; font-size: 16px }
+    .hp-public > div { padding-left: 20px }
+    .hp-public > div p { font-size: 14px }
+    .hp-student { grid-template-columns: repeat(3,1fr) }
+    .hp-student > div { grid-column: 1/-1 }
+    .hp-student h2 { margin-bottom: 4px }
+    .hp-agenda { grid-template-columns: 38% 62% }
+    .hp-agenda h2 { font-size: 26px }
+    .hp-entry { grid-template-columns: 74px 1fr }
+    .hp-category { grid-area: auto / 2; padding: 0; max-width: none }
+}
+@media (max-width: 740px) {
+    .campus-motion:has(~ .hp-v4) { mask-image: linear-gradient(black, #0001 66px, #0001 240px, #0007 430px, transparent 700px) }
+    .hp-v4 { width: calc(100% - 36px); font-size: 15px }
+    .hp-v4 .hp-tag { font-size: 11px }
+    .hp-v4 h2 { font-size: 28px; margin-bottom: 24px }
+    .hp-v4 figcaption { font-size: 12px }
+    .hp-hero, .hp-public, .hp-student, .hp-agenda, .hp-android { grid-template-columns: minmax(0,1fr) }
+    .hp-hero { padding: 46px 0 48px; gap: 26px }
+    .hp-hero h1 { font-size: clamp(32px,10.25vw,48px); margin: 24px 0 16px }
+    .hp-hero h1 + p { max-width: none }
+    .hp-hero figure { width: min(100%,450px); margin: auto }
+    .hp-actions { gap: 10px; margin-top: 24px }
+    .hp-hero .hp-actions a { flex: 1; font-size: clamp(13px,3.8vw,16px); padding: 8px 4px; min-height: 46px }
+    .hp-public { gap: 14px }
+    .hp-public > * { border-radius: 19px }
+    .hp-public a.hp-ai { gap: 11px; font-size: 14px; padding: 23px 18px }
+    .hp-ai h3 { font-size: 28px }
+    .hp-ai strong, .hp-question, .hp-public div a { font-size: 15px }
+    .hp-ai strong { margin-top: 8px }
+    .hp-question { padding: 12px }
+    .hp-public > div { padding: 20px 34% 10px 18px }
+    .hp-public > div p { display: none }
+    .hp-public > div h3 { font-size: 19px; margin-bottom: 14px }
+    .hp-student { margin-top: 38px; gap: 22px }
+    .hp-student h2 { font-size: 23px; margin-bottom: 6px }
+    .hp-v4 .hp-student > a { grid-template-columns: 74px 1fr; font-size: 14px; gap: 4px 14px; align-content: center }
+    .hp-student > a::before { grid-row: span 2; width: 66px; height: 66px }
+    .hp-student strong { font-size: 18px }
+    .hp-agenda { margin-block: 52px; gap: 18px }
+    .hp-agenda h2 { margin-bottom: 0 }
+    .hp-agenda > div:has(~ ul)::after { display: none }
+    .hp-list, .hp-message { grid-area: 2 / 1 }
+    .hp-entry { grid-template-columns: 64px 1fr }
+    .hp-entry h3 { font-size: 16px }
+    .hp-date { font-size: 11px }
+    .hp-date strong { font-size: 24px }
+    .hp-schedule, .hp-category { font-size: 13px }
+    .hp-android { padding: 30px 20px; gap: 16px; font-size: 15px }
+    .hp-android h2 { font-size: 32px }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hp-v4 a:not(.loc-assistant-fab), .hp-public > div, .hp-v4 summary { transition: none }
+}

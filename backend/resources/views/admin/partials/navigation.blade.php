@@ -3,6 +3,10 @@
         @include('admin.partials.icon', ['name' => 'overview'])
         <span>Ringkasan</span>
     </a>
+    <a href="{{ route('admin.recovery') }}" @if(request()->routeIs('admin.recovery*')) aria-current="page" @endif>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg>
+        <span>Pemulihan mahasiswa</span>
+    </a>
     <div class="admin-nav-group" role="group" aria-label="Navigasi kampus">
         <p class="admin-nav-label" aria-hidden="true">Navigasi kampus</p>
         <ul>

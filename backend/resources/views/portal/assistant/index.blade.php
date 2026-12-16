@@ -3,68 +3,49 @@
 @section('title', 'Asisten Kampus · UniPath')
 
 @section('content')
-@php($isWelcome = $question === null && $turns === [])
-<section class="assistant-edition">
-    <div class="assistant-atmosphere" aria-hidden="true">
-        <i class="assistant-art-path"></i><i class="assistant-art-plan"></i>
-        <i class="assistant-art-cloud"></i><i class="assistant-art-cloud-bottom"></i>
-    </div>
-
-    <div class="shell assistant-workspace">
+@php($isWelcome = ! $pending && $question === null && $turns === [])
+<x-portal.campus-motion />
+<section class="assistant-edition av4 {{ $isWelcome ? 'av-welcome' : 'av-chat' }}">
+    <div class="av-shell">
         <nav class="assistant-toolbar" aria-label="Alat percakapan">
+            @unless ($isWelcome)
+                <h1>Asisten Kampus</h1>
+            @endunless
             <form method="post" action="{{ route('portal.assistant.reset') }}">
                 @csrf
-                <button class="assistant-new" type="submit"><span aria-hidden="true">＋</span> Percakapan baru</button>
+                <button class="assistant-new" type="submit">
+                    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 10h14M10 3v14"/></svg>
+                    Percakapan baru
+                </button>
             </form>
         </nav>
 
-        <div class="assistant-content">
+        <div class="av-content">
             @if ($isWelcome)
-                <header class="assistant-intro">
-                    <div class="assistant-welcome-art">
-                        <span class="assistant-art-logo" role="img" aria-label="UniPath Assistant"></span>
-                        <div class="assistant-atlas" aria-hidden="true">
-                            @foreach (['halo', 'contours', 'plates', 'routes', 'buildings', 'atrium'] as $art)
-                                <span class="assistant-art-{{ $art }}"></span>
-                            @endforeach
-                        </div>
+                <header class="av-intro">
+                    <div class="av-skyline" aria-hidden="true">
+                        <svg viewBox="0 0 810 176" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M0 120H106Q133 120 133 93V72Q133 52 160 52H320L398 91H643Q666 91 666 63V45Q666 24 697 24H810"/>
+                            <ellipse cx="405" cy="129" rx="166" ry="36"/><ellipse cx="405" cy="129" rx="136" ry="27"/>
+                            <g fill="currentColor"><circle cx="133" cy="78" r="5"/><circle cx="666" cy="55" r="5"/><circle cx="275" cy="151" r="5"/></g>
+                        </svg>
+                        <span class="assistant-symbol"></span>
                     </div>
-                    <h1>Halo, siap jelajahi kampus?</h1>
-                    <p>Temukan lokasi, kandidat ruang, dan agenda FT UNP dalam satu percakapan.</p>
+                    <p class="assistant-mode">Asisten Kampus &nbsp; / &nbsp; UniPath</p>
+                    <h1>Mau cari apa di kampus?</h1>
+                    <p>Temukan gedung, cek agenda, atau cari ruang belajar dengan akun mahasiswa.</p>
                 </header>
-
-                <ul class="assistant-suggestions" aria-label="Mulai dari sini">
-                    <li>
-                        <a href="{{ route($canSearchRooms ? 'portal.classrooms.index' : 'portal.login') }}">
-                            <i class="assistant-art-room" aria-hidden="true"></i>
-                            <span><strong>Cari ruang belajar</strong><small>Cek jadwal untuk diskusi kelompok</small></span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('portal.locations.index') }}">
-                            <i class="assistant-art-location" aria-hidden="true"></i>
-                            <span><strong>Temukan lokasi</strong><small>Lihat direktori gedung dan ruang</small></span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('portal.events.index') }}">
-                            <i class="assistant-art-event" aria-hidden="true"></i>
-                            <span><strong>Lihat agenda</strong><small>Jelajahi kegiatan kampus</small></span>
-                        </a>
-                    </li>
-                </ul>
             @else
-                <h1 class="assistant-chat-title">Asisten Kampus</h1>
                 <div class="assistant-transcript" aria-label="Percakapan">
                     @foreach ($turns as $turn)
-                        <p class="assistant-question"><strong>Anda</strong><br>{{ $turn['question'] }}</p>
+                        <p class="assistant-question"><strong class="av-sr">Anda</strong>{{ $turn['question'] }}</p>
                         <article class="assistant-reply">
                             <p class="assistant-reply-name"><span class="assistant-symbol" aria-hidden="true"></span> UniPath Assistant</p>
                             <p>{{ $turn['summary'] }}</p>
                         </article>
                     @endforeach
                     @if ($question !== null)
-                        <p class="assistant-question"><strong>Anda</strong><br>{{ $question }}</p>
+                        <p class="assistant-question"><strong class="av-sr">Anda</strong>{{ $question }}</p>
                         <article class="assistant-reply" data-assistant-reply tabindex="-1">
                             <p class="assistant-reply-name"><span class="assistant-symbol" aria-hidden="true"></span> UniPath Assistant</p>
                             @if ($intentMessage)
@@ -109,23 +90,41 @@
 
             <div class="assistant-composer">
                 @unless ($pending)
-                    <ul class="assistant-examples" data-assistant-examples hidden aria-label="Contoh pertanyaan">
-                        @foreach (['Lokasi laboratorium' => 'Di mana Laboratorium Komputer?', 'Ruang untuk diskusi' => 'Carikan ruang untuk lima orang besok jam satu siang selama dua jam.', 'Agenda minggu ini' => 'Ada kegiatan kampus minggu ini?'] as $label => $example)
-                            <li><button type="button" data-assistant-example="{{ $example }}">{{ $label }}</button></li>
+                    <ul class="assistant-examples" data-assistant-examples hidden aria-label="Saran pertanyaan">
+                        @foreach ([
+                            ['map-pin', 'Lokasi laboratorium', 'Di mana Laboratorium Komputer?'],
+                            ['room', 'Ruang untuk diskusi', 'Carikan ruang untuk lima orang besok jam satu siang selama dua jam.'],
+                            ['calendar', 'Agenda minggu ini', 'Ada kegiatan kampus minggu ini?'],
+                        ] as [$icon, $label, $example])
+                            <li>
+                                <button type="button" data-assistant-example="{{ $example }}">
+                                    @if ($icon === 'room')
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M3 21h18M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M14 12h1"/>
+                                        </svg>
+                                    @else
+                                        @include('portal.events.partials.icon', ['name' => $icon])
+                                    @endif
+                                    {{ $label }}
+                                </button>
+                            </li>
                         @endforeach
                     </ul>
                     <form method="post" action="{{ route('portal.assistant.ask') }}" data-assistant-form data-assistant-intent>
                         @csrf
-                        <label for="assistant-question">Pertanyaan tentang kampus</label>
+                        <label class="av-sr" for="assistant-question">Pertanyaan tentang kampus</label>
                         <div class="assistant-input-row">
                             <textarea id="assistant-question" name="question" minlength="3" maxlength="500" rows="1" required
                                 placeholder="Tanya tentang kampusmu…">{{ $retainQuestion ? $question : '' }}</textarea>
                             <button class="assistant-send" type="submit" aria-label="Kirim pertanyaan">
-                                <span aria-hidden="true">↑</span>
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V3M4 11l8-8 8 8"/></svg>
                             </button>
                         </div>
                         <p class="assistant-loading" data-assistant-status role="status" hidden>Sedang membaca maksud pertanyaan…</p>
                     </form>
+                    @unless ($isWelcome)
+                        <small class="av-hint">Enter untuk mengirim &nbsp; / &nbsp; Shift + Enter untuk baris baru</small>
+                    @endunless
                 @else
                     <form class="assistant-external-consent" method="post" action="{{ route('portal.assistant.confirm') }}"
                         aria-labelledby="assistant-external-title" aria-describedby="assistant-privacy">
@@ -153,6 +152,32 @@
                 @endunless
             </div>
         </div>
+
+        @if ($isWelcome && ! $pending)
+            <nav class="av-services" aria-label="Akses langsung">
+                <h2 class="assistant-mode">Akses langsung</h2>
+                <ul>
+                    <li>
+                        <a href="{{ route('portal.locations.index') }}">
+                            <span><strong>Temukan lokasi</strong>Direktori kampus</span>
+                            @include('portal.events.partials.icon', ['name' => 'arrow-right'])
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('portal.events.index') }}">
+                            <span><strong>Lihat agenda</strong>Kegiatan kampus</span>
+                            @include('portal.events.partials.icon', ['name' => 'arrow-right'])
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route($canSearchRooms ? 'portal.classrooms.index' : 'portal.login') }}">
+                            <span><strong>Cari ruang</strong>{{ $canSearchRooms ? 'Cek jadwal ruang' : 'Masuk mahasiswa' }}</span>
+                            @include('portal.events.partials.icon', ['name' => 'arrow-right'])
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        @endif
     </div>
 </section>
 @endsection

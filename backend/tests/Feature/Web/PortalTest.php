@@ -34,12 +34,15 @@ class PortalTest extends TestCase
         $response = $this->get(route('portal.home'))
             ->assertOk()
             ->assertHeaderContains('Cache-Control', 'no-store')
-            ->assertSeeText('Kampus Anda, terpetakan dalam satu platform.')
-            ->assertSeeText('Denah simulasi, bukan denah resmi')
+            ->assertSeeText('Jelajahi kampus. Temukan ruang.')
+            ->assertSeeText('Ilustrasi konseptual kampus')
+            ->assertSeeText('Ilustrasi rute konseptual')
+            ->assertDontSeeText('Data simulasi')
+            ->assertDontSeeText('Contoh Gedung A, Lantai 2')
             ->assertSee('href="#layanan"', false)
-            ->assertSee('href="'.route('portal.locations.index').'">Jelajahi Lokasi</a>', false)
+            ->assertSee('href="'.route('portal.locations.index').'">Jelajahi lokasi</a>', false)
             ->assertSee('Belum ada agenda mendatang yang dipublikasikan.')
-            ->assertSee('Khusus aplikasi Android')
+            ->assertSee('Navigasi interaktif dalam gedung hanya tersedia di aplikasi Android.')
             ->assertDontSee('Sesi web aktif')
             ->assertDontSee('Panel Admin');
 
@@ -55,14 +58,14 @@ class PortalTest extends TestCase
     public function test_homepage_distinguishes_public_services_from_student_services(): void
     {
         $response = $this->get(route('portal.home'))->assertOk()
-            ->assertSeeInOrder(['Jelajahi layanan', 'Temukan yang Anda butuhkan', 'Lokasi Kampus', 'Cari Ruang', 'Lapor Fasilitas', 'Barang Hilang & Ditemukan', 'Riwayat reservasi', 'Agenda kampus terbaru', 'Direktori gedung', 'Khusus aplikasi Android'])
-            ->assertSeeText('Perlu akun mahasiswa.')
-            ->assertSeeText('dengan akun mahasiswa.')
-            ->assertSee('memindai QR lokasi');
+            ->assertSeeInOrder(['Lihat layanan', 'Mulai dari sini', 'Tanya UniPath', 'Direktori gedung', 'Barang hilang', 'Khusus mahasiswa', 'Cari ruang kelas', 'Reservasi ruang', 'Lapor fasilitas', 'Kegiatan terdekat', 'Navigasi gedung'])
+            ->assertSeeText('Layanan dengan akun')
+            ->assertSeeText('Masuk ke akun')
+            ->assertSee('pindai QR lokasi');
 
-        $services = Str::before(Str::after($response->getContent(), 'id="layanan"'), '<section class="home-agenda ');
+        $services = Str::between($response->getContent(), 'id="layanan"', '<section class="hp-agenda"');
 
-        foreach (['portal.locations.index', 'portal.classrooms.index', 'portal.reports.create', 'portal.lost-found.index', 'portal.reservations.index'] as $route) {
+        foreach (['portal.assistant.index', 'portal.login', 'portal.locations.index', 'portal.classrooms.index', 'portal.reports.create', 'portal.lost-found.index', 'portal.reservations.index'] as $route) {
             $this->assertStringContainsString('href="'.route($route).'"', $services);
         }
 
@@ -157,9 +160,12 @@ class PortalTest extends TestCase
         $this->assertStringNotContainsString('#layanan', $header);
         $this->assertStringNotContainsString('#android', $header);
         foreach (['portal.classrooms.index', 'portal.reports.index', 'portal.reservations.index', 'portal.lost-found.mine',
-            'portal.lost-found.claims', 'portal.notifications.index', 'portal.account'] as $name) {
+            'portal.lost-found.claims', 'portal.notifications.index'] as $name) {
             $this->assertSame(1, substr_count($header, 'href="'.route($name).'"'), $name);
         }
+        // Logo dan Beranda menuju dashboard, sedangkan menu akun membuka profil.
+        $this->assertSame(2, substr_count($header, 'href="'.route('portal.account').'"'));
+        $this->assertSame(1, substr_count($header, 'href="'.route('portal.profile.show').'"'));
         $this->assertStringContainsString('aria-controls="portal-navigation" aria-expanded="false"', $header);
         $this->assertMatchesRegularExpression('/href="'.preg_quote(route('portal.account'), '/').'"\s+aria-current="page"/', $header);
         $this->assertStringContainsString('method="post" action="'.route('portal.logout').'"', $header);

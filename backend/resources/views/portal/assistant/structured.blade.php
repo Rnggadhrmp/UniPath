@@ -5,7 +5,7 @@
 @section('content')
 <section class="assistant-edition">
     <div class="shell assistant-workspace">
-        <a href="{{ route('portal.assistant.index') }}">Kembali ke Asisten Kampus</a>
+        <x-portal.back-link :href="route('portal.assistant.index')">Kembali ke Asisten Kampus</x-portal.back-link>
         <h1 class="assistant-chat-title">Pencarian kampus</h1>
         <nav class="assistant-options" aria-label="Pilihan pencarian terstruktur">
             @foreach ($tools as $key => $label)

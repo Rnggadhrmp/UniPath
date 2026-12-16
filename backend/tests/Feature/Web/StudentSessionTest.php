@@ -77,7 +77,7 @@ class StudentSessionTest extends TestCase
 
         $this->actingAs($student, 'student')->withSession([StudentSessionController::SESSION_KEY => true])
             ->get('/akun?user_id='.$other->id)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
-            ->assertSeeInOrder(['Halo, Mahasiswa dashboard', 'Akses cepat', 'Riwayat saya', '1 notifikasi belum dibaca.', 'Informasi akun'])
+            ->assertSeeInOrder(['Halo, Mahasiswa dashboard', 'Informasi akun', 'Akses cepat', 'Riwayat saya', '1 notifikasi belum dibaca.'])
             ->assertSee('Notifikasi, 1 belum dibaca')->assertSee('Program studi dan kelas belum tercatat')
             ->assertDontSee($other->name)->assertDontSee('Notifikasi rahasia akun lain');
         $this->assertSame([[$student->id]], $queries);
@@ -101,6 +101,29 @@ class StudentSessionTest extends TestCase
         $this->get('/masuk')->assertOk()->assertSee('Masuk untuk membuka halaman akun Anda.')
             ->assertSee('autocomplete="current-password"', false);
         $this->get('/admin')->assertRedirect(route('admin.login'));
+    }
+
+    public function test_home_links_and_direct_visit_follow_student_login_and_logout(): void
+    {
+        $this->createEventsTable();
+        $student = $this->user('NAV-HOME');
+        $public = route('portal.home');
+        $account = route('portal.account');
+
+        $this->get('/')->assertOk()->assertSee('class="brand" href="'.$public.'"', false);
+        $this->post('/masuk', $this->credentials($student->login_id, session()->token()))
+            ->assertRedirect($account);
+        $this->get('/acara')->assertOk()
+            ->assertSee('class="brand" href="'.$account.'"', false)
+            ->assertSeeInOrder(['class="portal-campus-links"', 'href="'.$account.'"', '>Beranda</a>'], false);
+        $this->get('/')->assertRedirect($account)->assertHeaderContains('Cache-Control', 'no-store');
+        $this->get('/akun')->assertOk()
+            ->assertSeeInOrder(['class="portal-campus-links"', 'href="'.$account.'"', 'aria-current="page"', '>Beranda</a>'], false);
+
+        $this->post('/keluar', ['_token' => session()->token()])->assertRedirect(route('portal.login'));
+        $this->get('/')->assertOk()
+            ->assertSee('class="brand" href="'.$public.'"', false)
+            ->assertSeeInOrder(['class="portal-campus-links"', 'href="'.$public.'"', 'aria-current="page"', '>Beranda</a>'], false);
     }
 
     public function test_active_student_logs_in_with_rotated_session_and_sees_only_their_profile(): void

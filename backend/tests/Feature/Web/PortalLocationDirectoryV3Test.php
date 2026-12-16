@@ -15,7 +15,7 @@ class PortalLocationDirectoryV3Test extends TestCase
         PortalLocationsTest::createDirectorySchema();
     }
 
-    public function test_directory_renders_canonical_v3_structure_command_bar_dual_pane_and_disclaimers(): void
+    public function test_directory_renders_canonical_v4_structure_command_bar_directory_and_disclaimers(): void
     {
         $this->insertBuilding('TE', 'Gedung Teknik Elektro');
 
@@ -23,8 +23,10 @@ class PortalLocationDirectoryV3Test extends TestCase
         $html = $response->getContent();
 
         $this->assertIsString($html);
-        $this->assertStringContainsString('location-edition location-edition-index loc-v3', $html);
+        $this->assertStringContainsString('location-edition location-edition-index loc-v4', $html);
         $this->assertStringContainsString('loc-command-bar', $html);
+        $this->get('/lokasi?q=Elektro')->assertOk()
+            ->assertSee(route('portal.locations.show', ['code' => 'TE', 'q' => 'Elektro']));
         $this->assertStringContainsString('name="q"', $html);
         $this->assertStringContainsString('maxlength="120"', $html);
         $this->assertStringContainsString('loc-workspace', $html);

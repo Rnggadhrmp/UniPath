@@ -12,9 +12,9 @@
             <p class="intro">{{ $message }}</p>
         </header>
         @guest('student')
-            <a class="event-action" href="{{ route('portal.login') }}">Kembali ke halaman masuk</a>
+            <x-portal.back-link :href="route('portal.login')">Kembali ke halaman masuk</x-portal.back-link>
         @else
-            <a class="event-action" href="{{ route('portal.home') }}">Kembali ke beranda</a>
+            <x-portal.back-link :href="route('portal.home')">Kembali ke beranda</x-portal.back-link>
         @endguest
     </section>
 @endsection

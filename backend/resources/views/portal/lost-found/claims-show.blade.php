@@ -4,10 +4,9 @@
 
 @section('content')
     <article class="shell events-page student-service report-page lf-edition">
-        <a class="event-action student-back" href="{{ route('portal.lost-found.claims') }}">
-            <span aria-hidden="true">←</span> Kembali ke klaim saya
-        </a>
-        <header class="events-heading lf-heading">
+        <x-portal.back-link :href="route('portal.lost-found.claims')">Kembali ke klaim saya</x-portal.back-link>
+        <header class="events-heading lf-heading lf-personal">
+            @include('portal.lost-found.illustration', ['category' => 'documents'])
             <p class="eyebrow">Lost &amp; Found pribadi</p>
             <h1>Detail klaim</h1>
             @if ($claim->item)

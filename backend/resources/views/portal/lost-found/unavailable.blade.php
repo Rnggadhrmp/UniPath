@@ -11,6 +11,6 @@
             <h1>{{ $title }}</h1>
             <p class="intro">{{ ($serviceUnavailable ?? false) ? 'Silakan coba lagi nanti.' : 'Periksa tautan atau kembali ke daftar laporan yang tersedia untuk publik.' }}</p>
         </header>
-        <a class="event-action" href="{{ route('portal.lost-found.index') }}">Kembali ke daftar barang</a>
+        <x-portal.back-link :href="route('portal.lost-found.index')">Kembali ke daftar barang</x-portal.back-link>
     </div>
 @endsection

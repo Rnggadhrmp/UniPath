@@ -8,28 +8,28 @@
             'date' => ['label' => 'Tanggal', 'type' => 'date'],
             'start_time' => ['label' => 'Waktu mulai (WIB)', 'type' => 'time'],
             'end_time' => ['label' => 'Waktu selesai (WIB)', 'type' => 'time'],
-            'participant_count' => ['label' => 'Jumlah peserta', 'type' => 'number'],
             'purpose' => ['label' => 'Tujuan pengajuan', 'type' => 'select'],
+            'participant_count' => ['label' => 'Jumlah peserta', 'type' => 'number'],
         ];
     @endphp
-    <section class="shell student-service reservation-edition" aria-labelledby="judul-reservasi">
-        <a class="event-action student-back" href="{{ route('portal.classrooms.index') }}">
-            <span aria-hidden="true">←</span> Kembali ke pencarian ruang
-        </a>
-        <header class="reservation-heading">
-            <p class="eyebrow">Reservasi ruangan</p>
-            <h1 id="judul-reservasi">Ajukan reservasi</h1>
-            <p>Lengkapi pengajuan untuk ruang dan jadwal pilihan Anda.</p>
-        </header>
+    <section class="room-v4 rv-submit" aria-labelledby="judul-reservasi">
+        <div class="rv-intro">
+            <x-portal.back-link :href="route('portal.classrooms.index')">Kembali ke pencarian ruang</x-portal.back-link>
+            <header class="reservation-heading">
+                <p class="eyebrow">Reservasi ruangan</p>
+                <h1 id="judul-reservasi">Ajukan reservasi</h1>
+                <p>Lengkapi pengajuan untuk ruang dan jadwal pilihan Anda.</p>
+            </header>
 
-        <section class="reservation-card reservation-room" aria-labelledby="ruang-dipilih">
-            <p class="eyebrow">Ruang dipilih</p>
-            <h2 id="ruang-dipilih">{{ $room->name }}</h2>
-            <p>{{ $room->floor->building->name }} · {{ $room->floor->label }}</p>
-        </section>
-
-        <div class="reservation-layout">
-            <form class="portal-auth-form portal-report-form reservation-card" method="post" action="{{ route('portal.reservations.store', $room->id) }}"
+            <div class="rv-art" aria-hidden="true"></div>
+            <section class="reservation-card reservation-room" aria-labelledby="ruang-dipilih">
+                <p class="eyebrow">Ruang dipilih</p>
+                <h2 id="ruang-dipilih">{{ $room->name }}</h2>
+                <p>{{ $room->floor->building->name }} · {{ $room->floor->label }}</p>
+            </section>
+        </div>
+        <div class="rv-panel">
+            <form class="rv-form" method="post" action="{{ route('portal.reservations.store', $room->id) }}"
                 data-portal-report-form data-submission-message="Pengajuan reservasi sedang dikirim.">
                 @csrf
                 <input type="hidden" name="_submission" value="{{ $token }}">
@@ -43,7 +43,7 @@
                     ])
                 @endif
                 <p class="portal-report-guidance">Isi semua kolom. Tanggal dan waktu mengikuti WIB.</p>
-                <div class="student-fields">
+                <div class="rv-fields">
                     @foreach ($fields as $name => $field)
                         <div @class(['student-field-wide' => $field['type'] !== 'time'])>
                             <label for="reservasi-{{ $name }}">{{ $field['label'] }}</label>
@@ -70,16 +70,16 @@
                         </div>
                     @endforeach
                 </div>
+                <aside class="reservation-card reservation-notice" aria-labelledby="panduan-reservasi">
+                    <h2 id="panduan-reservasi">Perlu persetujuan Admin</h2>
+                    <p>Setelah terkirim, pengajuan menunggu peninjauan Admin. Ketersediaan dapat berubah. Gunakan ruangan setelah statusnya Disetujui.</p>
+                </aside>
                 <div class="portal-report-actions">
-                    <button class="button" type="submit">Kirim pengajuan</button>
+                    <a class="rv-link" href="{{ route('portal.reservations.index') }}">Lihat riwayat reservasi</a>
+                    <button class="rv-button" type="submit">Kirim pengajuan</button>
                     <p role="status" data-portal-report-loading></p>
                 </div>
             </form>
-            <aside class="reservation-card reservation-notice" aria-labelledby="panduan-reservasi">
-                <h2 id="panduan-reservasi">Perlu persetujuan Admin</h2>
-                <p>Setelah terkirim, pengajuan menunggu peninjauan Admin. Ketersediaan dapat berubah. Gunakan ruangan setelah statusnya Disetujui.</p>
-                <a class="event-action" href="{{ route('portal.reservations.index') }}">Lihat riwayat reservasi <span aria-hidden="true">↗</span></a>
-            </aside>
         </div>
     </section>
 @endsection

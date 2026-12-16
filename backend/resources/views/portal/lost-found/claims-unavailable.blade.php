@@ -13,6 +13,6 @@
                 <a href="{{ route('portal.lost-found.claims') }}">Klaim Saya</a>
             </nav>
         </header>
-        <a class="event-action" href="{{ route('portal.lost-found.claims') }}">Kembali ke klaim saya</a>
+        <x-portal.back-link :href="route('portal.lost-found.claims')">Kembali ke klaim saya</x-portal.back-link>
     </section>
 @endsection

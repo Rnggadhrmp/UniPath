@@ -4,31 +4,26 @@
 
 @section('content')
     <div class="shell events-page campus-public lf-edition">
-        <header class="events-heading lf-heading lf-heading-action">
+        <header class="events-heading lf-heading lf-mast">
             <div>
-                <p class="eyebrow">FT UNP</p>
-                <h1>Barang hilang dan temuan</h1>
+                <p class="eyebrow">Direktori kampus</p>
+                <h1>Barang hilang<br>dan <em>temuan</em></h1>
                 <p class="intro">Telusuri laporan barang yang sudah dipublikasikan di UniPath.</p>
             </div>
-            <a class="button" href="#tindakan-laporan-barang">Lapor dan pantau barang</a>
+            @include('portal.lost-found.illustration', ['category' => 'bags', 'secondary' => 'kunci'])
+            @include('portal.lost-found.android')
         </header>
 
         <div class="lf-public-content">
 
-            <nav class="event-filters lf-tabs" aria-label="Jenis laporan barang">
-                @foreach (['' => 'Semua laporan', 'found' => 'Barang ditemukan', 'lost' => 'Barang hilang'] as $type => $label)
-                    <a href="{{ route('portal.lost-found.index', array_merge(\Illuminate\Support\Arr::except($filters, ['type']), $type === '' ? [] : ['type' => $type])) }}"
-                        @if (($filters['type'] ?? '') === $type) aria-current="page" @endif>{{ $label }}</a>
-                @endforeach
-            </nav>
             <section aria-labelledby="daftar-barang">
                 <form class="location-search lost-found-search campus-search" method="get" action="{{ route('portal.lost-found.index') }}" role="search" aria-label="Cari laporan barang">
                     <div class="lost-found-keyword">
                         <label for="barang-q">Kata kunci</label>
-                        <input id="barang-q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="80"
+                        <input placeholder="Cari nama, deskripsi, atau lokasi" id="barang-q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="80"
                             aria-describedby="barang-petunjuk{{ ($filterErrors ?? null)?->has('q') ? ' barang-error-q' : '' }}"
                             @if (($filterErrors ?? null)?->has('q')) aria-invalid="true" @endif>
-                        <p id="barang-petunjuk">Cari menurut nama, deskripsi, atau lokasi kejadian.</p>
+                        <p class="lf-sr" id="barang-petunjuk">Cari menurut nama, deskripsi, atau lokasi kejadian.</p>
                         @if (($filterErrors ?? null)?->has('q'))
                             <p class="campus-input-error" id="barang-error-q">{{ $filterErrors->first('q') }}</p>
                         @endif
@@ -59,7 +54,13 @@
                     </div>
                 </form>
 
-                <h2 id="daftar-barang">{{ $filters ? 'Hasil pencarian' : 'Daftar laporan barang' }}</h2>
+                <nav class="event-filters lf-tabs" aria-label="Jenis laporan barang">
+                    @foreach (['' => 'Semua laporan', 'found' => 'Barang ditemukan', 'lost' => 'Barang hilang'] as $type => $label)
+                        <a href="{{ route('portal.lost-found.index', array_merge(\Illuminate\Support\Arr::except($filters, ['type']), $type === '' ? [] : ['type' => $type])) }}"
+                            @if (($filters['type'] ?? '') === $type) aria-current="page" @endif>{{ $label }}</a>
+                    @endforeach
+                </nav>
+                <h2 class="lf-sr" id="daftar-barang">{{ $filters ? 'Hasil pencarian' : 'Daftar laporan barang' }}</h2>
                 @if (isset($filterErrors))
                     <div class="agenda-message campus-empty">
                         @if ($filterErrors->has('page'))
@@ -80,26 +81,28 @@
                         @endif
                     </p>
                 @else
-                    <ul class="lost-found-list">
+                    <div class="lf-row lf-columns" aria-hidden="true">
+                        <span>Barang</span><span>Jenis laporan</span><span>Lokasi kejadian</span><span>Tanggal kejadian</span>
+                    </div>
+                    <ul class="lf-directory">
                         @foreach ($items as $item)
                             <li>
-                                <article>
-                                    <span class="lf-symbol" aria-hidden="true"></span>
-                                    <div class="lf-item-copy">
-                                        @include('portal.lost-found.public-labels')
-                                        <h3><a href="{{ route('portal.lost-found.show', $item->public_id) }}">{{ $item->title }}</a></h3>
-                                        @if ($item->incident_date || filled($item->location_description))
-                                            <p class="campus-item-context">
-                                                @if ($item->incident_date)
-                                                    @include('portal.lost-found.date')
-                                                @endif
-                                                @if (filled($item->location_description))
-                                                    <span>{{ $item->location_description }}</span>
-                                                @endif
-                                            </p>
+                                <a class="lf-row" href="{{ route('portal.lost-found.show', $item->public_id) }}">
+                                    <span class="lf-identity">
+                                        @include('portal.lost-found.illustration', ['category' => $item->category])
+                                        <span><b>{{ $item->title }}</b><small>{{ \App\Models\LostFoundItem::CATEGORIES[$item->category] ?? 'Lainnya' }}</small></span>
+                                    </span>
+                                    <strong data-kind="{{ $item->item_type }}">{{ \App\Models\LostFoundItem::TYPES[$item->item_type] ?? 'Laporan barang' }}</strong>
+                                    <span>{{ filled($item->location_description) ? $item->location_description : 'Lokasi belum dicantumkan' }}</span>
+                                    <span>
+                                        @if ($item->incident_date)
+                                            @include('portal.lost-found.date')
+                                        @else
+                                            Tanggal belum dicantumkan
                                         @endif
-                                    </div>
-                                </article>
+                                    </span>
+                                    <span class="lf-more">Detail →</span>
+                                </a>
                             </li>
                         @endforeach
                     </ul>
@@ -107,7 +110,6 @@
 
                 @include('portal.public-pagination', ['paginator' => $items, 'label' => 'Halaman daftar barang'])
             </section>
-            @include('portal.lost-found.android')
         </div>
     </div>
 @endsection

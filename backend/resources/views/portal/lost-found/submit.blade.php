@@ -18,11 +18,15 @@
         ];
     @endphp
     <section class="shell events-page student-service student-form-page lf-edition" aria-labelledby="judul-laporan">
-        <a class="event-action student-back" href="{{ route('portal.lost-found.mine') }}"><span aria-hidden="true">←</span> Kembali ke laporan saya</a>
+        <x-portal.back-link :href="route('portal.lost-found.mine')">Kembali ke laporan saya</x-portal.back-link>
         <header class="events-heading lf-heading">
             <p class="eyebrow">Barang hilang dan temuan</p>
             <h1 id="judul-laporan">{{ $heading }}</h1>
             <p class="intro">{{ $isFound ? 'Nama barang, deskripsi, dan perkiraan lokasi dapat tampil di daftar publik setelah Admin meninjau dan memublikasikan laporan.' : 'Admin akan meninjau laporan sebelum isinya dapat tampil di daftar publik.' }}</p>
+            <div class="lf-folio">
+                @include('portal.lost-found.illustration', ['category' => 'keys', 'secondary' => 'dokumen'])
+                <small>Ilustrasi kategori</small>
+            </div>
         </header>
 
         <div class="lf-form-layout">
@@ -51,9 +55,6 @@
                         @endphp
                         <div @class(['student-field-wide' => ! in_array($name, ['category', 'incident_date'], true)])>
                             <label for="{{ $id }}">{{ $field['label'] }} <span aria-hidden="true">*</span></label>
-                            @if (isset($field['help']))
-                                <p class="portal-report-help" id="{{ $id }}-bantuan">{{ $field['help'] }}</p>
-                            @endif
                             @if ($field['type'] === 'select')
                                 <select id="{{ $id }}" name="{{ $name }}" required @if ($invalid) aria-invalid="true" @endif
                                     @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
@@ -69,6 +70,9 @@
                                 <input id="{{ $id }}" name="{{ $name }}" type="{{ $field['type'] }}" value="{{ $value }}" required
                                     @if ($field['type'] === 'date') max="{{ $today }}" @else minlength="{{ $field['min'] }}" maxlength="{{ $field['max'] }}" @endif
                                     @if ($invalid) aria-invalid="true" @endif @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+                            @endif
+                            @if (isset($field['help']))
+                                <p class="portal-report-help" id="{{ $id }}-bantuan">{{ $field['help'] }}</p>
                             @endif
                             @if ($invalid)
                                 <p id="{{ $id }}-error" class="portal-auth-error">{{ $issues->first($name) }}</p>

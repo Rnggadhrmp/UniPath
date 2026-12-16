@@ -3,11 +3,14 @@
 @section('title', 'Laporan tidak ditemukan · UniPath')
 
 @section('content')
-    <section class="shell events-page student-service facility-edition">
-        <header class="events-heading facility-heading">
-            <h1>Laporan tidak ditemukan</h1>
-            <p class="intro">Buka riwayat laporan untuk melihat laporan yang tersedia di akun Anda.</p>
+    <section class="care-v4">
+        @include('portal.reports.back')
+        <header class="care-hero">
+            <div>
+                <h1>Laporan tidak ditemukan</h1>
+                <p>Buka riwayat laporan untuk melihat laporan yang tersedia di akun Anda.</p>
+            </div>
+            <div class="care-art" aria-hidden="true"></div>
         </header>
-        <a class="event-action" href="{{ route('portal.reports.index') }}">Kembali ke riwayat laporan</a>
     </section>
 @endsection

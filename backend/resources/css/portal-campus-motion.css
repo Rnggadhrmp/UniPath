@@ -1,0 +1,56 @@
+#konten:has(> .campus-motion){
+ isolation:isolate; overflow:clip;
+ position:relative;--paper:light-dark(#f8f7f3,#171521);--pulse:light-dark(#7665da,#c0a8ff);
+ background:radial-gradient(ellipse 38% 40% at 78% 16%,light-dark(#e7e3fb,#342c54),transparent),
+ radial-gradient(ellipse 20% 44% at 0% 52%,light-dark(#e6e7f9,#272443),transparent),var(--paper);
+}
+
+.campus-motion{position:absolute;inset:0;pointer-events:none;z-index:-1;color:var(--pulse);overflow:hidden}
+.campus-motion svg{display:block;width:100%;height:100%;max-height:1100px;mask-image:linear-gradient(to bottom,transparent,#000 4%,#000 85%,transparent)}
+.campus-motion .plan{opacity:.125;mask-image:linear-gradient(90deg,#000 4%,transparent 7%,transparent 42%,#000 62%)}
+.campus-motion .rails{opacity:.39}
+.campus-motion .stops{opacity:.62}
+.campus-motion .traveller{opacity:.83}
+.motion-switch[hidden]{display:none}
+.motion-switch{position:absolute;z-index:1;right:1.15%;top:18px;display:grid;place-items:center;cursor:pointer;width:44px;height:44px;border-radius:50%;background:light-dark(#fffdf9e6,#2b263ff0);border:1px solid light-dark(#dedbee,#4d4669);color:light-dark(#5345ae,#d2c4ff);box-shadow:0 5px 16px #23184514}
+.motion-switch:hover{box-shadow:0 0 16px #9888f44d}
+.motion-switch:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.motion-switch:not(.paused) .play,.motion-switch.paused .pause{display:none}
+/* Kolom ajakan masuk di direktori berada di kanan ilustrasi. */
+@media(min-width:701px){
+ .campus-motion:has(~ .lf-edition.campus-public) {
+    mask-image:linear-gradient(90deg,black 70%,transparent 78%,transparent 93%,black 96%);
+ }
+}
+@media(max-width:1199px){
+ .campus-motion use[href="#route-junction"],.campus-motion use[href="#route-light"]{transform:scaleY(.67);transform-origin:center;transform-box:fill-box}
+ .campus-motion{mask-image:linear-gradient(90deg,black 3%,transparent 6%,transparent 62%,black 76%)}
+}
+@media(max-width:700px){
+ .campus-motion use[href="#route-junction"],.campus-motion use[href="#route-light"]{transform:none}
+ .campus-motion{mask-image:linear-gradient(black 105px,transparent 205px,transparent 64%,#0004)}
+ .campus-motion svg{width:890px;height:560px;position:absolute;right:-60px;mask-image:none}
+ .motion-switch{right:16px;top:12px}
+ .campus-motion:has(~ :is(.lf-edition,.rv-show,.rv-submit,.reservation-narrow,.care-form,article.care-v4,section.care-v4)) svg {
+    mask-image:linear-gradient(90deg,transparent 48%,black 69%);
+    mask-size:100vw 100%;
+    mask-position:right 60px top;
+    mask-repeat:no-repeat;
+ }
+ #konten:has(> .motion-switch:not([hidden])) > :is(.rv-submit,.reservation-narrow,.rv-show,.care-form,article.care-v4,section.care-v4,.lf-edition) {
+    padding-top:max(64px,4vw);
+ }
+ .campus-motion .traveller:is(.west,.left,.south){display:none}
+}
+@media(prefers-reduced-motion:reduce){.campus-motion .traveller,.motion-switch{display:none}}
+
+
+/* Sisakan cahaya di tepi Agenda tanpa menimpa judul dan poster. */
+.campus-motion:has(~ .ag-v4) {
+    mask-image: linear-gradient(90deg, black 2%, #0001 10%, #0001 90%, black 98%);
+}
+@media (max-width: 700px) {
+    .campus-motion:has(~ .ag-v4) {
+        mask-image: linear-gradient(black, #0002 74px, transparent 160px);
+    }
+}

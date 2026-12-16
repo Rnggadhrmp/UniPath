@@ -27,6 +27,8 @@ use App\Http\Controllers\StudentLostFoundSubmissionController;
 use App\Http\Controllers\StudentNotificationController;
 use App\Http\Controllers\StudentReservationController;
 use App\Http\Controllers\StudentReservationOperationController;
+use App\Http\Controllers\StudentProfileController;
+use App\Http\Controllers\StudentRecoveryController;
 use App\Http\Controllers\StudentSessionController;
 use App\Http\Middleware\EnsureStudentPortalSession;
 use Illuminate\Support\Facades\Route;
@@ -48,11 +50,21 @@ Route::get('/lokasi', [PortalController::class, 'locations'])->name('portal.loca
 Route::get('/lokasi/{code}', [PortalController::class, 'location'])->name('portal.locations.show');
 Route::get('/barang-hilang', [PortalController::class, 'lostFoundItems'])->name('portal.lost-found.index');
 Route::get('/barang-hilang/{publicId}', [PortalController::class, 'lostFoundItem'])->name('portal.lost-found.show');
+Route::get('/lupa-kata-sandi', [StudentRecoveryController::class, 'show'])->name('portal.recovery');
+Route::post('/lupa-kata-sandi', [StudentRecoveryController::class, 'reset'])->middleware('throttle:student-recovery')->name('portal.recovery.reset');
 Route::get('/masuk', [StudentSessionController::class, 'create'])->name('portal.login');
 Route::post('/masuk', [StudentSessionController::class, 'store'])->middleware('throttle:student-web-login')->name('portal.login.store');
 Route::middleware(EnsureStudentPortalSession::class)->group(function (): void {
     Route::post('/asisten/ruang', [CampusAssistantController::class, 'search'])
         ->defaults('tool', 'ruang')->middleware('throttle:12,1')->name('portal.assistant.ruang');
+    Route::prefix('akun/profil')->name('portal.profile.')->controller(StudentProfileController::class)->group(function (): void {
+        Route::get('/', 'show')->name('show');
+        Route::get('/foto', 'photo')->name('photo');
+        Route::patch('/kontak', 'contact')->middleware('throttle:6,1,profile-contact')->name('contact');
+        Route::put('/kata-sandi', 'password')->middleware('throttle:student-password')->name('password');
+        Route::post('/foto', 'upload')->middleware('throttle:8,1,profile-photo')->name('upload');
+        Route::delete('/foto', 'remove')->name('remove');
+    });
     Route::get('/akun', [StudentSessionController::class, 'account'])->name('portal.account');
     Route::get('/akun/notifikasi', StudentNotificationController::class)->name('portal.notifications.index');
     Route::post('/akun/notifikasi/baca-semua', [StudentNotificationController::class, 'readAll'])->name('portal.notifications.read-all');
@@ -93,6 +105,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::post('/logout', [AdminSessionController::class, 'destroy'])->middleware('auth:admin')->name('logout');
 
     Route::middleware(['auth:admin', 'admin.web', 'can:use-admin-web-session'])->group(function (): void {
+        Route::get('/pemulihan-mahasiswa', [StudentRecoveryController::class, 'index'])->name('recovery');
+        Route::post('/pemulihan-mahasiswa', [StudentRecoveryController::class, 'manage'])->middleware('throttle:10,1,staff-recovery')->block(10, 5)->name('recovery.manage');
         Route::get('schedules/availability', ClassroomAvailabilityController::class)->name('schedules.preview');
         Route::resource('schedules', ScheduleController::class)->except('show');
         Route::get('/', DashboardController::class)->name('dashboard');

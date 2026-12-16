@@ -1,3 +1,7 @@
+import './portal-select.js';
+import './portal-profile.js';
+import './portal-campus-motion.js';
+import './portal-location-assistant.js';
 const themeToggle = document.querySelector('.portal-theme-toggle');
 
 if (themeToggle) {
@@ -11,6 +15,10 @@ if (themeToggle) {
         themeToggle.dataset.themeMode = dark ? 'dark' : 'light';
         themeToggle.setAttribute('aria-label', nextAction);
         themeToggle.title = nextAction;
+        const summary = document.querySelector('[data-theme-summary]');
+        if (summary) summary.textContent = dark ? 'Tema gelap' : 'Tema terang';
+        const preferences = document.querySelector('[data-preferences]');
+        if (preferences) preferences.elements.theme.value = themeToggle.dataset.themeMode;
     }
 
     updateThemeState();
@@ -22,15 +30,17 @@ if (themeToggle) {
         else delete root.dataset.theme;
         updateThemeState();
     });
-    themeToggle.addEventListener('click', () => {
-        root.dataset.theme = themeToggle.dataset.themeMode === 'dark' ? 'light' : 'dark';
+    function setTheme(value) {
+        root.dataset.theme = value;
         updateThemeState();
         try {
             localStorage.setItem(preferenceKey, root.dataset.theme);
         } catch {
             // Pilihan tetap berlaku selama halaman ini terbuka.
         }
-    });
+    }
+    themeToggle.addEventListener('click', () => setTheme(themeToggle.dataset.themeMode === 'dark' ? 'light' : 'dark'));
+    document.querySelector('[data-preferences]')?.addEventListener('profile-theme', event => setTheme(event.detail));
 }
 
 const header = document.querySelector('[data-portal-header]');
@@ -39,7 +49,7 @@ if (header) {
     const navigation = header.querySelector('#portal-navigation');
     const toggle = header.querySelector('[data-portal-menu-toggle]');
     const groups = [...header.querySelectorAll('[data-portal-disclosure]')];
-    const desktop = window.matchMedia('(min-width: 88rem)');
+    const desktop = window.matchMedia('(min-width: 75rem)');
 
     function setMenu(open) {
         if (navigation.hasAttribute('data-open') === open) return;
@@ -155,6 +165,17 @@ if (reportForm) {
     });
 }
 
+for (const toggle of document.querySelectorAll('[data-recovery] .login-password-toggle')) {
+    const input = toggle.previousElementSibling;
+    const label = input.labels[0].textContent.toLowerCase();
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        toggle.textContent = (show ? 'Sembunyikan ' : 'Tampilkan ') + label;
+    });
+}
+
 const loginForm = document.querySelector('[data-portal-login]');
 
 if (loginForm) {
@@ -225,3 +246,51 @@ if (assistantExamples && assistantQuestion) {
 }
 
 document.querySelector('[data-assistant-reply]')?.focus();
+
+// Penanganan progresif gambar poster gagal muat/dekode khusus modul Agenda V3.
+for (const posterImg of document.querySelectorAll('.agenda-edition [data-ag-poster-img]')) {
+    let fallbackShown = false;
+    const isLazy = posterImg.getAttribute('loading') === 'lazy';
+
+    const revealPosterFallback = () => {
+        if (fallbackShown) return;
+        fallbackShown = true;
+
+        posterImg.hidden = true;
+        posterImg.removeAttribute('src');
+
+        const stage = posterImg.closest('.ag-poster-stage');
+        if (stage) {
+            stage.classList.add('ag-poster-stage--empty');
+            stage.dataset.agPosterState = 'unavailable';
+            const fallbackSlot = stage.querySelector('[data-ag-poster-fallback-slot]');
+            if (fallbackSlot) fallbackSlot.hidden = false;
+        }
+
+        const panel = posterImg.closest('.ag-poster-panel');
+        if (panel) {
+            panel.dataset.agPosterState = 'unavailable';
+            const action = panel.querySelector('[data-ag-poster-action]');
+            if (action) action.hidden = true;
+        }
+    };
+
+    const verifyLoadedImage = () => {
+        if (posterImg.naturalWidth === 0) {
+            revealPosterFallback();
+            return;
+        }
+
+        if (!isLazy && typeof posterImg.decode === 'function') {
+            posterImg.decode().catch(revealPosterFallback);
+        }
+    };
+
+    posterImg.addEventListener('error', revealPosterFallback, { once: true });
+    posterImg.addEventListener('load', verifyLoadedImage, { once: true });
+
+    // Jangan mengklasifikasikan gambar lazy yang belum mulai diminta (currentSrc kosong) sebagai rusak.
+    if (posterImg.complete && posterImg.currentSrc !== '') {
+        verifyLoadedImage();
+    }
+}

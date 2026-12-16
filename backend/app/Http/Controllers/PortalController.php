@@ -7,11 +7,12 @@ use App\Models\Building;
 use App\Models\Event;
 use App\Models\LostFoundItem;
 use App\Services\NavigationReadiness;
+use App\Support\PublicEventPoster;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -22,8 +23,12 @@ class PortalController extends Controller
         'public_id', 'item_type', 'category', 'title', 'location_description', 'incident_date',
     ];
 
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
+        if (EnsureStudentPortalSession::valid($request)) {
+            return redirect()->route('portal.account')->header('Cache-Control', 'private, no-store');
+        }
+
         try {
             $events = Event::query()->published()
                 ->where('ends_at', '>=', now('UTC'))
@@ -37,20 +42,25 @@ class PortalController extends Controller
         return $this->page($request, 'portal.home', ['events' => $events]);
     }
 
-    public function events(Request $request): Response
+    public function events(Request $request, PublicEventPoster $posters): Response
     {
         $past = $request->query('periode') === 'lampau';
         $now = now('UTC');
 
         try {
             $query = Event::query()->published()->select([
-                'public_id', 'title', 'organizer', 'starts_at', 'ends_at', 'location', 'category',
+                'public_id', 'title', 'organizer', 'starts_at', 'ends_at', 'location', 'category', 'poster_path',
             ]);
             $direction = $past ? 'desc' : 'asc';
             $events = $query->where('ends_at', $past ? '<' : '>=', $now)
                 ->orderBy($past ? 'ends_at' : 'starts_at', $direction)
                 ->orderBy('id', $direction)
                 ->simplePaginate(8);
+
+            $events->getCollection()->each(function (Event $event) use ($posters): void {
+                $event->setAttribute('has_poster', $posters->isAvailable($event->poster_path));
+                unset($event->poster_path);
+            });
 
             if ($past) {
                 $events->appends(['periode' => 'lampau']);
@@ -70,7 +80,7 @@ class PortalController extends Controller
         ]);
     }
 
-    public function event(Request $request, string $publicId): Response
+    public function event(Request $request, string $publicId, PublicEventPoster $posters): Response
     {
         if (! Str::isUuid($publicId)) {
             return $this->page($request, 'portal.events.unavailable', [], 404);
@@ -90,9 +100,8 @@ class PortalController extends Controller
             return $this->page($request, 'portal.events.unavailable', [], 404);
         }
 
-        $path = $event->poster_path;
-        $hasPoster = is_string($path) && str_starts_with($path, 'event-posters/')
-            && ! str_contains($path, '..') && Storage::disk('local')->exists($path);
+        $hasPoster = $posters->isAvailable($event->poster_path);
+        unset($event->poster_path);
 
         return $this->page($request, 'portal.events.show', [
             'event' => $event,
@@ -253,7 +262,7 @@ class PortalController extends Controller
     {
         return response()->view($view, $data + [
             'canOpenStudentServices' => ! $request->user('student')
-                || (EnsureStudentPortalSession::marked($request) && EnsureStudentPortalSession::activeStudent($request)),
+                || EnsureStudentPortalSession::valid($request),
         ], $status)->header('Cache-Control', 'private, no-store');
     }
 }

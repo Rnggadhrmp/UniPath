@@ -12,18 +12,19 @@
             'building_id' => ['label' => 'Gedung (opsional)', 'type' => 'select'],
         ];
     @endphp
-    <div class="shell student-classroom classroom-edition">
-        <header class="classroom-heading">
+    <div class="room-v4">
+        <header class="rv-hero">
             <div>
-                <p class="eyebrow">Cari ruang · FT UNP</p>
+                <p class="eyebrow">Layanan mahasiswa / Ruang</p>
                 <h1>Cari Ruang Tersedia</h1>
+                <p class="classroom-intro">Ketersediaan dihitung dari jadwal dan pembatasan yang tercatat. Semua waktu dalam WIB.</p>
             </div>
-            <p class="classroom-intro">Ketersediaan dihitung dari jadwal dan pembatasan yang tercatat. Semua waktu dalam WIB.</p>
+            <div class="rv-art" aria-hidden="true"></div>
         </header>
 
         <div class="classroom-finder">
-            <form class="portal-auth-form classroom-filters" method="get" action="{{ route('portal.classrooms.index') }}" aria-labelledby="filter-ruang">
-                <h2 id="filter-ruang">Filter ruang</h2>
+            <form class="rv-panel classroom-filters" method="get" action="{{ route('portal.classrooms.index') }}" aria-labelledby="filter-ruang">
+                <h2 class="sr-only" id="filter-ruang">Filter ruang</h2>
                 @if ($validationErrors)
                     @include('portal.form-errors', [
                         'issues' => $validationErrors,
@@ -43,12 +44,12 @@
                     </fieldset>
                     <fieldset class="classroom-filter-options">
                         <legend class="sr-only">Persempit hasil</legend>
-                        @foreach (['building_id', 'min_capacity'] as $field)
+                        @foreach (['min_capacity', 'building_id'] as $field)
                             @include('portal.classrooms.field', ['settings' => $fields[$field]])
                         @endforeach
                     </fieldset>
                     <div class="portal-filter-actions">
-                        <button class="button" type="submit">Cari ruang</button>
+                        <button class="rv-button" type="submit">Cari ruang</button>
                         @if ($result !== null || $validationErrors)
                             <x-portal.filter-reset :href="route('portal.classrooms.index')" label="Hapus filter ruang" />
                         @endif
@@ -63,15 +64,15 @@
                 @elseif ($validationErrors)
                     <p class="agenda-message student-message">Hasil akan tampil setelah isian filter valid.</p>
                 @elseif ($result === null)
-                    <p class="agenda-message student-message">Pilih tanggal dan rentang waktu untuk mencari ruang.</p>
+                    <p class="rv-prompt">Pilih tanggal dan rentang waktu untuk mencari ruang.</p>
                 @else
                     <div class="classroom-summary">
                         <div class="classroom-coverage">
-                            <h3>Cakupan jadwal</h3>
+                            <h3 class="sr-only">Cakupan jadwal</h3>
                             <p>{{ $result['coverage']['with_schedule'] }} dari {{ $result['coverage']['eligible'] }} ruang yang memenuhi filter memiliki jadwal tercatat pada periode ini. Kelengkapan jadwal belum terverifikasi.</p>
                         </div>
                         <div class="classroom-summary-count">
-                            <h3>Ringkasan hasil</h3>
+                            <h3 class="sr-only">Ringkasan hasil</h3>
                             <p><strong>{{ $result['data']->count() }}</strong> kandidat ruang</p>
                             <p><time datetime="{{ $values['date'] }}">{{ $values['date'] }}</time> · {{ $values['start_time'] }}–{{ $values['end_time'] }} WIB</p>
                         </div>
@@ -79,17 +80,17 @@
                     @if ($result['data']->isEmpty())
                         <p class="agenda-message student-message">{{ $result['message'] }}</p>
                     @else
-                        <ul class="classroom-results">
+                        <ul class="rv-panel classroom-results">
                             @foreach ($result['data'] as $room)
                                 <li>
                                     <div class="classroom-room">
                                         <h3>{{ $room['name'] }}</h3>
                                         <p>{{ $room['code'] }} · {{ $room['building'] }} · {{ $room['floor'] }}</p>
-                                        <p class="event-status">{{ $room['status'] }}</p>
+                                        <p class="rv-available">{{ $room['status'] }}</p>
                                     </div>
                                     @if ($reservationOptions->has($room['id']))
                                         <div>
-                                            <a class="event-action" aria-label="Ajukan reservasi {{ $room['name'] }}"
+                                            <a class="rv-link" aria-label="Ajukan reservasi {{ $room['name'] }}"
                                                 href="{{ route('portal.reservations.create', ['room' => $room['id'], 'date' => $values['date'], 'start_time' => $values['start_time'], 'end_time' => $values['end_time']]) }}">Ajukan reservasi</a>
                                         </div>
                                     @endif

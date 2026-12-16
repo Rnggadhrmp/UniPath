@@ -3,14 +3,15 @@
 @section('title', 'Detail reservasi · UniPath')
 
 @section('content')
-    <article class="shell student-service reservation-edition">
-        <a class="event-action student-back" href="{{ route('portal.reservations.index') }}">
-            <span aria-hidden="true">←</span> Kembali ke riwayat reservasi
-        </a>
-        <header class="reservation-heading">
-            <p class="eyebrow">Detail pengajuan</p>
-            <h1>Reservasi #{{ $reservation->id }}</h1>
-            @include('portal.reservations.status')
+    <article class="room-v4 rv-show">
+        <x-portal.back-link :href="route('portal.reservations.index')">Kembali ke riwayat reservasi</x-portal.back-link>
+        <header class="rv-hero">
+            <div>
+                <p class="eyebrow">Detail pengajuan</p>
+                <h1>Reservasi #{{ $reservation->id }}</h1>
+                @include('portal.reservations.status')
+            </div>
+            <div class="rv-art" aria-hidden="true"></div>
         </header>
 
         @if (session('reservationFeedback.id') === $reservation->id)
@@ -18,12 +19,12 @@
         @endif
 
         @php($purposes = \App\Services\ReservationWorkflow::PURPOSES + ['replacement_class' => 'Kelas pengganti'])
-        <div class="reservation-layout">
+        <div class="rv-panel rv-detail">
             <section class="reservation-card student-reservation-schedule" aria-labelledby="jadwal-reservasi">
                 <h2 id="jadwal-reservasi">Jadwal reservasi</h2>
                 <p>@include('portal.reservations.interval')</p>
             </section>
-            <dl class="event-facts reservation-card">
+            <dl>
                 <dt>Lokasi</dt>
                 <dd>
                     @if ($reservation->room?->floor?->building)
@@ -47,7 +48,7 @@
             </dl>
         </div>
         @if (in_array('cancelled', \App\Services\ReservationWorkflow::next($reservation->status), true))
-            <a class="event-action" href="{{ route('portal.reservations.cancel.confirm', $reservation->id) }}">Batalkan pengajuan</a>
+            <a class="rv-button rv-danger" href="{{ route('portal.reservations.cancel.confirm', $reservation->id) }}">Batalkan pengajuan</a>
         @endif
     </article>
 @endsection

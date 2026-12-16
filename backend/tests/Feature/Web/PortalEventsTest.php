@@ -129,7 +129,7 @@ class PortalEventsTest extends TestCase
     public function test_detail_only_links_to_available_public_posters(): void
     {
         Storage::fake('local');
-        Storage::disk('local')->put('event-posters/uji.png', 'Penanda poster uji');
+        Storage::disk('local')->put('event-posters/uji.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8b8AAAAASUVORK5CYII=', true));
         $event = $this->createEvent('Acara dengan poster', ['poster_path' => 'event-posters/uji.png']);
         $missing = $this->createEvent('Acara tanpa berkas poster', ['poster_path' => 'event-posters/tidak-ada.png']);
 

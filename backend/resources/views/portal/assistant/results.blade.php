@@ -15,7 +15,7 @@
         @if ($result['items'])
             <ul class="assistant-results">
                 @foreach ($result['items'] as $item)
-                    <li class="assistant-panel">
+                    <li class="assistant-panel" data-kind="{{ $item['label'] }}">
                         <p class="assistant-mode">{{ $item['label'] }}</p>
                         <h3>{{ $item['title'] }}</h3>
                         <p>{{ $item['detail'] }}</p>

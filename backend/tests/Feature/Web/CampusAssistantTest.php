@@ -17,6 +17,7 @@ final class CampusAssistantTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['campus_assistant.enabled' => false]);
         $this->withoutVite();
         StudentSessionTest::createAccountSchema();
         StudentClassroomTest::createClassroomSchema();

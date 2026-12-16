@@ -54,7 +54,7 @@ final class StudentNotificationDestinations
             foreach ($references as $id => $reference) {
                 $canonical = $owned->get(strtolower($reference));
                 if ($canonical !== null) {
-                    $links[$id] = route($route, [$canonical], absolute: false);
+                    $links[$id] = route($route, [$canonical]);
                 }
             }
         }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<defs><linearGradient id="grape" x2="75%" y2="100%"><stop stop-color="#afa3ff"/><stop offset="1" stop-color="#5041a3"/></linearGradient>
+<linearGradient id="iris" x2="75%" y2="100%"><stop stop-color="#e0daff"/><stop offset="1" stop-color="#7762d5"/></linearGradient>
+<linearGradient id="gold" x2="75%" y2="100%"><stop stop-color="#fff0ad"/><stop offset="1" stop-color="#e29835"/></linearGradient>
+<linearGradient id="mint" x2="75%" y2="100%"><stop stop-color="#a4e6da"/><stop offset="1" stop-color="#319689"/></linearGradient>
+<linearGradient id="coral" x2="75%" y2="100%"><stop stop-color="#ffb39a"/><stop offset="1" stop-color="#ce523f"/></linearGradient>
+<linearGradient id="paper" x2="75%" y2="100%"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#babee0"/></linearGradient>
+<linearGradient id="ink" x2="75%" y2="100%"><stop stop-color="#655e91"/><stop offset="1" stop-color="#29243f"/></linearGradient>
+</defs>
+<rect x="24" y="26" width="150" height="121" rx="14" fill="#443661"/><rect x="39" y="35" width="124" height="64" rx="10" fill="url(#gold)"/><rect x="18" y="55" width="165" height="117" rx="17" fill="url(#grape)"/><rect x="119" y="87" width="70" height="48" rx="12" fill="url(#iris)"/><circle cx="143" cy="111" r="8" fill="#ffe1a6"/></svg>

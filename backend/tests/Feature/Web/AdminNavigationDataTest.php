@@ -10,6 +10,7 @@ use App\Models\Room;
 use App\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -119,14 +120,23 @@ class AdminNavigationDataTest extends TestCase
         }
     }
 
-    public function test_admin_data_routes_are_read_only(): void
+    public function test_admin_data_routes_separate_reads_from_authorized_mutations(): void
     {
-        $mutatingAdminRoutes = collect(app('router')->getRoutes())
-            ->filter(fn ($route) => str_starts_with($route->uri(), 'admin/'))
-            ->flatMap(fn ($route) => collect($route->methods())->filter(fn ($method) => in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true))->map(fn ($method) => $method.' '.$route->uri()))
-            ->sort()->values()->all();
-
-        $this->assertEqualsCanonicalizing(['POST admin/login', 'POST admin/logout'], $mutatingAdminRoutes);
+        $router = app('router');
+        foreach (['buildings.index', 'buildings.show', 'buildings.floors.show', 'rooms.index', 'qr-checkpoints.index'] as $name) {
+            $this->assertSame(['GET', 'HEAD'], $router->getRoutes()->getByName('admin.'.$name)->methods());
+        }
+        $mutations = collect($router->getRoutes())
+            ->filter(fn ($route) => str_starts_with($route->uri(), 'admin/')
+                && ! in_array($route->getName(), ['admin.login.store', 'admin.logout'], true)
+                && array_intersect($route->methods(), ['POST', 'PUT', 'PATCH', 'DELETE']));
+        $this->assertNotEmpty($mutations);
+        foreach ($mutations as $route) {
+            $this->assertContains(PreventRequestForgery::class, $router->gatherRouteMiddleware($route), $route->uri());
+            foreach (['auth:admin', 'admin.web', 'can:use-admin-web-session'] as $middleware) {
+                $this->assertContains($middleware, $route->middleware(), $route->uri());
+            }
+        }
     }
 
     private function makeLocation(string $code, string $name): array

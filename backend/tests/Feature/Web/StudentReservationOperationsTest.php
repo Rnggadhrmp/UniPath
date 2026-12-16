@@ -38,6 +38,8 @@ final class StudentReservationOperationsTest extends TestCase
             $table->dateTime('cancelled_at')->nullable();
             $table->unsignedBigInteger('cancelled_by_user_id')->nullable();
             $table->string('cancellation_reason')->nullable();
+            $table->char('mobile_request_key', 32)->nullable();
+            $table->unique(['user_id', 'mobile_request_key']);
             $table->timestamps();
         });
         Schema::create('reservation_decisions', function (Blueprint $table): void {
@@ -50,6 +52,42 @@ final class StudentReservationOperationsTest extends TestCase
             $table->dateTime('created_at');
         });
         Schema::table('in_app_notifications', fn (Blueprint $table) => $table->unique(['resource_type', 'transition_id']));
+    }
+
+    public function test_mobile_requests_replay_by_owner_and_payload_without_repeating_decisions(): void
+    {
+        Sanctum::actingAs($this->user());
+        $payload = [
+            'room_id' => DB::table('rooms')->value('id'), 'date' => '2026-12-05',
+            'start_time' => '10:00', 'end_time' => '11:00', 'purpose' => 'study_group', 'participant_count' => 2,
+        ];
+        $path = '/api/v1/reservations';
+        $keyed = $payload + ['request_id' => str_repeat('a', 32)];
+        $this->postJson($path, $payload + ['request_id' => 'invalid'])->assertUnprocessable()->assertJsonValidationErrors('request_id');
+        $this->assertDatabaseCount('reservations', 0);
+
+        $id = $this->postJson($path, $keyed)->assertCreated()->json('data.id');
+        $this->postJson($path, $keyed)->assertOk()->assertJsonPath('data.id', $id);
+        $this->postJson($path, $payload)->assertOk()->assertJsonPath('data.id', $id);
+        $this->postJson($path, array_replace($keyed, ['participant_count' => 3]))
+            ->assertUnprocessable()->assertJsonValidationErrors('request_id');
+        $this->travel(61)->seconds();
+        $newKey = $payload + ['request_id' => str_repeat('b', 32)];
+        $this->postJson($path, $newKey)->assertUnprocessable()->assertJsonValidationErrors('reservation');
+        $this->assertDatabaseCount('reservations', 1);
+        $this->assertDatabaseCount('reservation_decisions', 1);
+
+        $this->travel(61)->seconds();
+        $this->patchJson("$path/$id/cancel")->assertOk();
+        $this->postJson($path, $keyed)->assertOk()->assertJsonPath('data.status', 'cancelled');
+        $this->postJson($path, $newKey)->assertCreated();
+        $this->assertDatabaseCount('reservations', 2);
+        $this->assertDatabaseCount('reservation_decisions', 3);
+
+        Sanctum::actingAs($this->user('lecturer'));
+        $this->getJson("$path/$id")->assertNotFound();
+        $this->postJson($path, $keyed)->assertCreated();
+        $this->assertDatabaseCount('reservations', 3);
     }
 
     public static function seedReservableRoom(): void

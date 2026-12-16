@@ -18,7 +18,7 @@ class PortalBuildingExplorerV3Test extends TestCase
         Storage::disk('local')->put('uji/denah-privat.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pZsAAAAASUVORK5CYII='));
     }
 
-    public function test_detail_renders_v3_masthead_dynamic_counts_anchors_floor_stack_and_android_handoff(): void
+    public function test_detail_renders_v4_masthead_dynamic_counts_anchors_floor_stack_and_android_handoff(): void
     {
         $buildingId = $this->insertBuilding('TE', 'Gedung Teknik Elektro', [
             'description' => 'Ruang kuliah dan laboratorium praktikum elektronika FT UNP.',
@@ -53,8 +53,13 @@ class PortalBuildingExplorerV3Test extends TestCase
         $html = $this->get('/lokasi/TE')->assertOk()->getContent();
         $this->assertIsString($html);
 
-        $this->assertStringContainsString('location-edition location-edition-show loc-v3', $html);
+        $this->assertStringContainsString('location-edition location-edition-show loc-v4', $html);
         $this->assertStringContainsString('loc-detail-masthead', $html);
+        $this->assertSame(1, substr_count($html, 'class="portal-back"'));
+        $this->get('/lokasi/TE?q=Teknik&page=2&extra=discard')
+            ->assertOk()
+            ->assertSee('class="portal-back" href="'.e(route('portal.locations.index', ['q' => 'Teknik', 'page' => 2])).'"', false)
+            ->assertDontSee('extra=discard');
         $this->assertStringContainsString('Kembali ke daftar gedung', $html);
         $this->assertStringContainsString('Kode gedung TE', $html);
         $this->assertStringContainsString('Ruang kuliah dan laboratorium praktikum elektronika FT UNP.', $html);
@@ -150,7 +155,7 @@ class PortalBuildingExplorerV3Test extends TestCase
         }
     }
 
-    public function test_detail_renders_v3_404_and_503_unavailable_states_cleanly(): void
+    public function test_detail_renders_v4_404_and_503_unavailable_states_cleanly(): void
     {
         $this->get('/lokasi/TIDAK-ADA')
             ->assertNotFound()

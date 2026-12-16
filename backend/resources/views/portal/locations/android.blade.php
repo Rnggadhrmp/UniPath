@@ -22,7 +22,7 @@
         ];
 @endphp
 
-<aside class="location-note loc-android" aria-labelledby="lokasi-android">
+<aside class="loc-android" aria-labelledby="lokasi-android">
     <div class="loc-android-head">
         <span class="loc-android-icon" aria-hidden="true">
             <svg class="loc-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true" focusable="false">

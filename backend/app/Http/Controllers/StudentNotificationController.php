@@ -59,7 +59,7 @@ final class StudentNotificationController
                 'message' => $title === null ? 'Ada pembaruan untuk akun Anda.' : InAppNotifications::message($row->resource_type),
                 'category' => self::CATEGORIES[$row->resource_type] ?? null,
                 'unread' => (bool) $row->unread,
-                'readAction' => $row->unread ? route('portal.notifications.read', ['id' => $row->id], absolute: false) : null,
+                'readAction' => $row->unread ? route('portal.notifications.read', ['id' => $row->id]) : null,
                 'date' => $this->date($row->created_at),
                 'url' => $links[$row->id] ?? null,
             ];

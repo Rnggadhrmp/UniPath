@@ -4,6 +4,22 @@
 
 ## Pembaruan 16 Desember 2026
 
+### Keputusan akhir produk
+
+**GO untuk demonstrasi lokal 18 Desember 2026 dengan posisi awal manual. Distribusi produksi masih diblokir.** User Web V4 dan Android V4 selesai dalam lingkup proyek. Desain Admin yang ada dipertahankan dan rencana desain ulang penuh Admin V4 dibatalkan. Halaman pemulihan mahasiswa memakai formulir, panduan dan tema Admin yang ada. Kebijakan identitas, penerbitan dan pencabutan kode tetap sama.
+
+Laravel dan MySQL menjadi sumber data dan otorisasi. Portal mahasiswa serta Admin menggunakan Blade, Vite, sesi dan CSRF. Layanan meliputi direktori, agenda, pencarian ruang berbasis jadwal, reservasi dengan persetujuan, laporan fasilitas, barang hilang, notifikasi, profil dan pemulihan berbantuan petugas. Standard Flutter memakai API v1 dengan Sanctum dan menghitung rute Dijkstra secara lokal. Pilot adalah cadangan graf luring satu lantai. Asisten memakai pencarian kampus lokal untuk demo.
+
+[Daftar periksa dan urutan demo](PANDUAN-DEMO-UNIPATH.md) mencakup akun sintetis, startup, USB dan pemulihan. Pada 16 Desember ADB mendeteksi RMX2001 terotorisasi dengan Standard 1.0.0+3 serta reverse 18083. Health dan kedua akses direktori gedung melalui Laragon dan gateway memberi HTTP 200. Kedua direktori memuat PUSAT-PAMERAN. Alur fisik dan Pilot merujuk bukti sebelumnya.
+
+### Checkpoint Admin final
+
+Commit lokal `c27a8f390645ef0031278307977f753c56c6895a` melengkapi `5c0bd7d674272f7f741b1162b377508417c80cb3`. [Manifes 51 berkas](MANIFES-ADMIN-FINAL.tsv) mencatat status sebelum commit, jalur dan SHA-256 berkas lokal sebelum normalisasi akhir baris Git. Hash lisensi Manrope sudah memperhitungkan penghapusan satu spasi akhir baris 21 tanpa perubahan isi hukum.
+
+- Cakupan meliputi layout, partial, halaman manajemen, pemulihan, drawer, CSS utama beserta delapan impor, font dan lisensi, serta kedua ilustrasi login. Rute dan pengendali pemulihan sudah ada di commit induk.
+- Dua kasus autentikasi memakai judul dashboard saat ini serta pemeriksaan POST, CSRF, throttle login dan guard Admin saat logout. Tampilan dashboard memasok pesan inventaris kosong yang sudah dituntut tes. Tampilan dan tes gedung membedakan arsip simulasi hanya-baca dari data aktif serta memeriksa kerahasiaan jalur denah.
+- Salinan commit induk ditambah tepat 51 berkas dengan dependensi lokal lulus Vite dan 144 tes terfokus (1.889 asersi, SQLite memori), termasuk empat kasus Admin yang gagal pada commit induk. Regresi lengkap direktori kerja setelah perapian pemulihan sebelumnya lulus 393 tes Laravel (6.615 asersi). Flutter lulus 258 tes dengan PNG lokal yang dijelaskan di bawah. Regresi lengkap tidak diulang saat pemeriksaan akhir.
+
 **GO untuk demo lokal 18 Desember menggunakan posisi awal manual. Distribusi produksi masih diblokir.** Induk rangkaian checkpoint V4 adalah `26d27b87efe2c6e3a805116f8c4a385542a039e1` pada `codex/unipath-checkpoint`. Catatan 9 Desember dan bagian historis di bawah tidak mencakup seluruh perubahan V4.
 
 ### Standard terpasang dan bukti versi
@@ -29,7 +45,7 @@ RMX2001 (Android 11) menyimpan hanya Standard `id.ac.unp.unipath` 1.0.0+3 dan Pi
 - Login dan pembatasan dosen diuji melalui API terisolasi. Pergantian akun dan isolasi avatar diuji dengan penyedia Flutter sintetis. Keduanya belum diuji langsung pada Standard dengan sesi mahasiswa dipertahankan. Tes StudentAccountTest dan StudentRecoveryTest memastikan GET /akun dengan versi sesi lama menghasilkan 403 setelah perubahan atau pemulihan kata sandi. Status kejadian historis tidak tersimpan di log server yang ditemukan.
 - Bukti privat berada di folder lokal Android-Guest-V4/Konsolidasi/Final-Android-V4-20261216 di luar repositori. Gunakan SHA256SUMS.txt dan akun Windows pembuat untuk membuka salinan DPAPI. Jangan memasukkan artefak atau data privat ke Git. Rilis masih memerlukan HTTPS, penandatanganan resmi dan pengujian APK rilis. Gemini live belum diverifikasi.
 
-### Reproduksi checkpoint lokal V4
+### Reproduksi checkpoint lokal V4 sebelum commit Admin
 
 Pengujian terpisah pada salinan sumber sampai `0a28c42` memakai dependensi lokal. Vite dan analisis Flutter lulus. Laravel dengan SQLite memori meluluskan 389 dari 393 tes (6.597 asersi). Empat kegagalan Admin menyangkut teks SIMULASI, middleware rute POST, teks inventaris kosong dan judul data navigasi. Perubahan Admin di luar pemulihan mahasiswa tetap terpisah. Jangan menyamakan hasil ini dengan regresi direktori kerja lengkap.
 
@@ -72,3 +88,10 @@ Flutter dari Git meluluskan 245 dari 258 tes. Untuk 13 tes Pilot, sediakan refer
 - **Developer Laravel:** tinjau pemasangan backup dan pemulihan, otorisasi Admin/mahasiswa, migrasi pada instans pengujian, kunci reservasi/publikasi, dan consent serta kuota Asisten.
 - **Developer Flutter:** cocokkan metadata APK arsip, endpoint USB, identitas Standard/Pilot, QR dan konfirmasi transisi, serta fingerprint PNG dan graf Pilot. Rujuk hasil fisik yang memang sudah dicatat.
 - **Persetujuan bersama:** pastikan URL, akun sintetis, skenario 11:30, catatan keterbatasan, dan artefak booth bisa digunakan oleh operator. Lakukan checkpoint dokumentasi hanya setelah pemilik meninjau manifest.
+
+## Catatan teknis untuk instalasi lain
+
+- Backend menerbitkan token mobile baru dengan masa berlaku 30 hari secara bawaan dan membatasi login API secara independen per identitas dan per IP. TTL lama tetap opsional agar sesi yang sudah ada tidak berakhir mendadak. Rencanakan pemberlakuan TTL lama dan pencabutan token saat pemulihan akun. Kontrak dan variabel lingkungan ada di [Spesifikasi API](../08-API-Specification.md).
+- Terapkan migrasi penambahan indeks `uq_reservations_mobile_request` sebelum membuka jalur API dengan ID pengajuan. Lakukan verifikasi di MySQL staging terisolasi. Klien lama tetap dapat mengirim tanpa ID. Flutter mempertahankan penanganan hasil kirim tak pasti dengan pemeriksaan riwayat.
+- Tes MySQL 8.4 lokal menggunakan datadir baru pada loopback. Buktinya meliputi migrasi, dua proses API serentak, constraint unik dan lokasi laporan, akses pemilik, alur pembatalan, serta pemulihan dump sintetis ke skema terpisah. Basis data pameran dan konfigurasi produksi tetap berada di luar cakupan.
+- Sebelum distribusi, verifikasi kebijakan proxy dan cache limiter di hosting, penandatanganan resmi, endpoint HTTPS yang dapat dijangkau, serta alur kritis pada APK rilis. Pengujian fisik dan USB untuk perubahan ini masih tertunda.

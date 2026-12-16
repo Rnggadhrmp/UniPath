@@ -11,6 +11,24 @@ import 'package:unipath/features/navigation/presentation/map_viewport_geometry.d
 import 'package:unipath/features/navigation/presentation/navigation_map_screen.dart';
 
 void main() {
+  testWidgets('fit after zoom and pan restores manual selection at center', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_mapApp());
+    await tester.pumpAndSettle();
+    final map = find.byType(InteractiveViewer);
+    await tester.tap(find.byTooltip('Perbesar denah'));
+    await tester.pumpAndSettle();
+    await tester.drag(map, const Offset(85, 20));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Sesuaikan denah ke layar'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(tester.getCenter(map));
+    await tester.pumpAndSettle();
+    expect(find.text('Kamu berada di titik tujuan.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('A simulated route does not present graph weights as metres', (
     tester,
   ) async {

@@ -11,6 +11,23 @@ import 'package:unipath/features/navigation/domain/navigation_models.dart';
 import 'package:unipath/features/navigation/presentation/qr_scanner_screen.dart';
 
 void main() {
+  testWidgets('late checkpoint after back does not pop the host', (
+    tester,
+  ) async {
+    final api = _FakeJsonApi();
+    await tester.pumpWidget(_host(api: api, simulateDetection: true));
+    await tester.tap(find.text('Buka scan'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(api.calls, 1);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    api.complete(_response());
+    await tester.pumpAndSettle();
+    expect(find.text('Buka scan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('scanner fallback fits a 320x640 viewport', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
@@ -32,9 +49,11 @@ void main() {
     final api = _FakeJsonApi();
     await tester.pumpWidget(_host(api: api, simulateDetection: true));
     await tester.tap(find.text('Buka scan'));
-    await tester.pumpAndSettle();
-    await tester.pumpAndSettle();
+    // The progress indicator animates until the fake response completes.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
+    expect(find.text('Memeriksa checkpoint...'), findsOneWidget);
     expect(api.calls, 1);
     api.complete(_response());
     await tester.pumpAndSettle();

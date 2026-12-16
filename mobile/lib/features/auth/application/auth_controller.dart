@@ -30,14 +30,43 @@ class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() {
     _repository = ref.watch(authRepositoryProvider);
+    final events = ref.watch(sessionEventsProvider);
+    events.handler = _expire;
+    ref.onDispose(() => events.handler = null);
     unawaited(_restoreSession());
     return const AuthState.checking();
   }
 
+  Future<void>? _cleanup;
+  bool _restoreRejected = false;
+
+  Future<void> _expire(String rejected) async {
+    final previous = state;
+    if (previous.expired ||
+        previous.isSigningOut ||
+        (previous.user == null && !previous.isCheckingSession)) {
+      return;
+    }
+    final stored = await ref.read(tokenStorageProvider).readToken();
+    if (!ref.mounted || !identical(previous, state) || stored != rejected) {
+      return;
+    }
+    // Saat pemulihan awal, repository sendiri menghapus token yang ditolak.
+    if (previous.isCheckingSession) {
+      _restoreRejected = true;
+      return;
+    }
+    _cleanup = _repository.clearLocalSession();
+    state = const AuthState(expired: true);
+    await _cleanup;
+  }
+
   Future<void> _restoreSession() async {
     try {
+      _restoreRejected = false;
       final user = await _repository.restoreSession();
-      state = AuthState(user: user);
+      if (!ref.mounted || state.expired) return;
+      state = AuthState(user: user, expired: user == null && _restoreRejected);
     } catch (error) {
       state = AuthState(error: error, sessionCheckFailed: true);
     }
@@ -49,12 +78,20 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> continueToLogin() async {
-    await _repository.clearLocalSession();
+    if (state.expired) {
+      await _cleanup;
+    } else {
+      await _repository.clearLocalSession();
+    }
     state = const AuthState();
   }
 
   Future<void> continueAsGuest() async {
-    await _repository.clearLocalSession();
+    if (state.expired) {
+      await _cleanup;
+    } else {
+      await _repository.clearLocalSession();
+    }
     state = const AuthState(isGuest: true);
   }
 
@@ -63,6 +100,8 @@ class AuthController extends Notifier<AuthState> {
     required String password,
   }) async {
     if (state.isSubmitting) return;
+    if (state.passwordChanged) await _cleanup;
+    if (!ref.mounted || state.isSubmitting) return;
     state = const AuthState(isSubmitting: true);
     try {
       final user = await _repository.login(
@@ -73,6 +112,16 @@ class AuthController extends Notifier<AuthState> {
     } catch (error) {
       state = AuthState(error: error);
     }
+  }
+
+  Future<void> passwordChanged(String token) async {
+    final previous = state;
+    if (previous.user == null || previous.isSigningOut) return;
+    final stored = await ref.read(tokenStorageProvider).readToken();
+    if (!ref.mounted || !identical(previous, state) || stored != token) return;
+    _cleanup = _repository.clearLocalSession();
+    state = const AuthState(passwordChanged: true);
+    await _cleanup;
   }
 
   Future<void> signOut() async {

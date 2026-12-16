@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../domain/event_calendar_dates.dart';
+
 class EventCalendarGrid extends StatelessWidget {
   const EventCalendarGrid({
     super.key,
@@ -135,6 +137,7 @@ class EventCalendarGrid extends StatelessWidget {
     if (day < 1 || day > total) return const SizedBox(height: 48);
     final date = DateTime.utc(selected.year, selected.month, day);
     final active = day == selected.day;
+    final today = date == jakartaCalendarDay(DateTime.now());
     final hasEvent = eventDays.contains(day);
     final foreground = active ? colors.onPrimary : colors.onSurface;
 
@@ -142,23 +145,32 @@ class EventCalendarGrid extends StatelessWidget {
       button: true,
       selected: active,
       label:
-          '${locale.formatFullDate(date)}${hasEvent ? ', ada kegiatan' : ''}',
+          '${locale.formatFullDate(date)}${today ? ', hari ini' : ''}${hasEvent ? ', ada kegiatan' : ''}',
       onTap: () => onSelected(date),
       excludeSemantics: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(24),
         onTap: () => onSelected(date),
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: active ? colors.primary : null,
-            borderRadius: BorderRadius.circular(10),
+            border: today && !active ? Border.all(color: colors.primary) : null,
+            borderRadius: BorderRadius.circular(24),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('$day', style: TextStyle(color: foreground)),
+              Text(
+                '$day',
+                style: TextStyle(
+                  color: foreground,
+                  fontWeight: active || today
+                      ? FontWeight.w800
+                      : FontWeight.w500,
+                ),
+              ),
               const SizedBox(height: 2),
               SizedBox(
                 height: 5,

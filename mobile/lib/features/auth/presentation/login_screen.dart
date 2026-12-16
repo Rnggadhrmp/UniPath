@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_tokens.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../../../core/network/api_providers.dart';
+import '../../../core/theme/v4.dart';
 import '../../../core/widgets/unipath_brand.dart';
 import '../application/auth_controller.dart';
 import 'auth_messages.dart';
@@ -38,248 +42,223 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
   }
 
+  Future<void> _recover() async {
+    final uri = ref.read(apiConfigProvider).baseUri;
+    try {
+      await const MethodChannel('id.ac.unp.unipath/external_links')
+          .invokeMethod<void>('openUrl', recoveryUri(uri).toString());
+    } on Exception {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Halaman pemulihan tidak dapat dibuka. Hubungi petugas kampus.',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final authState = ref.watch(authControllerProvider);
-    final error = authState.error;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: (constraints.maxHeight - 40)
-                    .clamp(0, double.infinity)
-                    .toDouble(),
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+    final state = ref.watch(authControllerProvider);
+    final busy = state.isSubmitting;
+    final c = Theme.of(context).colorScheme;
+    final size = MediaQuery.sizeOf(context);
+    final compact =
+        size.height < 720 || MediaQuery.viewInsetsOf(context).bottom > 0;
+    final gap = SizedBox(height: compact ? 8 : 20);
+    final title = TextStyle(
+      color: c.onSurface,
+      fontSize: compact ? 24 : 29,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -.9,
+    );
+    const label = TextStyle(fontSize: 13, fontWeight: FontWeight.w700);
+    return V4Page(
+      child: AutofillGroup(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AuthBrand(),
+              if (!compact) ...[
+                gap,
+                Container(
+                  height: (size.height * .19).clamp(136.0, 168.0),
+                  decoration: BoxDecoration(
+                    color: const Color(0xff292050),
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x20211a40),
+                        offset: Offset(0, 6),
+                        blurRadius: 14,
+                      ),
+                    ],
+                  ),
+                  child: Row(
                     children: [
-                      const _LoginIdentity(),
-                      const SizedBox(height: AppSpacing.x4),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.x5),
-                          child: Form(
-                            key: _formKey,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  'Masuk ke UniPath',
-                                  style: Theme.of(context).textTheme.titleLarge
-                                      ?.copyWith(fontWeight: FontWeight.w700),
-                                ),
-                                const SizedBox(height: AppSpacing.x4),
-                                TextFormField(
-                                  controller: _loginIdController,
-                                  textInputAction: TextInputAction.next,
-                                  keyboardType: TextInputType.text,
-                                  autofillHints: const [AutofillHints.username],
-                                  decoration: const InputDecoration(
-                                    labelText: 'Login ID',
-                                    hintText: 'NIM atau NIP',
-                                    prefixIcon: Icon(Icons.badge_outlined),
-                                  ),
-                                  validator: (value) =>
-                                      value == null || value.trim().isEmpty
-                                      ? 'Login ID wajib diisi.'
-                                      : null,
-                                ),
-                                const SizedBox(height: AppSpacing.x3),
-                                TextFormField(
-                                  controller: _passwordController,
-                                  obscureText: _obscurePassword,
-                                  textInputAction: TextInputAction.done,
-                                  autofillHints: const [AutofillHints.password],
-                                  onFieldSubmitted: (_) {
-                                    if (!authState.isSubmitting) _submit();
-                                  },
-                                  decoration: InputDecoration(
-                                    labelText: 'Password',
-                                    prefixIcon: const Icon(Icons.lock_outline),
-                                    suffixIcon: IconButton(
-                                      constraints: const BoxConstraints(
-                                        minWidth: 48,
-                                        minHeight: 48,
-                                      ),
-                                      tooltip: _obscurePassword
-                                          ? 'Tampilkan password'
-                                          : 'Sembunyikan password',
-                                      onPressed: () => setState(
-                                        () => _obscurePassword =
-                                            !_obscurePassword,
-                                      ),
-                                      icon: Icon(
-                                        _obscurePassword
-                                            ? Icons.visibility_outlined
-                                            : Icons.visibility_off_outlined,
-                                      ),
-                                    ),
-                                  ),
-                                  validator: (value) =>
-                                      value == null || value.isEmpty
-                                      ? 'Password wajib diisi.'
-                                      : null,
-                                ),
-                                if (error != null) ...[
-                                  const SizedBox(height: 16),
-                                  _InlineError(
-                                    message: authErrorMessage(error),
-                                  ),
-                                ],
-                                const SizedBox(height: AppSpacing.x4),
-                                FilledButton(
-                                  onPressed: authState.isSubmitting
-                                      ? null
-                                      : _submit,
-                                  child: authState.isSubmitting
-                                      ? SizedBox(
-                                          width: 22,
-                                          height: 22,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.5,
-                                            color: colors.onSurface,
-                                            semanticsLabel: 'Sedang masuk',
-                                          ),
-                                        )
-                                      : const Text('Masuk'),
-                                ),
-                              ],
+                      if (MediaQuery.textScalerOf(context).scale(15) <= 17 &&
+                          size.width >= 360)
+                        const Expanded(
+                          flex: 35,
+                          child: Padding(
+                            padding: EdgeInsets.only(left: 16),
+                            child: Text(
+                              'Ruang, agenda, dan layanan kampus.',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                height: 1.45,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.x3),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
+                      Expanded(
+                        flex: 65,
+                        child: SvgPicture.asset(
+                          'assets/branding/auth-campus.svg',
+                          excludeFromSemantics: true,
+                          fit: BoxFit.contain,
                         ),
-                        onPressed: authState.isSubmitting
-                            ? null
-                            : () => ref
-                                  .read(authControllerProvider.notifier)
-                                  .continueAsGuest(),
-                        child: const Text(
-                          'Jelajahi sebagai tamu',
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Akun admin menggunakan dashboard web.',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _InlineError extends StatelessWidget {
-  const _InlineError({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.x3),
-        decoration: BoxDecoration(
-          color: colors.errorContainer,
-          borderRadius: BorderRadius.circular(AppRadius.control),
-        ),
-        child: Text(message, style: TextStyle(color: colors.onErrorContainer)),
-      ),
-    );
-  }
-}
-
-class _LoginIdentity extends StatelessWidget {
-  const _LoginIdentity();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.card),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: ColoredBox(
-              color: colors.surfaceContainerHigh,
-              child: Opacity(
-                opacity: dark ? .24 : .14,
-                child: Image.asset(
-                  'assets/branding/campus-login.webp',
-                  fit: BoxFit.cover,
-                  alignment: const Alignment(0, -.4),
-                  excludeFromSemantics: true,
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.x4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: AppSpacing.x2,
-                  runSpacing: AppSpacing.x1,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    const UniPathMark(size: 36),
-                    Text(
-                      'UniPath',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.x3),
-                Text(
-                  'YOUR CAMPUS JOURNEY',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: colors.onSurface,
-                    letterSpacing: 1,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.x1),
-                Text(
-                  'Satu akun untuk semua layanan kampus.',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
               ],
-            ),
+              gap,
+              Text('Masuk ke UniPath', style: title),
+              Text(
+                'Untuk mahasiswa dan dosen.',
+                style: TextStyle(color: c.onSurfaceVariant, fontSize: 15),
+              ),
+              gap,
+              const Text('NIM atau NIP', style: label),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _loginIdController,
+                enabled: !busy,
+                autocorrect: false,
+                enableSuggestions: false,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.username],
+                decoration: const InputDecoration(
+                  hintText: 'Masukkan NIM atau NIP',
+                  prefixIcon: Icon(Icons.badge_outlined),
+                ),
+                validator: (v) => v == null || v.trim().isEmpty
+                    ? 'Login ID wajib diisi.'
+                    : null,
+              ),
+              gap,
+              const Text('Kata sandi', style: label),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _passwordController,
+                enabled: !busy,
+                obscureText: _obscurePassword,
+                autocorrect: false,
+                enableSuggestions: false,
+                keyboardType: TextInputType.visiblePassword,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
+                decoration: InputDecoration(
+                  hintText: 'Masukkan kata sandi',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    tooltip: _obscurePassword
+                        ? 'Tampilkan password'
+                        : 'Sembunyikan password',
+                    onPressed: busy
+                        ? null
+                        : () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
+                validator: (v) =>
+                    v == null || v.isEmpty ? 'Password wajib diisi.' : null,
+                onFieldSubmitted: (_) => _submit(),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: busy ? null : _recover,
+                  child: const Text('Lupa kata sandi? Buka web mahasiswa'),
+                ),
+              ),
+              if (state.passwordChanged)
+                const V4Feedback(
+                  'Kata sandi diperbarui. Silakan masuk kembali.',
+                  success: true,
+                ),
+              if (state.error != null) ...[
+                V4Feedback(authErrorMessage(state.error)),
+                const SizedBox(height: 8),
+              ],
+              FilledButton(
+                onPressed: busy ? null : _submit,
+                child: busy
+                    ? const Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 10,
+                        children: [V4Progress(), Text('Memeriksa akun…')],
+                      )
+                    : const Text('Masuk'),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: busy
+                    ? null
+                    : ref.read(authControllerProvider.notifier).continueAsGuest,
+                child: const Text('Jelajahi sebagai tamu'),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
+}
+
+Uri recoveryUri(Uri base) {
+  if (base.userInfo.isNotEmpty || !base.path.endsWith('/api/v1/')) {
+    throw const FormatException();
+  }
+  return base.resolve('../../lupa-kata-sandi');
+}
+
+class AuthBrand extends StatelessWidget {
+  const AuthBrand({super.key});
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const UniPathMark(size: 38),
+      const SizedBox(width: 10),
+      const Expanded(
+        child: Text(
+          'UniPath',
+          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+        ),
+      ),
+      Text(
+        'FT UNP',
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w800,
+          fontSize: 12,
+        ),
+      ),
+    ],
+  );
 }

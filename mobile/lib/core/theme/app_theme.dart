@@ -8,9 +8,9 @@ abstract final class AppTheme {
 
   static ThemeData _build(Brightness brightness) {
     final dark = brightness == Brightness.dark;
-    final canvas = dark ? const Color(0xFF191626) : const Color(0xFFF3F1F5);
-    final surface = dark ? const Color(0xFF252033) : AppColors.surface;
-    final ink = dark ? const Color(0xFFF2F0F8) : const Color(0xFF282044);
+    final canvas = dark ? const Color(0xFF191625) : const Color(0xFFF8F7F4);
+    final surface = dark ? const Color(0xFF211D32) : AppColors.surface;
+    final ink = dark ? const Color(0xFFF1EEF8) : const Color(0xFF241A41);
     final outline = dark ? const Color(0xFF8982A1) : const Color(0xFF807991);
     final primary = dark ? const Color(0xFFC5B7FF) : const Color(0xFF4338CA);
     final error = dark ? const Color(0xFFFFB4AB) : AppColors.error;
@@ -23,6 +23,7 @@ abstract final class AppTheme {
       surface: surface,
       onSurface: ink,
       outline: outline,
+      outlineVariant: dark ? const Color(0xFF47405F) : null,
       error: error,
     );
     final base = ThemeData(useMaterial3: true, colorScheme: scheme);
@@ -31,16 +32,16 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: canvas,
       dividerColor: outline,
       dialogTheme: DialogThemeData(backgroundColor: surface),
-      // The portal font is bundled as WOFF2; Android keeps its platform font.
       textTheme: base.textTheme.apply(
         bodyColor: ink,
         displayColor: ink,
-        fontFamily: 'sans-serif',
+        fontFamily: 'Manrope',
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: canvas,
         foregroundColor: ink,
-        elevation: 0,
+        elevation: AppElevation.l0,
+        scrolledUnderElevation: AppElevation.l1,
         centerTitle: false,
         surfaceTintColor: Colors.transparent,
       ),
@@ -58,13 +59,22 @@ abstract final class AppTheme {
         focusedErrorBorder: _inputBorder(error, width: 1.5),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.control),
-          ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
-        ),
+        style:
+            FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.control),
+              ),
+              textStyle: const TextStyle(fontWeight: FontWeight.w700),
+            ).copyWith(
+              elevation: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.disabled) ||
+                    states.contains(WidgetState.pressed)) {
+                  return AppElevation.l0;
+                }
+                return AppElevation.l1;
+              }),
+            ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(

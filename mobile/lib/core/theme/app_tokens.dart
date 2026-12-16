@@ -49,3 +49,7 @@ abstract final class AppSizes {
   static const double icon = 24;
   static const double touchTarget = 48;
 }
+
+abstract final class AppElevation {
+  static const double l0 = 0, l1 = 1, l2 = 3, l3 = 6;
+}

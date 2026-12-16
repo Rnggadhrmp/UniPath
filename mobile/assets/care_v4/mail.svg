@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 210">
+<defs>
+<linearGradient id="a" x2=".2" y2="1">
+<stop stop-color="#BFB5FF"/>
+<stop offset="1" stop-color="#6252DA"/>
+</linearGradient>
+<linearGradient id="b" x2="0" y2="1">
+<stop stop-color="#FFF4BD"/>
+<stop offset="1" stop-color="#FFAA40"/>
+</linearGradient>
+<linearGradient id="p" x2=".5" y2="1">
+<stop stop-color="#FFFFFF"/>
+<stop offset="1" stop-color="#D6D5FF"/>
+</linearGradient>
+</defs>
+<ellipse cx="169" cy="192" rx="122" ry="15" fill="#6458B2" opacity=".16"/>
+<path d="M48 82L150 13Q163 4 178 14L278 82V176Q278 190 263 190H62Q48 190 48 176Z" fill="#4433A7"/>
+<path d="M49 83L151 19Q165 11 179 21L276 83 165 154Z" fill="#7564E5"/>
+<g transform="rotate(-9 160 100)">
+<rect x="81" y="32" width="162" height="126" rx="12" fill="#A7A0E8"/>
+<rect x="81" y="25" width="162" height="126" rx="12" fill="url(#p)"/>
+<rect x="98" y="44" width="30" height="30" rx="8" fill="#5245CF"/>
+<path d="M106 52v8a7 7 0 0 0 14 0v-8" fill="none" stroke="white" stroke-width="4"/>
+<rect x="138" y="49" width="73" height="7" rx="3" fill="#665CC0"/>
+<rect x="138" y="63" width="54" height="6" rx="3" fill="#B1ADDF"/>
+<rect x="98" y="87" width="120" height="7" rx="3" fill="#ABA6D3"/>
+</g>
+<path d="M48 80L174 146 278 80V169Q278 184 263 184H62Q48 184 48 169Z" fill="url(#a)"/>
+<path d="M49 176L147 115Q164 102 182 116L276 175Q274 184 260 184H64Q54 184 49 176" fill="url(#a)"/>
+<path d="M55 173L149 115Q164 104 180 115L271 173" stroke="#D8D2FF" stroke-width="2" fill="none"/>
+<g transform="rotate(16 265 55)">
+<circle cx="268" cy="81" r="11" fill="#BD6826"/>
+<rect x="260" y="11" width="15" height="23" rx="7" fill="#E89028"/>
+<path d="M229 78Q240 71 240 50a28 28 0 0 1 56 0Q296 70 306 78Q307 86 299 86H236Q227 86 229 78" fill="#CC7022"/>
+<path d="M229 73Q240 66 240 47a28 28 0 0 1 56 0Q296 66 306 73Q307 81 299 81H236Q227 81 229 73" fill="url(#b)"/>
+<path d="M250 48Q251 33 264 31" stroke="white" stroke-width="5" stroke-linecap="round" fill="none"/>
+</g>
+<path d="M22 37l5 13 13 5-13 5-5 13-5-13-13-5 13-5Z" fill="#9D90FF"/>
+<circle cx="302" cy="138" r="6" fill="#F9B951"/>
+</svg>

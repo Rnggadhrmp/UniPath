@@ -60,6 +60,13 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  fonts:
+    - family: Plus Jakarta Sans
+      fonts:
+        - asset: assets/fonts/jakarta.ttf
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/manrope/manrope-variable.ttf
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
@@ -69,6 +76,13 @@ flutter:
   assets:
     - assets/branding/unipath-symbol.png
     - assets/branding/campus-login.webp
+    - assets/home_v4/
+    - assets/care_v4/
+    - assets/branding/auth-campus.svg
+    - assets/branding/identity.svg
+    - assets/branding/clock.svg
+    - assets/fonts/jakarta-OFL.txt
+    - assets/branding/figma-indoor-route.svg
 
   # To add assets to your application, add an assets section, like this:
   # assets:

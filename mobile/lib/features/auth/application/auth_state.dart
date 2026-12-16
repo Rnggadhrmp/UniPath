@@ -8,6 +8,8 @@ class AuthState {
     this.isSigningOut = false,
     this.sessionCheckFailed = false,
     this.isGuest = false,
+    this.expired = false,
+    this.passwordChanged = false,
     this.user,
     this.error,
   });
@@ -18,6 +20,8 @@ class AuthState {
   final bool isSubmitting;
   final bool isSigningOut;
   final bool sessionCheckFailed;
+  final bool expired;
+  final bool passwordChanged;
   final bool isGuest;
   final AuthUser? user;
   final Object? error;

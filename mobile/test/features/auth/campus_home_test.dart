@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unipath/features/auth/application/auth_controller.dart';
@@ -29,8 +30,9 @@ class _Session extends AuthController {
 void main() {
   for (final signedIn in [false, true]) {
     testWidgets('Beranda sempit dengan sesi aktif: $signedIn', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(320, 760));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 760);
+      addTearDown(tester.view.reset);
       const account = AuthUser(
         id: 'a',
         role: 'student',
@@ -39,6 +41,7 @@ void main() {
       );
       final session = _Session(signedIn ? account : null);
       var privateReads = 0;
+      var unreadCount = 0;
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -53,7 +56,7 @@ void main() {
             ),
             unreadNotificationsProvider.overrideWith((ref) async {
               privateReads++;
-              return 0;
+              return unreadCount;
             }),
             profileReportsProvider(account).overrideWith((ref) async {
               privateReads++;
@@ -79,7 +82,23 @@ void main() {
         find.byTooltip('Buka notifikasi'),
         signedIn ? findsOneWidget : findsNothing,
       );
+      if (signedIn) {
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(HomeScreen)),
+          listen: false,
+        );
+        for (final count in [99, 100, 0]) {
+          unreadCount = count;
+          container.invalidate(unreadNotificationsProvider);
+          await tester.pumpAndSettle();
+          expect(find.text('99+'), count > 99 ? findsOneWidget : findsNothing);
+          if (count == 99) expect(find.text('99'), findsOneWidget);
+        }
+      }
       final search = find.text('Cari gedung, ruang, atau kegiatan');
+      await tester.scrollUntilVisible(search, 160);
+      await Scrollable.ensureVisible(tester.element(search), alignment: .5);
+      await tester.pumpAndSettle();
       await tester.tap(search);
       await tester.pumpAndSettle();
       expect(find.text('Pencarian Kampus'), findsOneWidget);
@@ -100,8 +119,13 @@ void main() {
         expect(find.text('Belum ada laporan kampus.'), findsOneWidget);
         expect(privateReads, greaterThanOrEqualTo(3));
       } else {
-        await tester.ensureVisible(find.text('Pelaporan Kampus'));
-        await tester.tap(find.text('Pelaporan Kampus'));
+        await tester.scrollUntilVisible(find.text('Lapor Fasilitas'), -160);
+        await Scrollable.ensureVisible(
+          tester.element(find.text('Lapor Fasilitas')),
+          alignment: .5,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Lapor Fasilitas'));
         expect(session.requestedLogin, isTrue);
         expect(privateReads, 0);
         expect(find.text('Aktivitas Saya'), findsNothing);
@@ -110,54 +134,70 @@ void main() {
     });
   }
 
-  testWidgets(
-    'Profil dosen memakai NIP dan tersedia pada tema gelap dengan teks besar',
-    (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(320, 760);
-      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      const account = AuthUser(
-        id: 'fixture',
-        role: 'lecturer',
-        loginId: 'SIM-D-1',
-        name: 'Nama Dosen yang Panjang untuk Simulasi',
-      );
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            authControllerProvider.overrideWith(() => _Session(account)),
-            unreadNotificationsProvider.overrideWith((_) async => 0),
-            campusEventsProvider.overrideWith(
-              (_, _) async => const CampusEventPage(
-                items: [],
-                currentPage: 1,
-                lastPage: 1,
-                publishedTotal: 0,
-              ),
+  for (final role in ['student', 'lecturer']) {
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'Profil $role memilih ikon status bar yang kontras pada ${brightness.name}',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = const Size(320, 760);
+          tester.platformDispatcher.platformBrightnessTestValue = brightness;
+          tester.platformDispatcher.textScaleFactorTestValue = 2;
+          addTearDown(tester.view.reset);
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          final account = AuthUser(
+            id: 'fixture',
+            role: role,
+            loginId: 'SIM-UJI-1',
+            name: 'Nama Akun yang Panjang untuk Simulasi',
+          );
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                authControllerProvider.overrideWith(() => _Session(account)),
+                unreadNotificationsProvider.overrideWith((_) async => 0),
+                campusEventsProvider.overrideWith(
+                  (_, _) async => const CampusEventPage(
+                    items: [],
+                    currentPage: 1,
+                    lastPage: 1,
+                    publishedTotal: 0,
+                  ),
+                ),
+                profileReportsProvider(account)
+                    .overrideWith((_) async => <CampusReport>[]),
+                profileReservationsProvider(account)
+                    .overrideWith((_) async => <Reservation>[]),
+              ],
+              child: MaterialApp(home: HomeScreen(user: account)),
             ),
-            profileReportsProvider(account)
-                .overrideWith((_) async => <CampusReport>[]),
-            profileReservationsProvider(account)
-                .overrideWith((_) async => <Reservation>[]),
-          ],
-          child: const MaterialApp(home: HomeScreen(user: account)),
-        ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Akun'));
+          await tester.pumpAndSettle();
+          final name = find.text(account.name);
+          expect(tester.widget<Text>(name).maxLines, isNull);
+          expect(Theme.of(tester.element(name)).brightness, brightness);
+          final isStudent = role == 'student';
+          expect(find.text(isStudent ? 'MAHASISWA' : 'DOSEN'), findsOneWidget);
+          final layer = tester.binding.renderViews.single.debugLayer!;
+          final style = layer.find<SystemUiOverlayStyle>(const Offset(160, 1));
+          expect(
+            style?.statusBarIconBrightness,
+            brightness == Brightness.dark ? Brightness.light : Brightness.dark,
+          );
+          await tester.scrollUntilVisible(
+            find.text(isStudent ? 'NIM' : 'NIP'),
+            160,
+          );
+          expect(find.text(isStudent ? 'NIP' : 'NIM'), findsNothing);
+          expect(find.text('Program studi'), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Profil'));
-      await tester.pumpAndSettle();
-      final name = find.text(account.name);
-      expect(tester.widget<Text>(name).maxLines, isNull);
-      expect(Theme.of(tester.element(name)).brightness, Brightness.dark);
-      expect(find.text('DOSEN'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('NIP'), 160);
-      expect(find.text('NIM'), findsNothing);
-      expect(find.text('Program studi'), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    }
+  }
 }

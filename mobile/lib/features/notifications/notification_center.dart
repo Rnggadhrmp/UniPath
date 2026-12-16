@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../../core/theme/v4.dart';
+import '../../core/widgets/care_v4.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/widgets/campus_service_page.dart';
 import '../auth/application/auth_controller.dart';
@@ -22,7 +26,7 @@ class NotificationCenter extends ConsumerWidget {
       authControllerProvider.select((state) => state.user),
     );
     return account == null
-        ? const CampusServicePage(
+        ? const CarePage(
             title: 'Notifikasi',
             body: Center(
               child: Padding(
@@ -50,6 +54,7 @@ class _NotificationCenterState extends ConsumerState<_AccountNotifications> {
       mounted &&
       identical(ref.read(authControllerProvider).user, widget.account);
   final _pages = <String?>[null];
+  String? _unavailable;
   bool _busy = false;
 
   String _message(Object error) {
@@ -72,11 +77,19 @@ class _NotificationCenterState extends ConsumerState<_AccountNotifications> {
 
   Future<void> _perform(Future<void> Function() action) async {
     if (_busy || !_active) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _unavailable = null;
+    });
     try {
       await action();
     } catch (error) {
       if (mounted && _active) {
+        if (error is ApiException &&
+            (error.statusCode == 403 || error.statusCode == 404)) {
+          setState(() => _unavailable = _message(error));
+          return;
+        }
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(_message(error))));
       }
@@ -87,7 +100,10 @@ class _NotificationCenterState extends ConsumerState<_AccountNotifications> {
 
   Future<void> _refresh() async {
     if (_busy || !_active) return;
-    setState(() => _pages.removeRange(1, _pages.length));
+    setState(() {
+      _unavailable = null;
+      _pages.removeRange(1, _pages.length);
+    });
     ref.invalidate(notificationPageProvider);
     ref.invalidate(unreadNotificationsProvider);
     try {
@@ -151,7 +167,7 @@ class _NotificationCenterState extends ConsumerState<_AccountNotifications> {
     final provider = notificationPageProvider(_pages.last);
     final state = ref.watch(provider);
     final unread = ref.watch(unreadNotificationsProvider);
-    return CampusServicePage(
+    return CarePage(
       title: 'Notifikasi',
       actions: [
         IconButton(
@@ -165,20 +181,24 @@ class _NotificationCenterState extends ConsumerState<_AccountNotifications> {
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
+          key: ValueKey(_pages.last),
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
-            ServiceGuidance(
-              unread.when(
-                data: (count) => count == 0
-                    ? 'Tidak ada notifikasi belum dibaca'
-                    : '$count notifikasi belum dibaca',
-                loading: () => 'Memuat jumlah notifikasi…',
-                error: (_, _) => 'Jumlah notifikasi belum dapat dimuat',
+            if (state.asData?.value.items.isEmpty != true)
+              CareBanner(
+                'mail',
+                'Kabar layanan',
+                unread.when(
+                  data: (count) => count == 0
+                      ? 'Semua sudah dibaca'
+                      : '$count notifikasi belum dibaca',
+                  loading: () => 'Memuat jumlah notifikasi…',
+                  error: (_, _) => 'Jumlah notifikasi belum dapat dimuat',
+                ),
+                'Notifikasi dalam aplikasi',
               ),
-              icon: Icons.notifications_outlined,
-            ),
-            const SizedBox(height: 16),
+            if (_unavailable != null) V4Feedback(_unavailable!),
             if (_busy)
               const Padding(
                 padding: EdgeInsets.only(bottom: 16),
@@ -189,7 +209,7 @@ class _NotificationCenterState extends ConsumerState<_AccountNotifications> {
                   const Center(child: ServiceProgress('Memuat notifikasi…')),
               error: (error, _) => Column(
                 children: [
-                  Text(_message(error)),
+                  V4Feedback(_message(error)),
                   TextButton(
                     onPressed: () => ref.invalidate(provider),
                     child: const Text('Coba lagi'),
@@ -198,20 +218,25 @@ class _NotificationCenterState extends ConsumerState<_AccountNotifications> {
               ),
               data: (page) => Column(
                 children: [
-                  if (page.items.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 32),
-                      child: Text('Belum ada notifikasi.'),
+                  if (page.items.isEmpty) ...[
+                    const CareArt('mail', size: 180),
+                    Text(
+                      'Belum ada notifikasi.',
+                      style: Theme.of(context).textTheme.titleLarge,
+                      textAlign: TextAlign.center,
                     ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Pembaruan reservasi dan laporan akan muncul di sini.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                   for (final item in page.items)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _NotificationCard(
-                        item: item,
-                        date: _date(context, item.timestamp),
-                        onOpen: _busy ? null : () => _open(item),
-                        onRead: _busy ? null : () => _read(item.id),
-                      ),
+                    _NotificationCard(
+                      item: item,
+                      date: _date(context, item.timestamp),
+                      onOpen: _busy ? null : () => _open(item),
+                      onRead: _busy ? null : () => _read(item.id),
                     ),
                   Wrap(
                     children: [
@@ -222,7 +247,7 @@ class _NotificationCenterState extends ConsumerState<_AccountNotifications> {
                               : () => setState(_pages.removeLast),
                           child: const Text('Sebelumnya'),
                         ),
-                      if (page.next != null)
+                      if (page.next != null && !_pages.contains(page.next))
                         TextButton(
                           onPressed: _busy
                               ? null
@@ -265,66 +290,122 @@ class _NotificationCard extends StatelessWidget {
     };
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            onTap: onOpen,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+    final accent = item.read ? colors.onSurfaceVariant : colors.primary;
+    final compact =
+        MediaQuery.textScalerOf(context).scale(16) > 22 ||
+        MediaQuery.sizeOf(context).width < 355;
+    final symbol = switch (item.type) {
+      'reservation' => SvgPicture.asset(
+        'assets/home_v4/classroom.svg',
+        width: 42,
+        height: 42,
+        excludeFromSemantics: true,
+      ),
+      'report' => const CareArt('kit', size: 42),
+      'lost_found_item' => const CareArt('tas', size: 42),
+      'lf_claim_owner' ||
+      'lost_found_claim' => const CareArt('kunci', size: 42),
+      _ => Icon(icon, color: accent),
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          onTap: onOpen,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!compact) ...[
+                  Container(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        left: BorderSide(
+                          width: 3,
+                          color: item.read ? Colors.transparent : accent,
+                        ),
+                      ),
+                    ),
+                    padding: const EdgeInsets.only(left: 6),
+                    child: symbol,
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(icon, color: colors.primary, size: 20),
-                      Text(category, style: theme.textTheme.labelLarge),
-                      if (item.read)
-                        Text('Sudah dibaca', style: theme.textTheme.labelMedium)
-                      else
-                        Chip(
-                          backgroundColor: colors.secondaryContainer,
-                          label: Text(
-                            'Belum dibaca',
-                            style: TextStyle(
-                              color: colors.onSecondaryContainer,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (compact) Icon(icon, size: 18, color: accent),
+                          Text(
+                            category,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: accent,
                             ),
                           ),
+                          if (!item.read)
+                            Icon(Icons.circle, size: 7, color: accent),
+                          Text(
+                            item.read ? 'Sudah dibaca' : 'Belum dibaca',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        item.title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: item.read
+                              ? FontWeight.w600
+                              : FontWeight.w800,
                         ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.message,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        date,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    item.title,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(item.message),
-                  const SizedBox(height: 8),
-                  Text(date, style: theme.textTheme.bodyMedium),
-                ],
-              ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: colors.onSurfaceVariant,
+                  size: 20,
+                ),
+              ],
             ),
           ),
-          if (!item.read)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: TextButton.icon(
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                onPressed: onRead,
-                icon: const Icon(Icons.done),
-                label: const Text('Tandai sudah dibaca'),
-              ),
+        ),
+        if (!item.read)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: onRead,
+              icon: const Icon(Icons.done, size: 18),
+              label: const Text('Tandai sudah dibaca'),
             ),
-        ],
-      ),
+          ),
+        Divider(height: 1, color: colors.outlineVariant),
+      ],
     );
   }
 }

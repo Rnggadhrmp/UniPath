@@ -9,8 +9,19 @@ final apiConfigProvider = Provider<ApiConfig>(
   (ref) => ApiConfig.fromEnvironment(),
 );
 
+// Satu penangan per ProviderScope tanpa menyimpan token.
+class SessionEvents {
+  Future<void> Function(String)? handler;
+  Future<void> unauthorized(String token) async => handler?.call(token);
+}
+
+final sessionEventsProvider = Provider((ref) => SessionEvents());
+
 final apiClientProvider = Provider<ApiClient>((ref) {
-  final client = ApiClient(config: ref.watch(apiConfigProvider));
+  final client = ApiClient(
+    config: ref.watch(apiConfigProvider),
+    onUnauthorized: ref.watch(sessionEventsProvider).unauthorized,
+  );
   ref.onDispose(client.close);
   return client;
 });

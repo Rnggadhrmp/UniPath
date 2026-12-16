@@ -32,6 +32,66 @@ const empty = CampusEventPage(
 );
 
 void main() {
+  test('Batas waktu agenda mengikuti interval publik', () {
+    expect(
+      eventPhase(event, event.startsAt.subtract(const Duration(seconds: 1))),
+      'Akan datang',
+    );
+    expect(eventPhase(event, event.startsAt), 'Berlangsung');
+    expect(eventPhase(event, event.endsAt), 'Berlangsung');
+    expect(
+      eventPhase(event, event.endsAt.add(const Duration(seconds: 1))),
+      'Selesai',
+    );
+  });
+  testWidgets(
+    'Agenda publik menggabungkan periode dan kategori tanpa memerlukan akun',
+    (tester) async {
+      final filters = <EventListFilter>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            eventCategoriesProvider.overrideWith((_) async => ['Seminar']),
+            campusEventsProvider.overrideWith((_, filter) async {
+              filters.add(filter);
+              return empty;
+            }),
+          ],
+          child: const MaterialApp(home: CampusEventsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Selesai'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Semua kategori').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Seminar').last);
+      await tester.pumpAndSettle();
+      expect(filters.last, (period: 'past', category: 'Seminar', page: 1));
+    },
+  );
+  testWidgets(
+    'Poster kosong memakai ilustrasi dan detail tetap menampilkan jadwal WIB',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            campusEventDetailProvider.overrideWith((_, id) async => event),
+          ],
+          child: MaterialApp(home: CampusEventDetailScreen(eventId: event.id)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Ilustrasi kegiatan'), findsOneWidget);
+      expect(find.text(event.title), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.textContaining(event.startsAtWib),
+        140,
+      );
+      expect(find.textContaining(event.endsAtWib), findsOneWidget);
+    },
+  );
+
   testWidgets('Agenda tetap dapat dibuka pada layar sempit dengan teks besar', (
     tester,
   ) async {

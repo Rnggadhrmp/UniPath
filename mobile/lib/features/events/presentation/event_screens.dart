@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../../../core/widgets/care_v4.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,8 +37,8 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
         ? null
         : ref.watch(campusEventsProvider(_filter));
     final categories = ref.watch(eventCategoriesProvider);
-    return CampusServicePage(
-      title: 'Kegiatan Kampus',
+    return CarePage(
+      title: 'Agenda kampus',
       body: LayoutBuilder(
         builder: (context, constraints) => Column(
           children: [
@@ -44,49 +48,45 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
                 primary: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.x4,
+                    AppSpacing.x5,
                     AppSpacing.x3,
-                    AppSpacing.x4,
+                    AppSpacing.x5,
                     0,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SegmentedButton<bool>(
-                        showSelectedIcon: false,
-                        style: SegmentedButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
-                        segments: const [
-                          ButtonSegment(value: false, label: Text('Daftar')),
-                          ButtonSegment(value: true, label: Text('Kalender')),
-                        ],
-                        selected: {_showCalendar},
-                        onSelectionChanged: (selection) =>
-                            setState(() => _showCalendar = selection.first),
+                      _ViewSelector(
+                        calendar: _showCalendar,
+                        onChanged: (v) => setState(() => _showCalendar = v),
                       ),
                       const SizedBox(height: AppSpacing.x2),
                       if (!_showCalendar)
-                        Wrap(
-                          spacing: AppSpacing.x2,
+                        Row(
                           children: [
-                            _PeriodChip(
-                              label: 'Semua',
-                              value: null,
-                              selected: _period,
-                              onSelected: _selectPeriod,
+                            Expanded(
+                              child: _PeriodChip(
+                                label: 'Semua',
+                                value: null,
+                                selected: _period,
+                                onSelected: _selectPeriod,
+                              ),
                             ),
-                            _PeriodChip(
-                              label: 'Akan datang',
-                              value: 'upcoming',
-                              selected: _period,
-                              onSelected: _selectPeriod,
+                            Expanded(
+                              child: _PeriodChip(
+                                label: 'Akan datang',
+                                value: 'upcoming',
+                                selected: _period,
+                                onSelected: _selectPeriod,
+                              ),
                             ),
-                            _PeriodChip(
-                              label: 'Selesai',
-                              value: 'past',
-                              selected: _period,
-                              onSelected: _selectPeriod,
+                            Expanded(
+                              child: _PeriodChip(
+                                label: 'Selesai',
+                                value: 'past',
+                                selected: _period,
+                                onSelected: _selectPeriod,
+                              ),
                             ),
                           ],
                         ),
@@ -107,17 +107,19 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
                                   top: AppSpacing.x2,
                                 ),
                                 child: DropdownButtonFormField<String>(
+                                  key: ValueKey(_category),
                                   isExpanded: true,
                                   itemHeight: null,
                                   initialValue: items.contains(_category)
                                       ? _category
-                                      : null,
+                                      : '',
                                   decoration: const InputDecoration(
                                     labelText: 'Kategori',
+                                    prefixIcon: Icon(Icons.category_outlined),
                                   ),
                                   items: [
                                     const DropdownMenuItem(
-                                      value: null,
+                                      value: '',
                                       child: Text('Semua kategori'),
                                     ),
                                     ...items.map(
@@ -128,7 +130,7 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
                                     ),
                                   ],
                                   onChanged: (value) => setState(() {
-                                    _category = value;
+                                    _category = value == '' ? null : value;
                                     _page = 1;
                                   }),
                                 ),
@@ -142,7 +144,9 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
             const SizedBox(height: AppSpacing.x2),
             Expanded(
               child: _showCalendar
-                  ? _calendar(context)
+                  ? Consumer(
+                      builder: (context, ref, _) => _calendar(context, ref),
+                    )
                   : events!.when(
                       loading: () => const Center(
                         child: ServiceProgress('Memuat kegiatan…'),
@@ -161,9 +165,10 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
                                 physics: const AlwaysScrollableScrollPhysics(),
                                 children: [
                                   const SizedBox(height: 24),
-                                  const Icon(
-                                    Icons.event_busy_outlined,
-                                    size: 42,
+                                  SvgPicture.asset(
+                                    'assets/home_v4/calendar.svg',
+                                    height: 148,
+                                    excludeFromSemantics: true,
                                   ),
                                   const SizedBox(height: AppSpacing.x3),
                                   Center(
@@ -196,9 +201,9 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
                                   ref.invalidate(campusEventsProvider(_filter)),
                               child: ListView.separated(
                                 padding: const EdgeInsets.fromLTRB(
-                                  AppSpacing.x4,
+                                  AppSpacing.x5,
                                   AppSpacing.x2,
-                                  AppSpacing.x4,
+                                  AppSpacing.x5,
                                   AppSpacing.x8,
                                 ),
                                 physics: const AlwaysScrollableScrollPhysics(),
@@ -236,6 +241,7 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
                                   final event = page.items[itemIndex];
                                   return _EventCard(
                                     event: event,
+                                    lead: itemIndex == 0,
                                     onTap: () => Navigator.of(context).push(
                                       MaterialPageRoute<void>(
                                         builder: (_) => CampusEventDetailScreen(
@@ -255,7 +261,7 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
     );
   }
 
-  Widget _calendar(BuildContext context) {
+  Widget _calendar(BuildContext context, WidgetRef ref) {
     final provider = campusEventMonthProvider((
       month: eventMonthKey(_selectedDay),
       category: _category,
@@ -288,23 +294,30 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
       },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(
-          AppSpacing.x4,
+          AppSpacing.x5,
           0,
-          AppSpacing.x4,
+          AppSpacing.x5,
           AppSpacing.x8,
         ),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          EventCalendarGrid(
-            selected: _selectedDay,
-            eventDays: days.keys.toSet(),
-            onSelected: (date) => setState(() => _selectedDay = date),
-            onMonthChange: (offset) => setState(() {
-              _selectedDay = DateTime.utc(
-                _selectedDay.year,
-                _selectedDay.month + offset,
-              );
-            }),
+          Material(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(18),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: EventCalendarGrid(
+                selected: _selectedDay,
+                eventDays: days.keys.toSet(),
+                onSelected: (date) => setState(() => _selectedDay = date),
+                onMonthChange: (offset) => setState(() {
+                  _selectedDay = DateTime.utc(
+                    _selectedDay.year,
+                    _selectedDay.month + offset,
+                  );
+                }),
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.x3),
           Text(
@@ -353,7 +366,7 @@ class CampusEventDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(campusEventDetailProvider(eventId));
-    return CampusServicePage(
+    return CarePage(
       title: 'Detail kegiatan',
       body: result.when(
         loading: () => const Center(child: ServiceProgress('Memuat kegiatan…')),
@@ -365,33 +378,27 @@ class CampusEventDetailScreen extends ConsumerWidget {
         ),
         data: (event) => ListView(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.x4,
+            AppSpacing.x5,
             AppSpacing.x3,
-            AppSpacing.x4,
+            AppSpacing.x5,
             AppSpacing.x8,
           ),
           children: [
-            if (event.posterUrl != null) ...[
-              _EventPoster(url: event.posterUrl!, height: 220),
-              const SizedBox(height: AppSpacing.x4),
-            ],
+            _PosterPanel(event: event, height: 236),
+            const SizedBox(height: 20),
+            _EventMeta(event),
+            const SizedBox(height: 12),
             Text(
               event.title,
-              style: CampusServicePage.themeOf(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: AppSpacing.x2),
-            Wrap(
-              spacing: AppSpacing.x2,
-              runSpacing: AppSpacing.x2,
-              children: [Chip(label: Text(event.category))],
-            ),
-            const SizedBox(height: AppSpacing.x3),
-            _DetailLine(
-              icon: Icons.groups_outlined,
-              label: 'Penyelenggara',
-              value: event.organizer,
-            ),
+            const SizedBox(height: 20),
+            if (event.organizer.trim().isNotEmpty)
+              _DetailLine(
+                icon: Icons.groups_outlined,
+                label: 'Penyelenggara',
+                value: event.organizer,
+              ),
             _DetailLine(
               icon: Icons.schedule_outlined,
               label: 'Waktu (WIB)',
@@ -413,8 +420,7 @@ class CampusEventDetailScreen extends ConsumerWidget {
             const Divider(height: AppSpacing.x8),
             Text(
               'Tentang kegiatan',
-              style: CampusServicePage.themeOf(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: AppSpacing.x2),
             Text(event.description ?? 'Deskripsi belum tersedia.'),
@@ -433,118 +439,295 @@ class CampusEventDetailScreen extends ConsumerWidget {
   }
 }
 
-class _EventCard extends StatelessWidget {
-  const _EventCard({required this.event, required this.onTap});
-  final CampusEvent event;
-  final VoidCallback onTap;
-
+class _ViewSelector extends StatelessWidget {
+  const _ViewSelector({required this.calendar, required this.onChanged});
+  final bool calendar;
+  final ValueChanged<bool> onChanged;
   @override
-  Widget build(BuildContext context) => Card(
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: c.primary.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      padding: const EdgeInsets.all(2),
+      child: Row(
         children: [
-          if (event.posterUrl != null)
-            _EventPoster(url: event.posterUrl!, height: 170),
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.x4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppRadius.control),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    child: Text(
-                      MaterialLocalizations.of(context)
-                          .formatFullDate(jakartaCalendarDay(event.startsAt)),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w700,
-                      ),
+          for (final v in [false, true])
+            Expanded(
+              child: Semantics(
+                selected: v == calendar,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    backgroundColor: v == calendar
+                        ? c.surface
+                        : Colors.transparent,
+                    foregroundColor: v == calendar
+                        ? c.primary
+                        : c.onSurfaceVariant,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
+                  onPressed: () => onChanged(v),
+                  child: Text(v ? 'Kalender' : 'Daftar'),
                 ),
-                const SizedBox(height: AppSpacing.x3),
-                Text(
-                  event.title,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: AppSpacing.x2),
-                Text(
-                  event.category,
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                const SizedBox(height: AppSpacing.x2),
-                _DetailLine(
-                  icon: Icons.schedule_outlined,
-                  label: 'Waktu (WIB)',
-                  value: '${event.startsAtWib} – ${event.endsAtWib}',
-                ),
-                _DetailLine(
-                  icon: Icons.place_outlined,
-                  label: 'Lokasi',
-                  value: event.location.trim().isEmpty
-                      ? 'Lokasi belum tersedia'
-                      : event.location,
-                ),
-              ],
+              ),
             ),
-          ),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
 
-class _EventPoster extends ConsumerWidget {
-  const _EventPoster({required this.url, required this.height});
-  final String url;
-  final double height;
+String eventPhase(CampusEvent event, DateTime now) {
+  if (now.isAfter(event.endsAt)) return 'Selesai';
+  return now.isBefore(event.startsAt) ? 'Akan datang' : 'Berlangsung';
+}
 
+class _EventMeta extends StatelessWidget {
+  const _EventMeta(this.event);
+  final CampusEvent event;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => SizedBox(
-    width: double.infinity,
-    height: height,
-    child: ref
-        .watch(campusEventPosterProvider(url))
-        .when(
-          loading: () => const Center(child: ServiceProgress('Memuat poster…')),
-          error: (_, _) =>
-              const _PosterFallback(label: 'Poster tidak dapat dimuat'),
-          data: (bytes) => Image.memory(
-            bytes,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) =>
-                const _PosterFallback(label: 'Poster tidak dapat ditampilkan'),
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final phase = eventPhase(event, DateTime.now());
+    final color = switch (phase) {
+      'Selesai' => c.onSurfaceVariant,
+      'Berlangsung' => careColor(context, 'Disetujui'),
+      _ => c.primary,
+    };
+    return Wrap(
+      spacing: 12,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              phase == 'Selesai' ? Icons.done : Icons.schedule,
+              size: 16,
+              color: color,
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                phase,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        Text(
+          event.category,
+          style: TextStyle(
+            color: c.onSurfaceVariant,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
           ),
         ),
-  );
+      ],
+    );
+  }
 }
 
-class _PosterFallback extends StatelessWidget {
-  const _PosterFallback({required this.label});
-  final String label;
+class _EventCard extends StatelessWidget {
+  const _EventCard({
+    required this.event,
+    required this.onTap,
+    this.lead = false,
+  });
+  final CampusEvent event;
+  final VoidCallback onTap;
+  final bool lead;
   @override
-  Widget build(BuildContext context) => Container(
-    color: Theme.of(context).colorScheme.surfaceContainerHigh,
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = theme.colorScheme;
+    final date = jakartaCalendarDay(event.startsAt);
+    final end = jakartaCalendarDay(event.endsAt);
+    String hm(DateTime d) {
+      final local = d.toUtc().add(const Duration(hours: 7));
+      return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    }
+
+    final schedule = date == end
+        ? '${hm(event.startsAt)}–${hm(event.endsAt)} WIB'
+        : '${event.startsAtWib} – ${event.endsAtWib}';
+    final wide =
+        MediaQuery.textScalerOf(context).scale(14) <= 19 &&
+        MediaQuery.sizeOf(context).width >= 360;
+    final info = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.image_not_supported_outlined),
-        const SizedBox(height: AppSpacing.x1),
-        Text(label, textAlign: TextAlign.center),
+        _EventMeta(event),
+        const SizedBox(height: 8),
+        Text(
+          event.title,
+          style: TextStyle(
+            fontSize: lead ? 19 : 16,
+            fontWeight: FontWeight.w800,
+            height: 1.28,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (lead || !wide)
+          Text(
+            MaterialLocalizations.of(context).formatMediumDate(date),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        Text(
+          schedule,
+          style: TextStyle(fontSize: 13, color: c.onSurfaceVariant),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          event.location.trim().isEmpty
+              ? 'Lokasi belum tersedia'
+              : event.location,
+          style: TextStyle(fontSize: 13, color: c.onSurfaceVariant),
+        ),
       ],
-    ),
-  );
+    );
+    final visual = lead
+        ? _PosterPanel(event: event, height: wide ? 180 : 146)
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${date.day}',
+                style: TextStyle(
+                  color: c.primary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 24,
+                ),
+              ),
+              Text(
+                const [
+                  'JAN',
+                  'FEB',
+                  'MAR',
+                  'APR',
+                  'MEI',
+                  'JUN',
+                  'JUL',
+                  'AGU',
+                  'SEP',
+                  'OKT',
+                  'NOV',
+                  'DES',
+                ][date.month - 1],
+                style: TextStyle(
+                  fontSize: 12,
+                  color: c.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          );
+    return Material(
+      color: lead ? c.surface : Colors.transparent,
+      elevation: lead ? 2 : 0,
+      shadowColor: const Color(0x40261D42),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          decoration: lead
+              ? null
+              : BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: c.outline.withValues(alpha: .55)),
+                  ),
+                ),
+          padding: EdgeInsets.symmetric(
+            vertical: 14,
+            horizontal: lead ? 12 : 0,
+          ),
+          child: wide
+              ? Row(
+                  children: [
+                    SizedBox(width: lead ? 124 : 48, child: visual),
+                    const SizedBox(width: 12),
+                    Expanded(child: info),
+                    const Icon(Icons.chevron_right, size: 18),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (lead) ...[visual, const SizedBox(height: 12)],
+                    info,
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PosterPanel extends ConsumerWidget {
+  const _PosterPanel({required this.event, required this.height});
+  final CampusEvent event;
+  final double height;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final url = event.posterUrl;
+    Widget fallback(String label) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SvgPicture.asset(
+          event.category.toLowerCase().contains('seminar') ||
+                  event.category.toLowerCase().contains('diskusi')
+              ? 'assets/care_v4/mic.svg'
+              : 'assets/home_v4/calendar.svg',
+          height: height * .66,
+          excludeFromSemantics: true,
+        ),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 12),
+        ),
+      ],
+    );
+    return Container(
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primary.withValues(alpha: .09),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: url == null
+          ? fallback('Ilustrasi kegiatan')
+          : ref
+                .watch(campusEventPosterProvider(url))
+                .when(
+                  loading: () => const ServiceProgress('Memuat poster…'),
+                  error: (_, _) => fallback('Poster tidak dapat dimuat'),
+                  data: (bytes) => Image(
+                    image: ResizeImage(
+                      MemoryImage(bytes),
+                      width: 1024,
+                      height: 1280,
+                      policy: ResizeImagePolicy.fit,
+                    ),
+                    height: height,
+                    fit: BoxFit.contain,
+                    semanticLabel: 'Poster ${event.title}',
+                    errorBuilder: (_, _, _) =>
+                        fallback('Poster tidak dapat ditampilkan'),
+                  ),
+                ),
+    );
+  }
 }
 
 class _DetailLine extends StatelessWidget {
@@ -582,11 +765,35 @@ class _PeriodChip extends StatelessWidget {
   final String? selected;
   final ValueChanged<String?> onSelected;
   @override
-  Widget build(BuildContext context) => ChoiceChip(
-    label: Text(label),
-    selected: selected == value,
-    onSelected: (_) => onSelected(value),
-  );
+  Widget build(BuildContext context) {
+    final active = selected == value;
+    final c = Theme.of(context).colorScheme;
+    return Semantics(
+      selected: active,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              width: 3,
+              color: active ? c.primary : Colors.transparent,
+            ),
+          ),
+        ),
+        child: TextButton(
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            foregroundColor: active ? c.primary : c.onSurfaceVariant,
+          ),
+          onPressed: () => onSelected(value),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _EventsError extends StatelessWidget {

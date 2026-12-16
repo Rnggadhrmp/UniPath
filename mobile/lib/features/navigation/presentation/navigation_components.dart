@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/network/api_exception.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/v4.dart';
 import '../../../core/theme/app_tokens.dart';
 
 /// Themes only the Standard explorer subtree. Unmigrated routes keep the
@@ -15,12 +15,31 @@ class ExplorerSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-    final theme = dark ? AppTheme.dark : AppTheme.light;
+    final theme = V4.theme(
+      context,
+      brightness: MediaQuery.platformBrightnessOf(context),
+    );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
           .copyWith(systemNavigationBarColor: theme.scaffoldBackgroundColor),
       child: Theme(
-        data: theme,
+        data: theme.copyWith(
+          appBarTheme: AppBarTheme(
+            backgroundColor: theme.scaffoldBackgroundColor,
+            foregroundColor: theme.colorScheme.onSurface,
+            scrolledUnderElevation: 0,
+            titleTextStyle: theme.textTheme.titleLarge?.copyWith(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          chipTheme: theme.chipTheme.copyWith(
+            selectedColor: theme.colorScheme.primary.withValues(alpha: .14),
+            shape: V4.shape,
+            side: BorderSide.none,
+            showCheckmark: true,
+          ),
+        ),
         child: Material(color: theme.scaffoldBackgroundColor, child: child),
       ),
     );

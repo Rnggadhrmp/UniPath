@@ -13,8 +13,17 @@ class ApiClient implements JsonApi, BinaryApi, MultipartApi {
   ApiClient({
     required this.config,
     HttpClient? httpClient,
+    this.onUnauthorized,
     this.timeout = const Duration(seconds: 12),
   }) : _httpClient = httpClient ?? HttpClient();
+
+  final Future<void> Function(String token)? onUnauthorized;
+
+  Future<void> _checkSession(HttpClientResponse response, String? token) async {
+    if (response.statusCode == 401 && token != null && token.isNotEmpty) {
+      await onUnauthorized?.call(token);
+    }
+  }
 
   final ApiConfig config;
   final HttpClient _httpClient;
@@ -39,6 +48,7 @@ class ApiClient implements JsonApi, BinaryApi, MultipartApi {
         );
       }
       final response = await request.close().timeout(timeout);
+      await _checkSession(response, bearerToken);
       final body = BytesBuilder(copy: false);
       await for (final chunk in response.timeout(timeout)) {
         body.add(chunk);
@@ -126,6 +136,7 @@ class ApiClient implements JsonApi, BinaryApi, MultipartApi {
         );
       request.add(body.takeBytes());
       final response = await request.close().timeout(timeout);
+      await _checkSession(response, upload.bearerToken);
       final responseText = await utf8.decoder
           .bind(response)
           .join()
@@ -189,6 +200,10 @@ class ApiClient implements JsonApi, BinaryApi, MultipartApi {
       }
 
       final response = await request.close().timeout(timeout);
+      await _checkSession(
+        response,
+        path == 'auth/logout' || path == 'auth/login' ? null : bearerToken,
+      );
       final responseText = await utf8.decoder
           .bind(response)
           .join()

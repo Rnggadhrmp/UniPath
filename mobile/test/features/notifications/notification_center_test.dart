@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:unipath/features/reservations/reservation_repository.dart';
+import 'package:unipath/features/reservations/reservation_screens.dart';
+
 import 'package:unipath/core/network/api_exception.dart';
 import 'package:unipath/features/auth/application/auth_controller.dart';
 import 'package:unipath/features/auth/application/auth_state.dart';
@@ -11,6 +14,119 @@ import 'package:unipath/features/notifications/notification_center.dart';
 import 'package:unipath/features/notifications/notification_repository.dart';
 
 void main() {
+  for (final status in [403, 404]) {
+    testWidgets('Tujuan $status tetap belum dibaca pada teks besar', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 740);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        ProviderScope(
+          retry: (_, _) => null,
+          overrides: [
+            authControllerProvider.overrideWith(TestSession.new),
+            unreadNotificationsProvider.overrideWith((_) async => 1),
+            notificationPageProvider(null).overrideWith(
+              (_) async => (
+                items: [
+                  CampusNotification({
+                    'id': '90',
+                    'resource_type': 'reservation',
+                    'resource_id': '42',
+                    'title': 'Detail privat',
+                    'message': 'Pemberitahuan layanan kampus. ' * 10,
+                    'created_at': '2026-12-14T08:00:00Z',
+                    'read_at': null,
+                  }),
+                ],
+                next: null,
+              ),
+            ),
+            reservationDetail('42').overrideWith(
+              (_) async => throw ApiException(
+                failure: ApiFailure.accessDenied,
+                statusCode: status,
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: status == 403 ? ThemeData.dark() : ThemeData.light(),
+            home: const NotificationCenter(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Detail privat'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Detail privat'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Data ini tidak tersedia untuk akun Anda.'),
+        findsOneWidget,
+      );
+      expect(find.text('Belum dibaca'), findsOneWidget);
+      expect(find.byType(ReservationDetailScreen), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Notifikasi reservasi membuka detail milik resource yang benar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          authControllerProvider.overrideWith(TestSession.new),
+          unreadNotificationsProvider.overrideWith((_) async => 1),
+          notificationPageProvider(null).overrideWith(
+            (_) async => (
+              items: [
+                CampusNotification({
+                  'id': '81',
+                  'resource_type': 'reservation',
+                  'resource_id': '42',
+                  'title': 'Reservasi disetujui',
+                  'message': 'Buka detail',
+                  'created_at': '2026-12-14T09:00:00Z',
+                  'read_at': null,
+                }),
+              ],
+              next: null,
+            ),
+          ),
+          reservationDetail('42').overrideWith(
+            (_) async => Reservation({
+              'id': '42',
+              'room': {'code': 'A01', 'name': 'Kelas A'},
+              'status': 'confirmed',
+              'purpose': 'meeting',
+              'participant_count': 5,
+              'starts_at': '2026-12-15T09:00:00+07:00',
+              'ends_at': '2026-12-15T10:00:00+07:00',
+              'can_cancel': false,
+            }),
+          ),
+        ],
+        child: const MaterialApp(home: NotificationCenter()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reservasi disetujui'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<ReservationDetailScreen>(find.byType(ReservationDetailScreen))
+          .id,
+      '42',
+    );
+    expect(find.text('Disetujui'), findsOneWidget);
+    expect(find.text('Batalkan pengajuan'), findsNothing);
+  });
+
   testWidgets('Pusat Notifikasi menampilkan keadaan kosong', (tester) async {
     await tester.pumpWidget(
       ProviderScope(

@@ -39,21 +39,34 @@ class _NavigationMapScreenState extends ConsumerState<NavigationMapScreen> {
   NavigationRoute? _route;
   RouteFailure? _routeFailure;
 
-  void _chooseStart(NavigationGraph graph, String nodeId) {
-    setState(() {
-      _startNodeId = nodeId;
-      try {
-        _route = const DijkstraService().findRoute(
-          graph,
-          startNodeId: nodeId,
-          destinationNodeId: widget.destinationNodeId,
-        );
-        _routeFailure = null;
-      } on RouteException catch (error) {
-        _route = null;
-        _routeFailure = error.failure;
-      }
-    });
+  NavigationGraph? _cachedGraph;
+  String? _cachedStart;
+  String? _cachedDestination;
+  void _chooseStart(String nodeId) {
+    setState(() => _startNodeId = nodeId);
+  }
+
+  void _resolveRoute(NavigationGraph graph, String? start) {
+    if (identical(_cachedGraph, graph) &&
+        _cachedStart == start &&
+        _cachedDestination == widget.destinationNodeId) {
+      return;
+    }
+    _cachedGraph = graph;
+    _cachedStart = start;
+    _cachedDestination = widget.destinationNodeId;
+    _route = null;
+    _routeFailure = null;
+    if (start == null) return;
+    try {
+      _route = const DijkstraService().findRoute(
+        graph,
+        startNodeId: start,
+        destinationNodeId: widget.destinationNodeId,
+      );
+    } on RouteException catch (error) {
+      _routeFailure = error.failure;
+    }
   }
 
   Future<void> _scanQr(NavigationGraph graph) async {
@@ -68,7 +81,7 @@ class _NavigationMapScreenState extends ConsumerState<NavigationMapScreen> {
     );
     if (!mounted || checkpoint == null) return;
     setState(() => _floorId = checkpoint.floorId);
-    _chooseStart(graph, checkpoint.nodeId);
+    _chooseStart(checkpoint.nodeId);
   }
 
   void _confirmFloorChange(
@@ -184,22 +197,7 @@ class _NavigationMapScreenState extends ConsumerState<NavigationMapScreen> {
                   return const _InvalidDestination();
                 }
                 _floorId = floor.id;
-                var visibleRoute = _route;
-                var visibleRouteFailure = _routeFailure;
-                if (visibleRoute == null &&
-                    visibleRouteFailure == null &&
-                    requestedStartId != null) {
-                  try {
-                    visibleRoute = const DijkstraService().findRoute(
-                      graphData,
-                      startNodeId: requestedStartId,
-                      destinationNodeId: destination.id,
-                    );
-                  } on RouteException catch (error) {
-                    visibleRouteFailure = error.failure;
-                  }
-                }
-
+                _resolveRoute(graphData, requestedStartId);
                 return Builder(
                   builder: (explorerContext) => _NavigationMapContent(
                     building: buildingData,
@@ -208,11 +206,11 @@ class _NavigationMapScreenState extends ConsumerState<NavigationMapScreen> {
                     floorPickerRevision: _floorPickerRevision,
                     destination: destination,
                     startNodeId: requestedStartId,
-                    route: visibleRoute,
-                    routeFailure: visibleRouteFailure,
+                    route: _route,
+                    routeFailure: _routeFailure,
                     onFloorChanged: (id) =>
                         _confirmFloorChange(explorerContext, graphData, id),
-                    onStartSelected: (id) => _chooseStart(graphData, id),
+                    onStartSelected: (id) => _chooseStart(id),
                     onScanQr: () => _scanQr(graphData),
                     onRetry: () {
                       ref.invalidate(buildingDetailProvider(widget.buildingId));
@@ -290,7 +288,7 @@ class _NavigationMapContent extends ConsumerWidget {
         // Layout controls outside the gesture surface. Scroll the guidance
         // independently at large text sizes so the map keeps usable space.
         return Padding(
-          padding: const EdgeInsets.all(AppSpacing.x3),
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             children: [
               ConstrainedBox(
@@ -334,7 +332,11 @@ class _NavigationMapContent extends ConsumerWidget {
               const SizedBox(height: AppSpacing.x2),
               ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxHeight: math.min(320, constraints.maxHeight * .33),
+                  maxHeight: math.min(
+                    312,
+                    constraints.maxHeight *
+                        (constraints.maxHeight < 600 ? .33 : .4),
+                  ),
                 ),
                 child: SingleChildScrollView(
                   child: _RouteSheet(
@@ -380,7 +382,7 @@ class _MapHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: Theme.of(context).colorScheme.surface,
-    elevation: 2,
+    elevation: AppElevation.l1,
     borderRadius: BorderRadius.circular(AppRadius.card),
     child: Padding(
       padding: const EdgeInsets.symmetric(
@@ -390,30 +392,85 @@ class _MapHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DropdownButtonFormField<String>(
-            key: ValueKey('${floor.id}-$pickerRevision'),
-            initialValue: floor.id,
-            isExpanded: true,
-            isDense: false,
-            itemHeight: null,
-            decoration: const InputDecoration(labelText: 'Lantai'),
-            items: floors
-                .map(
-                  (item) => DropdownMenuItem(
-                    value: item.id,
+          if (floors.length == 2 &&
+              MediaQuery.sizeOf(context).width >= 360 &&
+              MediaQuery.textScalerOf(context).scale(14) <= 17 &&
+              floors.every((item) => item.label.length <= 14))
+            Row(
+              children: [
+                for (final item in floors)
+                  Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.x2,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Semantics(
+                        selected: item.id == floor.id,
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                            backgroundColor: item.id == floor.id
+                                ? Theme.of(context).colorScheme.primary
+                                      .withValues(alpha: .14)
+                                : Theme.of(context).scaffoldBackgroundColor,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: () => onFloorChanged(item.id),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                item.label,
+                                style: TextStyle(
+                                  fontWeight: item.id == floor.id
+                                      ? FontWeight.w800
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Container(
+                                width: 20,
+                                height: 3,
+                                color: item.id == floor.id
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Colors.transparent,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      child: Text(item.label),
                     ),
                   ),
-                )
-                .toList(growable: false),
-            onChanged: (value) {
-              if (value != null) onFloorChanged(value);
-            },
-          ),
+              ],
+            )
+          else
+            DropdownButtonFormField<String>(
+              key: ValueKey('${floor.id}-$pickerRevision'),
+              initialValue: floor.id,
+              isExpanded: true,
+              isDense: false,
+              itemHeight: null,
+              decoration: const InputDecoration(
+                labelText: 'Lantai',
+                prefixIcon: Icon(Icons.layers_outlined),
+              ),
+              items: floors
+                  .map(
+                    (item) => DropdownMenuItem(
+                      value: item.id,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.x2,
+                        ),
+                        child: Text(item.label),
+                      ),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: (value) {
+                if (value != null) onFloorChanged(value);
+              },
+            ),
           if (isSimulation) ...[
             const SizedBox(height: AppSpacing.x2),
             Text(
@@ -712,11 +769,13 @@ class _NavigationFloorplanCanvasState extends State<NavigationFloorplanCanvas> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    _FloorplanImage(
-                      asset: widget.asset,
-                      label: widget.isSimulation
-                          ? 'Denah ${widget.floor.label}, belum diverifikasi di lapangan'
-                          : 'Denah ${widget.floor.label}',
+                    RepaintBoundary(
+                      child: _FloorplanImage(
+                        asset: widget.asset,
+                        label: widget.isSimulation
+                            ? 'Denah ${widget.floor.label}, belum diverifikasi di lapangan'
+                            : 'Denah ${widget.floor.label}',
+                      ),
                     ),
                     CustomPaint(
                       painter: _RouteOverlayPainter(
@@ -731,47 +790,6 @@ class _NavigationFloorplanCanvasState extends State<NavigationFloorplanCanvas> {
                       ),
                       size: viewport,
                     ),
-                    if (widget.isSimulation)
-                      Positioned(
-                        left:
-                            geometry.contentRect.left +
-                            geometry.contentRect.width * 0.16,
-                        top: geometry.contentRect.top + AppSpacing.x1,
-                        width: geometry.contentRect.width * 0.68,
-                        height: 32,
-                        child: IgnorePointer(
-                          child: Semantics(
-                            label:
-                                'Denah belum diverifikasi, ${widget.floor.label}',
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: AppColors.brandDeep,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Center(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.x3,
-                                    ),
-                                    child: Text(
-                                      'BELUM DIVERIFIKASI · LANTAI ${widget.floor.number}',
-                                      maxLines: 1,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 0.5,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -851,8 +869,8 @@ class _MapActionButton extends StatelessWidget {
     height: AppSizes.touchTarget,
     child: Material(
       color: AppColors.surface,
-      elevation: 2,
-      shape: const CircleBorder(),
+      elevation: AppElevation.l1,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: IconButton(
         tooltip: tooltip,
         onPressed: onPressed,
@@ -888,7 +906,7 @@ class _RouteOverlayPainter extends CustomPainter {
     final nodes = {for (final node in graph.nodes) node.id: node};
     final edges = {for (final edge in graph.edges) edge.id: edge};
     final routePaint = Paint()
-      ..color = AppColors.route
+      ..color = const Color(0xff4338ca)
       ..strokeWidth = 5
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
@@ -933,11 +951,30 @@ class _RouteOverlayPainter extends CustomPainter {
         }
         final from = geometry.mapPoint(source.x, source.y);
         final to = geometry.mapPoint(target.x, target.y);
+        canvas.drawLine(
+          from,
+          to,
+          Paint()
+            ..color = Colors.white
+            ..strokeWidth = 9
+            ..strokeCap = StrokeCap.round,
+        );
         canvas.drawLine(from, to, routePaint);
         _drawArrow(canvas, from, to, routePaint.color);
       }
     }
 
+    if (!showAllNodes) {
+      final dot = Paint()..color = const Color(0xff766c99);
+      final halo = Paint()..color = Colors.white;
+      for (final node in graph.nodes.where(
+        (n) => n.active && n.floorId == floorId,
+      )) {
+        final point = geometry.mapPoint(node.x, node.y);
+        canvas.drawCircle(point, 4, halo);
+        canvas.drawCircle(point, 3, dot);
+      }
+    }
     if (showAllNodes) {
       for (final node in graph.nodes.where(
         (node) => node.active && node.floorId == floorId,
@@ -959,7 +996,7 @@ class _RouteOverlayPainter extends CustomPainter {
         canvas,
         geometry.mapPoint(start!.x, start.y),
         'A',
-        AppColors.routeStart,
+        const Color(0xff08765c),
         false,
         selected: start.id == selectedNodeId,
       );
@@ -970,7 +1007,7 @@ class _RouteOverlayPainter extends CustomPainter {
         canvas,
         geometry.mapPoint(destination!.x, destination.y),
         'B',
-        AppColors.routeDestination,
+        const Color(0xff4338ca),
         true,
         selected: destination.id == selectedNodeId,
       );
@@ -1035,6 +1072,7 @@ class _RouteOverlayPainter extends CustomPainter {
       text: TextSpan(
         text: label,
         style: const TextStyle(
+          fontFamily: 'Plus Jakarta Sans',
           color: Colors.white,
           fontSize: 11,
           fontWeight: FontWeight.w800,
@@ -1087,15 +1125,21 @@ class _RouteSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: Theme.of(context).colorScheme.surface,
-    elevation: 3,
+    elevation: AppElevation.l2,
     borderRadius: BorderRadius.circular(AppRadius.card),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.x4, 10, AppSpacing.x4, 14),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Tujuan', style: Theme.of(context).textTheme.labelLarge),
+          Text(
+            'Tujuan',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
           const SizedBox(height: AppSpacing.x1),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1116,8 +1160,6 @@ class _RouteSheet extends StatelessWidget {
                       ),
                     Text(
                       destinationLabel,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleLarge
                           ?.copyWith(fontWeight: FontWeight.w800),
                     ),
@@ -1146,7 +1188,10 @@ class _RouteSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.x1),
-          const Text('A: titik awal  ·  B: tujuan'),
+          const Wrap(
+            spacing: AppSpacing.x3,
+            children: [Text('A: titik awal'), Text('B: tujuan')],
+          ),
           if (startNodeId == null)
             const Text('Ketuk node pada denah untuk memilih titik awal manual.')
           else if (routeFailure != null)
@@ -1169,7 +1214,10 @@ class _RouteSheet extends StatelessWidget {
                 'Lanjut ke ${nextFloorLabel ?? 'lantai berikutnya'} melalui ${nextTransition!.connectionType == 'lift' ? 'lift' : 'tangga'}.',
               ),
               const SizedBox(height: AppSpacing.x2),
-              OutlinedButton.icon(
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 52),
+                ),
                 onPressed: nextFloorLabel == null
                     ? null
                     : () => onFloorChanged(nextTransition!.toFloorId),
@@ -1182,7 +1230,7 @@ class _RouteSheet extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: onScanQr,
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size(48, AppSizes.touchTarget),
+              minimumSize: const Size(double.infinity, 52),
             ),
             icon: const Icon(Icons.qr_code_scanner_rounded),
             label: const Text('Pindai QR posisi awal'),

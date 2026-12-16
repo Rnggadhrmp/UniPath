@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unipath/core/network/api_exception.dart';
@@ -8,10 +10,152 @@ import 'package:unipath/features/auth/application/auth_controller.dart';
 import 'package:unipath/features/auth/application/auth_state.dart';
 import 'package:unipath/features/auth/domain/auth_user.dart';
 import 'package:unipath/features/lost_found/application/lost_found_providers.dart';
+import 'package:unipath/features/lost_found/data/lost_found_repository.dart';
 import 'package:unipath/features/lost_found/domain/lost_found_models.dart';
 import 'package:unipath/features/lost_found/presentation/lost_found_screens.dart';
 
 void main() {
+  testWidgets(
+    'Detail publik mewarisi kontras gelap tanpa foto privat atau klaim barang hilang',
+    (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      const item = LostFoundItem(
+        id: 'g2',
+        type: 'lost',
+        typeLabel: 'Barang hilang',
+        category: 'bags',
+        categoryLabel: 'Tas',
+        title: 'Ransel ungu',
+        location: 'A08',
+        incidentDate: null,
+        createdAt: null,
+        description: 'Kantong depan',
+        photoUrl: '/private',
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            publicLostFoundItemProvider('g2').overrideWith((_) async => item),
+          ],
+          child: const MaterialApp(home: LostFoundItemDetailScreen(item: item)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final label in ['Ransel ungu', 'Kantong depan']) {
+        final text = tester.renderObject<RenderParagraph>(find.text(label));
+        expect(text.text.style!.color!.computeLuminance(), greaterThan(.55));
+      }
+      expect(find.byType(Image), findsNothing);
+      expect(find.text('Ajukan klaim'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Klaim pribadi dibuka dari riwayat tanpa mengambil bukti yang tidak ada',
+    (tester) async {
+      const claim = LostFoundClaim(
+        id: 'c1',
+        status: 'pending',
+        statusLabel: 'Menunggu tinjauan',
+        createdAt: null,
+        evidenceDescription: 'Bukti privat untuk pemeriksaan',
+      );
+      var requests = 0;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(_StudentController.new),
+            lostFoundCategoriesProvider.overrideWith(
+              (_) async => {'keys': 'Kunci'},
+            ),
+            lostFoundBrowseProvider.overrideWith(
+              (ref, f) async => const LostFoundPage(
+                items: [],
+                currentPage: 1,
+                lastPage: 1,
+                total: 0,
+              ),
+            ),
+            myLostFoundClaimsProvider.overrideWith(
+              (ref, page) async => const LostFoundPage(
+                items: [claim],
+                currentPage: 1,
+                lastPage: 1,
+                total: 1,
+              ),
+            ),
+            myLostFoundClaimProvider.overrideWith((ref, id) async {
+              expect(id, 'c1');
+              return claim;
+            }),
+            myLostFoundClaimEvidenceProvider.overrideWith((ref, id) async {
+              requests++;
+              throw StateError('private');
+            }),
+          ],
+          child: MaterialApp(home: LostFoundScreen(requireLogin: () {})),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Klaim saya'));
+      await tester.pumpAndSettle();
+      expect(find.text(claim.evidenceDescription!), findsNothing);
+      await tester.tap(find.text('Menunggu tinjauan'));
+      await tester.pumpAndSettle();
+      expect(find.text(claim.evidenceDescription!), findsOneWidget);
+      expect(find.text('Riwayat keputusan'), findsOneWidget);
+      expect(requests, 0);
+    },
+  );
+
+  testWidgets('claim form displays the duplicate error from errors.item', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const duplicate =
+        'Anda sudah memiliki klaim yang menunggu tinjauan untuk barang ini.';
+    final repository = _ClaimRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(_StudentController.new),
+          lostFoundRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: const MaterialApp(
+          home: LostFoundClaimScreen(
+            item: LostFoundItem(
+              id: '11111111-1111-4111-8111-111111111111',
+              type: 'found',
+              typeLabel: 'Barang temuan',
+              category: 'keys',
+              categoryLabel: 'Kunci',
+              title: 'Kunci sintetis',
+              location: 'Lobi',
+              incidentDate: null,
+              createdAt: null,
+            ),
+          ),
+        ),
+      ),
+    );
+    final submit = find.text('Kirim klaim untuk ditinjau');
+    await tester.enterText(
+      find.byType(TextFormField),
+      'Gantungan kunci sintetis.',
+    );
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    expect(find.text(duplicate), findsOneWidget);
+    expect(find.text('Data permintaan tidak valid.'), findsNothing);
+    expect(find.text('diagnostik internal sintetis'), findsNothing);
+    expect(repository.submissions, 1);
+  });
+
   testWidgets('guest sees the real empty-state copy and can browse publicly', (
     tester,
   ) async {
@@ -114,6 +258,14 @@ void main() {
     await tester.drag(find.byType(ListView).last, const Offset(0, 320));
     await tester.pumpAndSettle();
     expect(requests, hasLength(beforeRefresh + 2));
+    await tester.ensureVisible(find.text('Kunci'));
+    await tester.tap(find.text('Kunci'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Semua kategori'));
+    await tester.pumpAndSettle();
+    expect(requests.last.category, isNull);
+    expect(requests.last.query, 'kunci');
+    expect(requests.last.type, 'found');
     expect(find.byType(RefreshProgressIndicator), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -374,6 +526,33 @@ void main() {
 }
 
 void _noop() {}
+
+class _ClaimRepository implements LostFoundRepository {
+  int submissions = 0;
+
+  @override
+  Future<LostFoundClaim> submitClaim({
+    required String itemId,
+    required String evidenceDescription,
+    Uint8List? photo,
+    String? fileName,
+    String? contentType,
+  }) async {
+    submissions++;
+    throw ApiException.fromStatus(
+      422,
+      'VALIDATION_FAILED',
+      message: 'Data permintaan tidak valid.',
+      errors: const {
+        'internal': 'diagnostik internal sintetis',
+        'item': 'Anda sudah memiliki klaim yang menunggu tinjauan untuk barang ini.',
+      },
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 class _GuestController extends AuthController {
   @override

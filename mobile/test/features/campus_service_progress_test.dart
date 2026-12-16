@@ -106,8 +106,8 @@ void main() {
           await tester.pumpAndSettle();
           for (final (index, value) in [
             (0, 'Kunci uji'),
-            (1, 'Gantungan berwarna biru'),
-            (2, 'Ruang uji'),
+            (1, 'Ruang uji'),
+            (2, 'Gantungan berwarna biru'),
           ]) {
             await tester.enterText(find.byType(TextFormField).at(index), value);
           }

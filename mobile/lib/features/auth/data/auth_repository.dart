@@ -33,9 +33,7 @@ class RemoteAuthRepository implements AuthRepository {
         await storage.deleteToken();
         return null;
       }
-      if (error.failure == ApiFailure.accessDenied) {
-        await storage.deleteToken();
-      }
+      // A forbidden response blocks access but does not prove the token expired.
       rethrow;
     }
   }

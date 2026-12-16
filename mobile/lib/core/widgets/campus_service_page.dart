@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 
@@ -26,10 +27,9 @@ class CampusServicePage extends StatelessWidget {
       : _light;
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: themeOf(context),
+  Widget build(BuildContext context) => CampusRouteSurface(
     child: Scaffold(
-      appBar: AppBar(title: Text(title), actions: actions),
+      appBar: CampusPageBar(title: title, actions: actions),
       floatingActionButton: floatingActionButton,
       body: SafeArea(
         child: Center(
@@ -40,6 +40,49 @@ class CampusServicePage extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// Applies system theme and system bar contrast to migrated Standard routes.
+class CampusRouteSurface extends StatelessWidget {
+  const CampusRouteSurface({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = CampusServicePage.themeOf(context);
+    final style = theme.brightness == Brightness.dark
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: style.copyWith(
+        systemNavigationBarColor: theme.scaffoldBackgroundColor,
+      ),
+      child: Theme(data: theme, child: child),
+    );
+  }
+}
+
+class CampusPageBar extends StatelessWidget implements PreferredSizeWidget {
+  const CampusPageBar({required this.title, this.actions, super.key});
+
+  final String title;
+  final List<Widget>? actions;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(64);
+
+  @override
+  Widget build(BuildContext context) => AppBar(
+    toolbarHeight: preferredSize.height,
+    title: Text(
+      title,
+      style: Theme.of(context).textTheme.titleMedium
+          ?.copyWith(fontWeight: FontWeight.w800),
+    ),
+    titleSpacing: 16,
+    actions: actions,
   );
 }
 

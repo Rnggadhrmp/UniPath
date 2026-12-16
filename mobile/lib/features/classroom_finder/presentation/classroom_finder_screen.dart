@@ -42,17 +42,17 @@ class _ClassroomFinderScreenState extends ConsumerState<ClassroomFinderScreen> {
   Widget build(BuildContext context) {
     final buildings = ref.watch(classroomBuildingsProvider);
     return SmartSpacesPage(
-      title: 'Cari Kelas Kosong',
+      title: 'Cari ruang',
       children: [
         const SpacesIntro(
-          text: 'Cari ruang berdasarkan jadwal yang tercatat. Semua waktu menggunakan WIB.',
+          title: 'Ruang kelas',
+          text: 'Cari ruang berdasarkan jadwal yang tercatat.',
         ),
         const SizedBox(height: AppSpacing.x4),
         SpacesSection(
-          title: 'Jadwal pencarian',
+          title: '',
           children: [
             _DateField(value: _date, onTap: _searching ? null : _chooseDate),
-            const SizedBox(height: AppSpacing.x3),
             LayoutBuilder(
               builder: (context, constraints) {
                 final start = _TimeField(
@@ -67,7 +67,7 @@ class _ClassroomFinderScreenState extends ConsumerState<ClassroomFinderScreen> {
                   error: _fieldErrors['end_time'],
                   onTap: _searching ? null : () => _chooseTime(isStart: false),
                 );
-                if (constraints.maxWidth < 360 ||
+                if (constraints.maxWidth < 332 ||
                     MediaQuery.textScalerOf(context).scale(14) > 18) {
                   return Column(
                     children: [
@@ -95,8 +95,23 @@ class _ClassroomFinderScreenState extends ConsumerState<ClassroomFinderScreen> {
         ),
         const SizedBox(height: AppSpacing.x3),
         SpacesSection(
-          title: 'Filter opsional',
+          title: '',
           children: [
+            TextField(
+              controller: _capacityController,
+              enabled: !_searching,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: InputDecoration(
+                labelText: 'Kapasitas minimum (opsional)',
+                prefixIcon: const Icon(Icons.people_outline),
+                helperMaxLines: 3,
+                errorMaxLines: 3,
+                errorText: _fieldErrors['min_capacity'],
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (_) => setState(_clearResult),
+            ),
             buildings.when(
               loading: () => const InputDecorator(
                 decoration: InputDecoration(
@@ -123,21 +138,18 @@ class _ClassroomFinderScreenState extends ConsumerState<ClassroomFinderScreen> {
               data: (items) => DropdownButtonFormField<String>(
                 isExpanded: true,
                 initialValue: _buildingId,
+                itemHeight: null,
                 decoration: const InputDecoration(
                   labelText: 'Gedung (opsional)',
+                  prefixIcon: Icon(Icons.apartment_rounded),
                   border: OutlineInputBorder(),
                 ),
                 items: [
-                  const DropdownMenuItem<String>(
-                    child: Text('Semua gedung yang memenuhi syarat'),
-                  ),
+                  const DropdownMenuItem<String>(child: Text('Semua gedung')),
                   ...items.map(
                     (building) => DropdownMenuItem<String>(
                       value: building.id,
-                      child: Text(
-                        building.name,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      child: Text(building.name, softWrap: true),
                     ),
                   ),
                 ],
@@ -149,25 +161,11 @@ class _ClassroomFinderScreenState extends ConsumerState<ClassroomFinderScreen> {
                       }),
               ),
             ),
-            const SizedBox(height: AppSpacing.x3),
-            TextField(
-              controller: _capacityController,
-              enabled: !_searching,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(
-                labelText: 'Kapasitas minimum (opsional)',
-                helperText: 'Masukkan jumlah orang minimum.',
-                helperMaxLines: 3,
-                errorMaxLines: 3,
-                errorText: _fieldErrors['min_capacity'],
-                border: const OutlineInputBorder(),
-              ),
-              onChanged: (_) => setState(_clearResult),
-            ),
           ],
         ),
         const SizedBox(height: AppSpacing.x4),
+        const Text('Ketersediaan fisik perlu dicek di lokasi.'),
+        const SizedBox(height: 16),
         _SearchAction(searching: _searching, onSearch: _search),
         if (_error != null) ...[
           const SizedBox(height: AppSpacing.x3),
@@ -369,7 +367,7 @@ class _DateField extends StatelessWidget {
         decoration: const InputDecoration(
           labelText: 'Tanggal (WIB)',
           border: OutlineInputBorder(),
-          suffixIcon: Icon(Icons.calendar_month_outlined),
+          prefixIcon: Icon(Icons.calendar_month_outlined),
         ),
         child: Text(_dateLabel(value)),
       ),
@@ -418,9 +416,10 @@ class _ResultsPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final date = search.dateQuery;
-    final rooms = result.items.isEmpty
+    final choices = result.items.isEmpty
         ? null
-        : ref.watch(reservableRooms(date)).asData?.value;
+        : ref.watch(reservableRooms(date));
+    final rooms = choices?.asData?.value;
     final optionsById = {
       for (final room in rooms ?? <Payload>[]) room['id']: room,
     };
@@ -464,6 +463,20 @@ class _ResultsPanel extends ConsumerWidget {
           ),
           child: const Text('Buka Reservasi Ruangan'),
         ),
+        if (choices?.isLoading == true)
+          const LinearProgressIndicator(
+            semanticsLabel: 'Memeriksa pilihan reservasi',
+          ),
+        if (choices?.hasError == true) ...[
+          const SpacesFeedback(
+            'Pilihan reservasi belum dapat dimuat.',
+            error: true,
+          ),
+          TextButton(
+            onPressed: () => ref.invalidate(reservableRooms(date)),
+            child: const Text('Muat ulang pilihan reservasi'),
+          ),
+        ],
         if (noEligible)
           _EmptyResult(
             icon: Icons.meeting_room_outlined,
@@ -480,6 +493,7 @@ class _ResultsPanel extends ConsumerWidget {
         else ...[
           for (final room in result.items) ...[
             _RoomResultTile(
+              checked: choices?.hasValue == true,
               room: room,
               capacity: optionsById[room.id]?['capacity'] as int?,
               onReserve: optionsById.containsKey(room.id)
@@ -505,65 +519,95 @@ class _ResultsPanel extends ConsumerWidget {
 }
 
 class _RoomResultTile extends StatelessWidget {
-  const _RoomResultTile({required this.room, this.capacity, this.onReserve});
+  const _RoomResultTile({
+    required this.checked,
+    required this.room,
+    this.capacity,
+    this.onReserve,
+  });
+  final bool checked;
   final AvailableClassroom room;
   final int? capacity;
   final VoidCallback? onReserve;
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.x4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            room.name,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          if (room.code != null) ...[
-            const SizedBox(height: AppSpacing.x1),
-            Text(
-              room.code!,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.x2),
-          Text('${room.building} · ${room.floor}'),
-          if (capacity != null) Text('Kapasitas $capacity orang'),
-          const SizedBox(height: AppSpacing.x2),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.info_outline,
-                size: 18,
-                color: AppColors.warningFor(Theme.of(context).brightness),
-              ),
-              const SizedBox(width: AppSpacing.x2),
-              Expanded(
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Divider(height: 24),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (room.code != null) ...[
+              Container(
+                width: 68,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                  horizontal: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: c.primaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Text(
-                  room.status,
+                  room.code!,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
+                    color: c.onPrimaryContainer,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
+              const SizedBox(width: 12),
             ],
-          ),
-          if (onReserve != null)
-            TextButton(
-              style: TextButton.styleFrom(minimumSize: const Size.square(48)),
-              onPressed: onReserve,
-              child: const Text('Periksa pilihan reservasi'),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    room.name,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('${room.building} \u00b7 ${room.floor}'),
+                  if (capacity != null) Text('Kapasitas $capacity orang'),
+                ],
+              ),
             ),
-        ],
-      ),
-    ),
-  );
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          room.status,
+          style: TextStyle(
+            color: c.brightness == Brightness.dark
+                ? const Color(0xff76e3be)
+                : const Color(0xff096850),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (checked && onReserve == null)
+          const Padding(
+            padding: EdgeInsets.only(top: 12),
+            child: Text("Tidak tersedia untuk pengajuan"),
+          ),
+        if (onReserve != null)
+          TextButton(
+            onPressed: onReserve,
+            child: const Row(
+              children: [
+                Expanded(child: Text('Periksa pilihan reservasi')),
+                Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 class _EmptyResult extends StatelessWidget {
@@ -571,21 +615,17 @@ class _EmptyResult extends StatelessWidget {
   final IconData icon;
   final String text;
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.x5),
-      child: Column(
-        children: [
-          Icon(
-            icon,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            size: 30,
-          ),
-          const SizedBox(height: AppSpacing.x2),
-          Text(text, textAlign: TextAlign.center),
-        ],
+  Widget build(BuildContext context) => Column(
+    children: [
+      const RoomArtwork(),
+      const SizedBox(height: 16),
+      Icon(icon),
+      Text(
+        text,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.titleMedium,
       ),
-    ),
+    ],
   );
 }
 

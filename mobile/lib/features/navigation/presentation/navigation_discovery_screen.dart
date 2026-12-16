@@ -1,3 +1,5 @@
+import 'package:flutter_svg/flutter_svg.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -12,9 +14,14 @@ import 'navigation_components.dart';
 import 'navigation_map_screen.dart';
 
 class NavigationDiscoveryScreen extends ConsumerStatefulWidget {
-  const NavigationDiscoveryScreen({this.embedded = false, super.key});
+  const NavigationDiscoveryScreen({
+    this.embedded = false,
+    this.selectForQr = false,
+    super.key,
+  });
 
   final bool embedded;
+  final bool selectForQr;
 
   @override
   ConsumerState<NavigationDiscoveryScreen> createState() =>
@@ -49,7 +56,9 @@ class _NavigationDiscoveryScreenState
   }
 
   void _openLocation(LocationSearchResult result) {
-    if (result.type == 'room' && result.destinationNodeId != null) {
+    if (!widget.selectForQr &&
+        result.type == 'room' &&
+        result.destinationNodeId != null) {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => NavigationMapScreen(
@@ -62,7 +71,10 @@ class _NavigationDiscoveryScreenState
     }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => BuildingNavigationScreen(buildingId: result.buildingId),
+        builder: (_) => BuildingNavigationScreen(
+          buildingId: result.buildingId,
+          highlightQr: widget.selectForQr,
+        ),
       ),
     );
   }
@@ -70,7 +82,10 @@ class _NavigationDiscoveryScreenState
   void _openBuilding(NavigationBuilding building) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => BuildingNavigationScreen(buildingId: building.id),
+        builder: (_) => BuildingNavigationScreen(
+          buildingId: building.id,
+          highlightQr: widget.selectForQr,
+        ),
       ),
     );
   }
@@ -86,11 +101,16 @@ class _NavigationDiscoveryScreenState
         : ref.watch(navigationBuildingsProvider);
 
     final content = SafeArea(
-      bottom: false,
+      bottom: !widget.embedded,
       child: ListView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.only(bottom: widget.embedded ? 120 : 24),
+        padding: const EdgeInsets.only(bottom: AppSpacing.x6),
         children: [
+          if (widget.selectForQr)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Text('Pilih gedung tempat QR checkpoint berada.'),
+            ),
           _DiscoveryHero(
             searchController: _searchController,
             onChanged: _onSearchChanged,
@@ -166,6 +186,7 @@ class _NavigationDiscoveryScreenState
                               )
                                 _BuildingTile(
                                   building: buildings[index],
+                                  prominent: buildings.length == 1,
                                   last: index == buildings.length - 1,
                                   onTap: () => _openBuilding(buildings[index]),
                                 ),
@@ -180,7 +201,19 @@ class _NavigationDiscoveryScreenState
       ),
     );
     return ExplorerSurface(
-      child: widget.embedded ? content : Scaffold(body: content),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: widget.embedded
+              ? content
+              : Scaffold(
+                  appBar: widget.selectForQr
+                      ? AppBar(title: const Text("Pindai QR"))
+                      : null,
+                  body: content,
+                ),
+        ),
+      ),
     );
   }
 }
@@ -268,79 +301,96 @@ class _SectionLabel extends StatelessWidget {
 class _BuildingTile extends StatelessWidget {
   const _BuildingTile({
     required this.building,
+    required this.prominent,
     required this.last,
     required this.onTap,
   });
 
   final NavigationBuilding building;
+  final bool prominent;
   final bool last;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.x4),
-            child: Row(
-              children: [
-                Container(
-                  width: 54,
-                  height: 54,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Icon(
-                    Icons.apartment_rounded,
-                    color: Theme.of(context).colorScheme.onSecondaryContainer,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.x3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        building.isSimulation
-                            ? 'BELUM DIVERIFIKASI · ${building.code}'
-                            : building.code,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: .4,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.x1),
-                      Text(
-                        building.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.x2),
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ],
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final art = SvgPicture.asset(
+      'assets/branding/auth-campus.svg',
+      excludeFromSemantics: true,
+      height: prominent ? 156 : 58,
+      width: prominent ? 220 : 68,
+    );
+    final info = Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            building.isSimulation
+                ? 'BELUM DIVERIFIKASI \u00b7 ${building.code}'
+                : building.code,
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: c.primary,
+              fontSize: 11,
             ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            building.name,
+            style: TextStyle(
+              fontSize: prominent ? 19 : 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (prominent && building.description?.trim().isNotEmpty == true) ...[
+            const SizedBox(height: 8),
+            Text(
+              building.description!,
+              style: TextStyle(fontSize: 13, color: c.onSurfaceVariant),
+            ),
+          ],
+        ],
+      ),
+    );
+    return Padding(
+      padding: EdgeInsets.only(bottom: last ? 0 : 12),
+      child: Material(
+        elevation: 2,
+        shadowColor: const Color(0x33241a41),
+        color: c.surface,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Column(
+            children: [
+              if (prominent)
+                Container(
+                  margin: const EdgeInsets.all(8),
+                  height: 166,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xff302459),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: art,
+                ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    if (!prominent) ...[art, const SizedBox(width: 12)],
+                    info,
+                    Icon(Icons.chevron_right, color: c.primary),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
-      if (!last)
-        Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
-    ],
-  );
+    );
+  }
 }
 
 class _LocationTile extends StatelessWidget {
@@ -358,12 +408,13 @@ class _LocationTile extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       Material(
-        color: Colors.transparent,
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppRadius.card),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.x4),
+            padding: const EdgeInsets.all(AppSpacing.x3),
             child: Row(
               children: [
                 Icon(
@@ -392,8 +443,6 @@ class _LocationTile extends StatelessWidget {
                         const SizedBox(height: AppSpacing.x1),
                       Text(
                         result.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.w800),
                       ),
@@ -419,8 +468,7 @@ class _LocationTile extends StatelessWidget {
           ),
         ),
       ),
-      if (!last)
-        Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
+      if (!last) const SizedBox(height: AppSpacing.x2),
     ],
   );
 }

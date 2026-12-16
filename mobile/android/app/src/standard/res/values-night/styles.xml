@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Logo muncul sekali melalui animasi Flutter. -->
+    <style name="LaunchTheme" parent="@style/NormalTheme" />
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/unipath_icon_background</item>
+        <item name="android:statusBarColor">@color/unipath_icon_background</item>
+        <item name="android:navigationBarColor">@color/unipath_icon_background</item>
+    </style>
+</resources>

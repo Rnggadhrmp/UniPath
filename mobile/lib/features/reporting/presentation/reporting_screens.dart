@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/campus_service_page.dart';
+import '../../../core/widgets/care_v4.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../application/report_providers.dart';
 import '../domain/report_models.dart';
@@ -21,14 +22,14 @@ class _MyReportsScreenState extends ConsumerState<MyReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final result = ref.watch(myReportsProvider(_page));
-    return CampusServicePage(
+    return CarePage(
       title: 'Laporan Saya',
-      floatingActionButton: FloatingActionButton.extended(
+      action: FilledButton.icon(
         onPressed: () async {
           final created = await Navigator.of(context).push<bool>(
             MaterialPageRoute(builder: (_) => const CreateReportScreen()),
           );
-          if (created == true) {
+          if (created == true && mounted) {
             setState(() => _page = 1);
             ref.invalidate(myReportsProvider);
           }
@@ -43,30 +44,56 @@ class _MyReportsScreenState extends ConsumerState<MyReportsScreen> {
           onRetry: () => ref.invalidate(myReportsProvider(_page)),
         ),
         data: (page) => page.items.isEmpty
-            ? const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(AppSpacing.x6),
-                  child: Text(
+            ? ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.all(24),
+                children: const [
+                  Center(child: CareArt('building', size: 176)),
+                  SizedBox(height: 24),
+                  Text(
                     'Belum ada laporan yang Anda ajukan.',
                     textAlign: TextAlign.center,
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
                   ),
-                ),
+                  SizedBox(height: 12),
+                  Text(
+                    'Ada fasilitas yang perlu diperbaiki? Laporkan masalahnya dan pantau statusnya di sini.',
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               )
             : RefreshIndicator(
                 onRefresh: () async => ref.invalidate(myReportsProvider(_page)),
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.x4,
-                    AppSpacing.x3,
-                    AppSpacing.x4,
-                    104,
-                  ),
+                  padding: const EdgeInsets.all(20),
                   itemCount:
+                      1 +
                       page.items.length +
                       (page.lastPage > page.currentPage ? 1 : 0),
                   separatorBuilder: (_, _) =>
                       const SizedBox(height: AppSpacing.x3),
                   itemBuilder: (context, index) {
+                    if (index == 0) {
+                      return const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          CareBanner(
+                            'tool',
+                            'Perawatan kampus',
+                            'Laporan fasilitas',
+                            'Buka laporan untuk melihat tanggapan petugas.',
+                          ),
+                          Text(
+                            'Riwayat laporan',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+                    index--;
                     if (index == page.items.length) {
                       return OutlinedButton(
                         onPressed: () =>
@@ -75,32 +102,16 @@ class _MyReportsScreenState extends ConsumerState<MyReportsScreen> {
                       );
                     }
                     final report = page.items[index];
-                    return Card(
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.all(AppSpacing.x4),
-                        title: Text(
-                          report.title,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: AppSpacing.x2),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${report.category ?? 'Kategori'} · ${_dateLabel(report.createdAt)}\n${reportLocationLabel(report.location)}',
-                              ),
-                              const SizedBox(height: 8),
-                              _StatusBadge(status: report.status),
-                            ],
-                          ),
-                        ),
-                        isThreeLine: true,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                ReportDetailScreen(reportId: report.id),
-                          ),
+                    return CareRow(
+                      art: careArt(report.category, facility: true),
+                      title: report.title,
+                      info:
+                          "${report.category ?? 'Kategori'} · ${_dateLabel(report.createdAt)}\n${reportLocationLabel(report.location)}",
+                      status: reportStatusLabel(report.status),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              ReportDetailScreen(reportId: report.id),
                         ),
                       ),
                     );
@@ -206,7 +217,7 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(reportCategoriesProvider);
-    return CampusServicePage(
+    return CarePage(
       title: 'Buat Laporan',
       body: categories.when(
         loading: () => const Center(child: ServiceProgress('Memuat data…')),
@@ -217,23 +228,14 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
         data: (items) => Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.x4),
+            padding: const EdgeInsets.all(20),
             children: [
-              const ServiceGuidance(
-                'Petugas berwenang akan meninjau laporan Anda. Untuk keadaan darurat, gunakan layanan tanggap darurat.',
-                icon: Icons.assignment_outlined,
+              const CareBanner(
+                'kit',
+                'Fasilitas kampus',
+                'Apa kendalanya?',
+                'Untuk kondisi darurat, hubungi layanan tanggap darurat.',
               ),
-              const SizedBox(height: AppSpacing.x4),
-              TextFormField(
-                controller: _title,
-                maxLength: 160,
-                textInputAction: TextInputAction.next,
-                decoration: _decoration('Judul laporan', _fieldErrors['title']),
-                validator: (v) => (v?.trim().length ?? 0) < 5
-                    ? 'Judul minimal 5 karakter.'
-                    : null,
-              ),
-              const SizedBox(height: AppSpacing.x3),
               DropdownButtonFormField<ReportCategoryOption>(
                 initialValue: _category,
                 isExpanded: true,
@@ -255,16 +257,12 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
               ),
               const SizedBox(height: AppSpacing.x3),
               TextFormField(
-                controller: _description,
-                minLines: 4,
-                maxLines: 7,
-                maxLength: 5000,
-                decoration: _decoration(
-                  'Deskripsi',
-                  _fieldErrors['description'],
-                ),
-                validator: (v) => (v?.trim().length ?? 0) < 10
-                    ? 'Deskripsi minimal 10 karakter.'
+                controller: _title,
+                maxLength: 160,
+                textInputAction: TextInputAction.next,
+                decoration: _decoration('Judul laporan', _fieldErrors['title']),
+                validator: (v) => (v?.trim().length ?? 0) < 5
+                    ? 'Judul minimal 5 karakter.'
                     : null,
               ),
               const SizedBox(height: AppSpacing.x3),
@@ -284,16 +282,29 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                     : null,
               ),
               const SizedBox(height: AppSpacing.x3),
+              TextFormField(
+                controller: _description,
+                minLines: 3,
+                maxLines: 7,
+                maxLength: 5000,
+                decoration: _decoration(
+                  'Deskripsi',
+                  _fieldErrors['description'],
+                ),
+                validator: (v) => (v?.trim().length ?? 0) < 10
+                    ? 'Deskripsi minimal 10 karakter.'
+                    : null,
+              ),
+              const SizedBox(height: AppSpacing.x3),
               if (_photo != null) ...[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadius.card),
-                  child: Image.file(
-                    File(_photo!.path),
+                  child: CarePhoto(
+                    FileImage(File(_photo!.path)),
                     errorBuilder: (_, _, _) => const _AttachmentNotice(
                       message: 'Pratinjau foto tidak tersedia. Anda dapat memilih foto lain.',
                     ),
                     height: 190,
-                    fit: BoxFit.cover,
                   ),
                 ),
                 TextButton.icon(
@@ -363,38 +374,43 @@ class ReportDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final report = ref.watch(reportDetailProvider(reportId));
-    return CampusServicePage(
+    return CarePage(
       title: 'Detail Laporan',
       body: report.when(
+        skipLoadingOnRefresh: false,
         loading: () => const Center(child: ServiceProgress('Memuat data…')),
         error: (error, _) => _ErrorView(
           error: error,
           onRetry: () => ref.invalidate(reportDetailProvider(reportId)),
         ),
         data: (item) => ListView(
-          padding: const EdgeInsets.all(AppSpacing.x4),
+          padding: const EdgeInsets.all(AppSpacing.x5),
           children: [
-            Text(
+            CareBanner(
+              careArt(item.category, facility: true),
+              item.category ?? 'Laporan fasilitas',
               item.title,
-              style: CampusServicePage.themeOf(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: AppSpacing.x2),
-            Wrap(
-              spacing: AppSpacing.x2,
-              runSpacing: AppSpacing.x2,
-              children: [
-                _StatusBadge(status: item.status),
-                Chip(label: Text(item.category ?? 'Kategori')),
-              ],
+              reportStatusLabel(item.status),
             ),
             Text(
               '${_dateLabel(item.createdAt)} · ${reportLocationLabel(item.location)}',
             ),
-            const Divider(height: AppSpacing.x8),
-            Text(
-              item.description ?? '',
-              style: CampusServicePage.themeOf(context).textTheme.bodyLarge,
-            ),
+            if (item.description case final String description
+                when description.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              const Text(
+                'Deskripsi',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Text(description),
+            ],
+            const SizedBox(height: 12),
+            if (item.attachments.isNotEmpty)
+              const ServiceGuidance(
+                'Foto bukti privat',
+                icon: Icons.lock_outline,
+              ),
             if (item.rejectionReason != null)
               _Note(title: 'Alasan penolakan', value: item.rejectionReason!),
             if (item.resolutionNote != null)
@@ -404,7 +420,7 @@ class ReportDetailScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.x5),
             Text(
               'Riwayat status',
-              style: CampusServicePage.themeOf(context).textTheme.titleLarge,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: AppSpacing.x2),
             for (final entry in item.timeline) _TimelineEntry(entry: entry),
@@ -422,8 +438,9 @@ class _PrivateReportImage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(reportAttachmentProvider(url));
     return result.when(
+      skipLoadingOnRefresh: false,
       loading: () => const Padding(
-        padding: EdgeInsets.all(16),
+        padding: EdgeInsets.all(20),
         child: Center(child: ServiceProgress('Memuat foto…')),
       ),
       error: (_, _) => const ListTile(
@@ -451,9 +468,8 @@ class _PrivateReportImage extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.card),
-            child: Image.memory(
-              image.bytes,
-              fit: BoxFit.cover,
+            child: CarePhoto(
+              MemoryImage(image.bytes),
               errorBuilder: (_, _, _) => const _AttachmentNotice(
                 message: 'Berkas lampiran tidak valid, sehingga foto ini tidak dapat ditampilkan.',
               ),
@@ -514,27 +530,12 @@ class _Note extends StatelessWidget {
   );
 }
 
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.status});
-  final String status;
-  @override
-  Widget build(BuildContext context) => Chip(
-    label: Text(reportStatusLabel(status)),
-    avatar: Icon(
-      status == 'completed'
-          ? Icons.check_circle_outline
-          : Icons.assignment_outlined,
-    ),
-    backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-  );
-}
-
 class _ErrorView extends StatelessWidget {
   const _ErrorView({required this.error, required this.onRetry});
   final Object error;
   final VoidCallback onRetry;
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) => SingleChildScrollView(
     child: Padding(
       padding: const EdgeInsets.all(AppSpacing.x6),
       child: Column(

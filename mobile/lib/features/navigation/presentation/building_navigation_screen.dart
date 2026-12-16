@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,9 +11,14 @@ import 'navigation_map_screen.dart';
 import 'qr_scanner_screen.dart';
 
 class BuildingNavigationScreen extends ConsumerStatefulWidget {
-  const BuildingNavigationScreen({required this.buildingId, super.key});
+  const BuildingNavigationScreen({
+    required this.buildingId,
+    this.highlightQr = false,
+    super.key,
+  });
 
   final String buildingId;
+  final bool highlightQr;
 
   @override
   ConsumerState<BuildingNavigationScreen> createState() =>
@@ -22,6 +28,7 @@ class BuildingNavigationScreen extends ConsumerStatefulWidget {
 class _BuildingNavigationScreenState
     extends ConsumerState<BuildingNavigationScreen> {
   QrCheckpointResolution? _initialCheckpoint;
+  String? _selectedFloorId;
 
   Future<void> _scanForStart(
     nav.NavigationBuilding building,
@@ -47,7 +54,21 @@ class _BuildingNavigationScreenState
 
     return ExplorerSurface(
       child: Scaffold(
-        appBar: AppBar(title: const Text('Pilih tujuan')),
+        appBar: AppBar(
+          title: Text(building.asData?.value.name ?? 'Detail gedung'),
+          actions: [
+            if (widget.highlightQr)
+              if (building.asData?.value case final nav.NavigationBuilding data)
+                if (graph.asData?.value case final nav.NavigationGraph map)
+                  if (map.buildingId == data.id &&
+                      map.graphVersion == data.graphVersion)
+                    IconButton(
+                      tooltip: 'Pindai QR untuk posisi awal',
+                      icon: const Icon(Icons.qr_code_scanner_rounded),
+                      onPressed: () => _scanForStart(data, map),
+                    ),
+          ],
+        ),
         body: SafeArea(
           child: building.when(
             loading: () =>
@@ -71,6 +92,14 @@ class _BuildingNavigationScreenState
                 building: buildingData,
                 graph: graphData,
                 initialCheckpoint: _initialCheckpoint,
+                selectedFloorId:
+                    graphData.floors.any(
+                      (floor) => floor.id == _selectedFloorId,
+                    )
+                    ? _selectedFloorId
+                    : null,
+                onFloorSelected: (floorId) =>
+                    setState(() => _selectedFloorId = floorId),
                 onScanForStart: () => _scanForStart(buildingData, graphData),
               ),
             ),
@@ -86,6 +115,8 @@ class _BuildingContent extends StatelessWidget {
     required this.building,
     required this.graph,
     required this.initialCheckpoint,
+    required this.selectedFloorId,
+    required this.onFloorSelected,
     required this.onScanForStart,
   });
 
@@ -93,6 +124,8 @@ class _BuildingContent extends StatelessWidget {
   final nav.NavigationGraph graph;
   final QrCheckpointResolution? initialCheckpoint;
   final VoidCallback onScanForStart;
+  final String? selectedFloorId;
+  final ValueChanged<String?> onFloorSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +140,9 @@ class _BuildingContent extends StatelessWidget {
         .where(
           (destination) =>
               nodesById[destination.nodeId]?.active == true &&
-              floorsById.containsKey(destination.floorId),
+              floorsById.containsKey(destination.floorId) &&
+              (selectedFloorId == null ||
+                  destination.floorId == selectedFloorId),
         )
         .toList(growable: false);
 
@@ -117,50 +152,53 @@ class _BuildingContent extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(0, 0, 0, AppSpacing.x8),
       children: [
         Container(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.x5,
-            AppSpacing.x5,
-            AppSpacing.x5,
-            AppSpacing.x6,
-          ),
-          decoration: const BoxDecoration(
-            color: Color(0xFF241A41),
-            borderRadius: BorderRadius.vertical(
-              bottom: Radius.circular(AppRadius.card),
-            ),
+          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xff302459),
+            borderRadius: BorderRadius.circular(22),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                building.code.toUpperCase(),
-                style: const TextStyle(
-                  color: AppColors.brandSoft,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          building.code.toUpperCase(),
+                          style: const TextStyle(
+                            color: Color(0xffd1c7ff),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          building.name,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (MediaQuery.textScalerOf(context).scale(14) < 20)
+                    SvgPicture.asset(
+                      'assets/home_v4/floor.svg',
+                      width: MediaQuery.sizeOf(context).width < 360 ? 96 : 144,
+                      height: 96,
+                      excludeFromSemantics: true,
+                    ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.x2),
-              Text(
-                building.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  height: 1.05,
-                  letterSpacing: -.7,
-                ),
-              ),
-              if (isSimulation) ...[
-                const SizedBox(height: AppSpacing.x3),
-                const NavigationVerificationBadge(),
-              ],
-              const SizedBox(height: AppSpacing.x4),
               Wrap(
-                spacing: AppSpacing.x2,
-                runSpacing: AppSpacing.x2,
+                spacing: 8,
+                runSpacing: 4,
                 children: [
                   _InfoChip(
                     icon: Icons.layers_outlined,
@@ -175,6 +213,11 @@ class _BuildingContent extends StatelessWidget {
             ],
           ),
         ),
+        if (isSimulation)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: NavigationVerificationBadge(),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.x5,
@@ -205,32 +248,65 @@ class _BuildingContent extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.x8),
-              OutlinedButton.icon(
-                onPressed: onScanForStart,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(48, AppSizes.touchTarget),
-                ),
-                icon: const Icon(Icons.qr_code_scanner_rounded),
-                label: Text(
-                  initialCheckpoint == null
-                      ? 'Pindai QR untuk posisi awal'
-                      : 'Pindai ulang posisi awal',
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onScanForStart,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 52),
+                  ),
+                  icon: const Icon(Icons.qr_code_scanner_rounded),
+                  label: Text(
+                    initialCheckpoint == null
+                        ? 'Pindai QR untuk posisi awal'
+                        : 'Pindai ulang posisi awal',
+                  ),
                 ),
               ),
               if (initialCheckpoint != null) ...[
                 const SizedBox(height: AppSpacing.x2),
                 Semantics(
                   liveRegion: true,
-                  child: Text(
-                    'Posisi awal: ${initialCheckpoint!.label}. Sekarang pilih tujuan.',
-                    style: TextStyle(
-                      color: AppColors.successFor(Theme.of(context).brightness),
-                      fontWeight: FontWeight.w700,
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary
+                          .withValues(alpha: .09),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      'Posisi awal: ${initialCheckpoint!.label}. Sekarang pilih tujuan.\nPosisi tidak dilacak secara langsung.',
+                      style: TextStyle(
+                        color: AppColors.successFor(
+                          Theme.of(context).brightness,
+                        ),
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
               ],
+              const SizedBox(height: AppSpacing.x4),
+              if (graph.floors.length > 1)
+                Wrap(
+                  spacing: AppSpacing.x2,
+                  runSpacing: AppSpacing.x1,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Semua lantai'),
+                      selected: selectedFloorId == null,
+                      onSelected: (_) => onFloorSelected(null),
+                    ),
+                    for (final floor in graph.floors)
+                      ChoiceChip(
+                        label: Text(floor.label),
+                        selected: selectedFloorId == floor.id,
+                        onSelected: (selected) =>
+                            onFloorSelected(selected ? floor.id : null),
+                      ),
+                  ],
+                ),
               const SizedBox(height: AppSpacing.x6),
               _EditorialSectionTitle(
                 eyebrow: '${destinations.length} TUJUAN AKTIF',

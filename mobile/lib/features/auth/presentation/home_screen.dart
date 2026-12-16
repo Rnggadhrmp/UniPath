@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/theme/v4.dart';
 import '../../../core/widgets/unipath_bottom_pill.dart';
 import '../../../core/widgets/campus_service_page.dart';
 import '../../../core/widgets/unipath_brand.dart';
+import '../../assistant/assistant_screen.dart';
 import '../../navigation/presentation/navigation_discovery_screen.dart';
 import '../../notifications/notification_center.dart';
 import '../../notifications/notification_repository.dart';
@@ -21,6 +23,8 @@ import '../application/auth_controller.dart';
 import '../domain/auth_user.dart';
 import 'auth_messages.dart';
 import 'profile_activity.dart';
+import 'account_v4.dart';
+import '../data/student_account.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({this.user, super.key});
@@ -33,7 +37,14 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedIndex = 0;
+  final _visited = <int>{0};
+
+  void _selectTab(int index) => setState(() {
+    _visited.add(index);
+    _selectedIndex = index;
+  });
   bool? _homeVisible;
+  bool _routeCovered = false;
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -61,135 +72,174 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final isGuest = user == null;
     final homeVisible =
         (ModalRoute.isCurrentOf(context) ?? true) && _selectedIndex == 0;
-    if (homeVisible && _homeVisible == false && !isGuest) {
+    if (homeVisible && _routeCovered && !isGuest) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _homeVisible == true) {
           ref.invalidate(unreadNotificationsProvider);
         }
       });
     }
+    _routeCovered = !(ModalRoute.isCurrentOf(context) ?? true);
     _homeVisible = homeVisible;
-    final labels = isGuest
-        ? const ['Beranda', 'Jelajah']
-        : const ['Beranda', 'Jelajah', 'Profil'];
-    final icons = isGuest
-        ? const [Icons.home_outlined, Icons.explore_outlined]
-        : const [
-            Icons.home_outlined,
-            Icons.explore_outlined,
-            Icons.person_outline_rounded,
-          ];
-
-    final isDashboard = _selectedIndex != 1;
-    final darkDashboard =
-        isDashboard &&
-        MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-    final dashboardTheme = darkDashboard ? AppTheme.dark : AppTheme.light;
-    return Scaffold(
-      backgroundColor: isDashboard
-          ? dashboardTheme.scaffoldBackgroundColor
-          : null,
-      extendBody: true,
-      body: switch (_selectedIndex) {
-        1 => const NavigationDiscoveryScreen(embedded: true),
-        2 when user != null => Theme(
-          data: dashboardTheme,
-          child: _ProfilePanel(
-            key: ObjectKey(user),
-            user: user,
-            authError: authState.error,
-            isSigningOut: authState.isSigningOut,
-            onSignOut: () =>
-                ref.read(authControllerProvider.notifier).signOut(),
-          ),
-        ),
-        // Pushed routes choose their own theme while legacy screens still use the shell fallback.
-        _ => AnnotatedRegion<SystemUiOverlayStyle>(
-          value:
-              (darkDashboard
-                      ? SystemUiOverlayStyle.light
-                      : SystemUiOverlayStyle.dark)
-                  .copyWith(
-                    systemNavigationBarColor:
-                        dashboardTheme.scaffoldBackgroundColor,
-                  ),
-          child: Theme(
-            data: dashboardTheme,
-            child: _HomeDashboard(
-              user: user,
-              authError: authState.error,
-              notificationBell: isGuest
-                  ? null
-                  : _NotificationBell(
-                      unread: ref.watch(unreadNotificationsProvider),
-                      onPressed: () => Navigator.of(context).push<void>(
-                        MaterialPageRoute(
-                          builder: (_) => const NotificationCenter(),
-                        ),
-                      ),
-                    ),
-              onSearchTap: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(builder: (_) => const CampusSearchScreen()),
-              ),
-              onNavigationTap: () => setState(() => _selectedIndex = 1),
-              onReportingTap: () {
-                if (isGuest) {
-                  ref.read(authControllerProvider.notifier).continueToLogin();
-                  return;
-                }
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const MyReportsScreen()),
-                );
-              },
-              onEventsTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const CampusEventsScreen(),
-                ),
-              ),
-              onReservationTap: () {
-                if (isGuest) {
-                  ref.read(authControllerProvider.notifier).continueToLogin();
-                  return;
-                }
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ReservationsScreen()),
-                );
-              },
-              onClassFinderTap: () {
-                if (isGuest) {
-                  ref.read(authControllerProvider.notifier).continueToLogin();
-                  return;
-                }
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => ClassroomFinderScreen(
-                      onLogin: () => ref
-                          .read(authControllerProvider.notifier)
-                          .continueToLogin(),
-                    ),
-                  ),
-                );
-              },
-              onLostFoundTap: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) => LostFoundScreen(
-                    requireLogin: () => ref
+    final labels = [
+      'Beranda',
+      'Jelajah',
+      'Asisten AI',
+      'Agenda',
+      isGuest ? 'Masuk' : 'Akun',
+    ];
+    const icons = [
+      Icons.home_outlined,
+      Icons.map_outlined,
+      Icons.auto_awesome,
+      Icons.event_outlined,
+      Icons.person_outline_rounded,
+    ];
+    final dashboardTheme = V4.theme(
+      context,
+      brightness: MediaQuery.platformBrightnessOf(context),
+    );
+    final darkDashboard = dashboardTheme.brightness == Brightness.dark;
+    return PopScope(
+      canPop: _selectedIndex != 2,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selectedIndex == 2) _selectTab(0);
+      },
+      child: Scaffold(
+        key: const ValueKey('unipath-home-shell'),
+        backgroundColor: dashboardTheme.scaffoldBackgroundColor,
+        body: IndexedStack(
+          index: _selectedIndex,
+          children: [
+            for (var tab = 0; tab < labels.length; tab++)
+              if (!_visited.contains(tab))
+                const SizedBox.shrink()
+              else
+                switch (tab) {
+                  1 => const NavigationDiscoveryScreen(embedded: true),
+                  2 => AssistantScreen(
+                    key: ValueKey(user?.id),
+                    onBack: () => _selectTab(0),
+                    onLogin: () => ref
                         .read(authControllerProvider.notifier)
                         .continueToLogin(),
                   ),
-                ),
-              ),
-              onLoginTap: () =>
-                  ref.read(authControllerProvider.notifier).continueToLogin(),
-            ),
-          ),
+                  3 => const CampusEventsScreen(),
+                  4 => CampusRouteSurface(
+                    child: AccountOverview(user, key: ObjectKey(user)),
+                  ),
+                  // Pushed routes choose their own theme while legacy screens still use the shell fallback.
+                  _ => AnnotatedRegion<SystemUiOverlayStyle>(
+                    value:
+                        (darkDashboard
+                                ? SystemUiOverlayStyle.light
+                                : SystemUiOverlayStyle.dark)
+                            .copyWith(
+                              systemNavigationBarColor:
+                                  dashboardTheme.scaffoldBackgroundColor,
+                            ),
+                    child: Theme(
+                      data: dashboardTheme,
+                      child: _HomeDashboard(
+                        user: user,
+                        authError: authState.error,
+                        notificationBell: isGuest
+                            ? null
+                            : _NotificationBell(
+                                onPressed: () => Navigator.of(context)
+                                    .push<void>(
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const NotificationCenter(),
+                                      ),
+                                    ),
+                              ),
+                        onSearchTap: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => const CampusSearchScreen(),
+                          ),
+                        ),
+                        onNavigationTap: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => const NavigationDiscoveryScreen(
+                              selectForQr: true,
+                            ),
+                          ),
+                        ),
+                        onReportingTap: () {
+                          if (isGuest) {
+                            ref
+                                .read(authControllerProvider.notifier)
+                                .continueToLogin();
+                            return;
+                          }
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const MyReportsScreen(),
+                            ),
+                          );
+                        },
+                        onEventsTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const CampusEventsScreen(),
+                          ),
+                        ),
+                        onReservationTap: () {
+                          if (isGuest) {
+                            ref
+                                .read(authControllerProvider.notifier)
+                                .continueToLogin();
+                            return;
+                          }
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const ReservationsScreen(),
+                            ),
+                          );
+                        },
+                        onClassFinderTap: () {
+                          if (isGuest) {
+                            ref
+                                .read(authControllerProvider.notifier)
+                                .continueToLogin();
+                            return;
+                          }
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ClassroomFinderScreen(
+                                onLogin: () => ref
+                                    .read(authControllerProvider.notifier)
+                                    .continueToLogin(),
+                              ),
+                            ),
+                          );
+                        },
+                        onLostFoundTap: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => LostFoundScreen(
+                              requireLogin: () => ref
+                                  .read(authControllerProvider.notifier)
+                                  .continueToLogin(),
+                            ),
+                          ),
+                        ),
+                        onLoginTap: () => ref
+                            .read(authControllerProvider.notifier)
+                            .continueToLogin(),
+                      ),
+                    ),
+                  ),
+                },
+          ],
         ),
-      },
-      bottomNavigationBar: UniPathBottomPill(
-        labels: labels,
-        icons: icons,
-        selectedIndex: _selectedIndex.clamp(0, labels.length - 1),
-        onSelected: (index) => setState(() => _selectedIndex = index),
+        bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+            ? null
+            : UniPathBottomPill(
+                labels: labels,
+                icons: icons,
+                selectedIndex: _selectedIndex.clamp(0, labels.length - 1),
+                onSelected: _selectTab,
+              ),
       ),
     );
   }
@@ -233,15 +283,11 @@ class _HomeDashboard extends ConsumerWidget {
     final events = ref.watch(eventsProvider);
     final colors = theme.colorScheme;
     final services = [
-      if (account != null) ...[
-        (Icons.map_outlined, 'Navigasi Kampus', onNavigationTap),
-        (Icons.calendar_month_outlined, 'Reservasi Ruangan', onReservationTap),
-        (Icons.build_outlined, 'Pelaporan Kampus', onReportingTap),
-      ],
-      (Icons.event_available_outlined, 'Kegiatan Kampus', onEventsTap),
-      (Icons.find_in_page_outlined, 'Barang Hilang dan Temuan', onLostFoundTap),
+      ('desk', 'Cari Ruang', onClassFinderTap),
+      ('calendar', 'Reservasi', onReservationTap),
+      ('kit', 'Lapor Fasilitas', onReportingTap),
+      ('bag', 'Lost & Found', onLostFoundTap),
     ];
-
     return Material(
       color: theme.scaffoldBackgroundColor,
       child: SafeArea(
@@ -249,6 +295,7 @@ class _HomeDashboard extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () async {
             if (account != null) {
+              if (account.isStudent) ref.invalidate(profileProvider(account));
               ref.invalidate(profileReportsProvider(account));
               ref.invalidate(profileReservationsProvider(account));
               ref.invalidate(unreadNotificationsProvider);
@@ -265,21 +312,17 @@ class _HomeDashboard extends ConsumerWidget {
               child: ListView(
                 key: PageStorageKey(('beranda', account)),
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.x4,
-                  AppSpacing.x3,
-                  AppSpacing.x4,
-                  120,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                 children: [
                   Row(
                     children: [
-                      const UniPathMark(size: 38),
-                      const SizedBox(width: AppSpacing.x2),
-                      Expanded(
+                      const UniPathMark(size: 32),
+                      const SizedBox(width: 8),
+                      const Expanded(
                         child: Text(
                           'UniPath',
-                          style: theme.textTheme.titleMedium?.copyWith(
+                          style: TextStyle(
+                            fontSize: 20,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -287,61 +330,87 @@ class _HomeDashboard extends ConsumerWidget {
                       if (account == null)
                         TextButton(
                           style: TextButton.styleFrom(
-                            minimumSize: const Size.square(48),
+                            minimumSize: const Size(88, 48),
+                            backgroundColor: colors.primary.withValues(
+                              alpha: .1,
+                            ),
+                            shape: V4.shape,
                           ),
                           onPressed: onLoginTap,
                           child: const Text('Masuk'),
                         )
-                      else
+                      else ...[
+                        AccountAvatar(account, size: 38),
+                        const SizedBox(width: 8),
                         ?notificationBell,
+                      ],
                     ],
                   ),
                   const SizedBox(height: AppSpacing.x3),
-                  _DashboardLead(
-                    account: account,
-                    onExplore: onNavigationTap,
-                    onFindRoom: onClassFinderTap,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      account == null
+                          ? 'Jelajahi FT UNP'
+                          : 'Halo, ${account.name}',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: AppSpacing.x4),
-                  _HomeSearch(onTap: onSearchTap),
+                  if (account == null)
+                    Text(
+                      'Mode Tamu · Akses navigasi, agenda & lost & found',
+                      style: theme.textTheme.bodySmall,
+                    )
+                  else if (account.program case final String program
+                      when program.trim().isNotEmpty)
+                    Text(
+                      account.isLecturer ? 'Dosen \u00b7 $program' : program,
+                      style: theme.textTheme.bodySmall,
+                    )
+                  else if (account.isLecturer)
+                    const Text('Dosen'),
+                  const SizedBox(height: 10),
+                  _DashboardLead(onExplore: onNavigationTap),
                   if (authError != null) ...[
                     const SizedBox(height: AppSpacing.x2),
                     _HomeError(message: authErrorMessage(authError)),
                   ],
                   const SizedBox(height: AppSpacing.x5),
-                  Text('Layanan kampus', style: theme.textTheme.titleLarge),
-                  const SizedBox(height: AppSpacing.x2),
-                  _DashboardServices(services: services),
-                  if (account == null) ...[
-                    const SizedBox(height: AppSpacing.x4),
-                    Text(
-                      'Layanan dengan akun',
-                      style: theme.textTheme.titleMedium,
+                  Text(
+                    account == null
+                        ? 'Layanan publik & akun'
+                        : 'Layanan kampus',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
                     ),
-                    const SizedBox(height: AppSpacing.x2),
-                    _DashboardServices(
-                      services: [
-                        (
-                          Icons.meeting_room_outlined,
-                          'Cari Kelas Kosong',
-                          onClassFinderTap,
+                  ),
+                  const SizedBox(height: 8),
+                  _DashboardServices(
+                    services: services,
+                    isGuest: account == null,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    children: [
+                      Text(
+                        'Agenda kampus',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
                         ),
-                        (
-                          Icons.calendar_month_outlined,
-                          'Reservasi Ruangan',
-                          onReservationTap,
-                        ),
-                        (
-                          Icons.build_outlined,
-                          'Pelaporan Kampus',
-                          onReportingTap,
-                        ),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.x5),
-                  Text('Agenda kampus', style: theme.textTheme.titleLarge),
-                  const SizedBox(height: AppSpacing.x2),
+                      ),
+                      TextButton(
+                        onPressed: onEventsTap,
+                        child: const Text('Lihat semua'),
+                      ),
+                    ],
+                  ),
                   events.when(
                     loading: () => const LinearProgressIndicator(
                       semanticsLabel: 'Memuat agenda kampus',
@@ -376,10 +445,58 @@ class _HomeDashboard extends ConsumerWidget {
                       final locale = MaterialLocalizations.of(context);
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: Text(event.title),
+                        leading: Container(
+                          width: 48,
+                          height: 56,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: colors.primary.withValues(alpha: .1),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  locale.formatDecimal(wib.day),
+                                  style: TextStyle(
+                                    color: colors.primary,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 18,
+                                  ),
+                                ),
+                                Text(
+                                  const [
+                                    'JAN',
+                                    'FEB',
+                                    'MAR',
+                                    'APR',
+                                    'MEI',
+                                    'JUN',
+                                    'JUL',
+                                    'AGU',
+                                    'SEP',
+                                    'OKT',
+                                    'NOV',
+                                    'DES',
+                                  ][wib.month - 1],
+                                  style: TextStyle(
+                                    color: colors.primary,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        title: Text(
+                          event.title,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
                         subtitle: Text(
-                          '${locale.formatMediumDate(wib)} · '
-                          '${locale.formatTimeOfDay(TimeOfDay.fromDateTime(wib), alwaysUse24HourFormat: true)} WIB',
+                          '${locale.formatTimeOfDay(TimeOfDay.fromDateTime(wib), alwaysUse24HourFormat: true)} WIB · ${event.location}',
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => Navigator.of(context).push<void>(
@@ -391,6 +508,8 @@ class _HomeDashboard extends ConsumerWidget {
                       );
                     },
                   ),
+                  const SizedBox(height: AppSpacing.x6),
+                  _HomeSearch(onTap: onSearchTap),
                   if (account != null) ...[
                     const SizedBox(height: AppSpacing.x5),
                     ProfileActivity(
@@ -410,122 +529,208 @@ class _HomeDashboard extends ConsumerWidget {
 }
 
 class _DashboardLead extends StatelessWidget {
-  const _DashboardLead({
-    required this.account,
-    required this.onExplore,
-    required this.onFindRoom,
-  });
+  const _DashboardLead({required this.onExplore});
 
-  final AuthUser? account;
-  final VoidCallback onExplore, onFindRoom;
+  final VoidCallback onExplore;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final name = account?.name;
-    return Card(
-      color: const Color(0xFF241A41),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.x5),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                name == null ? 'Jelajahi kampus' : 'Halo, $name',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.x2),
-            Text(
-              account == null
-                  ? 'Temukan gedung dan ruang di Fakultas Teknik UNP.'
-                  : 'Cek ketersediaan ruang sebelum menuju kampus.',
-              style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white),
-            ),
-            const SizedBox(height: AppSpacing.x4),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFF2F0F8),
-                foregroundColor: const Color(0xFF241A41),
-                textStyle: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              onPressed: account == null ? onExplore : onFindRoom,
-              child: Text(
-                account == null ? 'Navigasi Kampus' : 'Cari Kelas Kosong',
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
+    final compact =
+        MediaQuery.textScalerOf(context).scale(14) > 17 ||
+        MediaQuery.sizeOf(context).width < 355;
+    final art = SvgPicture.asset(
+      'assets/branding/auth-campus.svg',
+      height: compact ? 96 : 144,
+      excludeFromSemantics: true,
+    );
+    final info = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Navigasi Indoor',
+          style: TextStyle(
+            fontSize: 18,
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+          ),
         ),
+        const SizedBox(height: 4),
+        const Text(
+          'Temukan ruang di FT UNP',
+          style: TextStyle(fontSize: 11, color: Color(0xffe2dafa)),
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: onExplore,
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: const Color(0xff312263),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            minimumSize: const Size(134, 52),
+          ),
+          icon: const Icon(Icons.qr_code_rounded),
+          label: const Text('Pindai QR'),
+        ),
+      ],
+    );
+    return Container(
+      constraints: const BoxConstraints(minHeight: 152),
+      padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+      decoration: BoxDecoration(
+        color: const Color(0xff302459),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x20211a40),
+            blurRadius: 14,
+            offset: Offset(0, 5),
+          ),
+        ],
       ),
+      child: compact
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [art, info],
+              ),
+            )
+          : Row(
+              children: [
+                Expanded(flex: 48, child: info),
+                Expanded(flex: 52, child: art),
+              ],
+            ),
     );
   }
 }
 
 class _DashboardServices extends StatelessWidget {
-  const _DashboardServices({required this.services});
-
-  final List<(IconData, String, VoidCallback)> services;
-
+  const _DashboardServices({required this.services, required this.isGuest});
+  final List<(String, String, VoidCallback)> services;
+  final bool isGuest;
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (final (index, (icon, label, onTap)) in services.indexed) ...[
-            if (index > 0)
-              Divider(height: 1, indent: 52, color: colors.outlineVariant),
-            ListTile(
-              minTileHeight: AppSizes.touchTarget,
-              minVerticalPadding: AppSpacing.x2,
-              leading: Icon(icon, color: colors.primary),
-              title: Text(label),
-              trailing: Icon(
-                Icons.chevron_right,
-                color: colors.onSurfaceVariant,
-              ),
-              onTap: onTap,
+    final c = Theme.of(context).colorScheme;
+    final stacked =
+        MediaQuery.sizeOf(context).width < 355 ||
+        MediaQuery.textScalerOf(context).scale(14) > 16;
+    Widget tile(int i) {
+      final (asset, label, open) = services[i];
+      final large = i == 0 && !stacked;
+      final locked = isGuest && i != 3;
+      final art = SvgPicture.asset(
+        'assets/home_v4/$asset.svg',
+        height: large ? 88 : 46,
+        width: large ? 104 : 46,
+        excludeFromSemantics: true,
+      );
+      final title = Text(
+        label,
+        style: TextStyle(
+          fontSize: large ? 16 : 13,
+          fontWeight: FontWeight.w800,
+        ),
+      );
+      const radius = BorderRadius.all(Radius.circular(18));
+      return Semantics(
+        button: true,
+        hint: locked ? 'Masuk untuk menggunakan layanan ini' : null,
+        child: Material(
+          color: i == 0
+              ? (c.brightness == Brightness.dark
+                    ? const Color(0xff40385f)
+                    : const Color(0xffeeebff))
+              : c.surface,
+          shadowColor: const Color(0x44241a41),
+          elevation: 2,
+          borderRadius: radius,
+          child: InkWell(
+            onTap: open,
+            borderRadius: radius,
+            child: Stack(
+              children: [
+                Container(
+                  constraints: BoxConstraints(
+                    minHeight: large
+                        ? 148
+                        : i == 3
+                        ? 60
+                        : 68,
+                  ),
+                  alignment: Alignment.centerLeft,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: large ? 14 : 8,
+                    vertical: 6,
+                  ),
+                  child: large
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Center(child: art),
+                            const SizedBox(height: 4),
+                            title,
+                            const Text(
+                              'Cek ketersediaan',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            art,
+                            const SizedBox(width: 6),
+                            Expanded(child: title),
+                            if (i == 3)
+                              Icon(
+                                Icons.chevron_right,
+                                color: c.primary,
+                                size: 20,
+                              ),
+                          ],
+                        ),
+                ),
+                if (locked)
+                  Positioned(
+                    top: 6,
+                    right: 8,
+                    child: Icon(
+                      Icons.lock_outline,
+                      size: 14,
+                      color: c.onSurfaceVariant,
+                    ),
+                  ),
+              ],
             ),
-          ],
+          ),
+        ),
+      );
+    }
+
+    const gap = SizedBox(height: 12);
+    return Column(
+      children: [
+        if (stacked) ...[
+          for (int i = 0; i < 3; i++) ...[tile(i), gap],
+        ] else ...[
+          Row(
+            children: [
+              Expanded(flex: 44, child: tile(0)),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 56,
+                child: Column(children: [tile(1), gap, tile(2)]),
+              ),
+            ],
+          ),
+          gap,
         ],
-      ),
+        tile(3),
+      ],
     );
   }
-}
-
-class _HeroRolePill extends StatelessWidget {
-  const _HeroRolePill({required this.label});
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minHeight: AppSizes.touchTarget - 8),
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x3),
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: .14),
-      borderRadius: BorderRadius.circular(99),
-      border: Border.all(color: Colors.white.withValues(alpha: .22)),
-    ),
-    child: Text(
-      label,
-      style: const TextStyle(
-        color: Colors.white,
-        fontSize: 10,
-        fontWeight: FontWeight.w800,
-        letterSpacing: .5,
-      ),
-    ),
-  );
 }
 
 class _HomeSearch extends StatelessWidget {
@@ -553,16 +758,21 @@ class _HomeSearch extends StatelessWidget {
   }
 }
 
-class _NotificationBell extends StatelessWidget {
-  const _NotificationBell({required this.unread, required this.onPressed});
+class _NotificationBell extends ConsumerWidget {
+  const _NotificationBell({required this.onPressed});
 
-  final AsyncValue<int> unread;
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadNotificationsProvider);
     final count = unread.asData?.value;
     return Semantics(
+      container: true,
+      excludeSemantics: true,
+      button: true,
+      label: 'Buka notifikasi',
+      onTap: onPressed,
       value: unread.when(
         data: (value) => '$value belum dibaca',
         error: (_, _) => 'Jumlah belum tersedia',
@@ -571,130 +781,18 @@ class _NotificationBell extends StatelessWidget {
       child: IconButton(
         tooltip: 'Buka notifikasi',
         onPressed: onPressed,
-        icon: Badge.count(
-          count: count ?? 0,
+        style: IconButton.styleFrom(
+          minimumSize: const Size.square(48),
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        icon: Badge(
+          label: count == null ? null : Text(count > 99 ? '99+' : '$count'),
           isLabelVisible: count != null && count > 0,
           child: const Icon(Icons.notifications_outlined),
-        ),
-      ),
-    );
-  }
-}
-
-class _ProfilePanel extends StatelessWidget {
-  const _ProfilePanel({
-    super.key,
-    required this.user,
-    required this.authError,
-    required this.isSigningOut,
-    required this.onSignOut,
-  });
-
-  final AuthUser user;
-  final Object? authError;
-  final bool isSigningOut;
-  final VoidCallback onSignOut;
-
-  @override
-  Widget build(BuildContext context) {
-    final role = user.isStudent ? 'MAHASISWA' : 'DOSEN';
-    final details = <(String, String)>[
-      if (user.loginId.trim().isNotEmpty)
-        (user.isStudent ? 'NIM' : 'NIP', user.loginId),
-      if (user.program?.trim().isNotEmpty == true)
-        ('Program studi', user.program!),
-      if (user.className?.trim().isNotEmpty == true) ('Kelas', user.className!),
-    ];
-
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return SafeArea(
-      bottom: false,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: const Color(0xFF241A41),
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const UniPathMark(size: 36),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Profil Saya',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        user.name,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      _HeroRolePill(label: role),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (isSigningOut)
-                const ServiceProgress('Sedang keluar dari akun…')
-              else
-                OutlinedButton.icon(
-                  onPressed: onSignOut,
-                  icon: const Icon(Icons.logout_rounded),
-                  label: const Tooltip(
-                    message: 'Keluar dari akun',
-                    child: Text('Keluar dari akun'),
-                  ),
-                ),
-              if (details.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Text('Informasi akun', style: theme.textTheme.titleLarge),
-                for (final (label, value) in details)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          label,
-                          style: TextStyle(color: colors.onSurfaceVariant),
-                        ),
-                        Text(value, style: theme.textTheme.titleSmall),
-                      ],
-                    ),
-                  ),
-              ],
-              const SizedBox(height: 20),
-              ProfileActivity(account: user),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(builder: (_) => const LostFoundScreen()),
-                ),
-                icon: const Icon(Icons.inventory_2_outlined),
-                label: const Text('Laporan dan klaim Lost & Found'),
-              ),
-              if (authError != null) ...[
-                const SizedBox(height: 16),
-                _HomeError(message: authErrorMessage(authError)),
-              ],
-              const SizedBox(height: 16),
-            ],
-          ),
         ),
       ),
     );

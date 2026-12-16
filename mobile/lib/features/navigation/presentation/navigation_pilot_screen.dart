@@ -11,6 +11,7 @@ import '../data/pilot_graph_store.dart';
 import '../domain/dijkstra_service.dart';
 import '../domain/navigation_models.dart';
 import 'navigation_map_screen.dart';
+import 'navigation_components.dart';
 
 /// Graf pilot dapat disimpan secara eksplisit di penyimpanan privat aplikasi.
 class NavigationPilotScreen extends StatefulWidget {
@@ -584,73 +585,96 @@ class _NavigationPilotScreenState extends State<NavigationPilotScreen> {
   Widget build(BuildContext context) {
     final graph = _graph;
     final route = _route(graph);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Pilot denah satu lantai')),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, bounds) {
-            final wide = bounds.maxWidth >= 720;
-            final map = _image == null
-                ? Center(
-                    child: TextButton.icon(
-                      onPressed: _chooseImage,
-                      icon: const Icon(Icons.image_outlined),
-                      label: const Text('Pilih PNG asli dari galeri perangkat'),
-                    ),
-                  )
-                : NavigationFloorplanCanvas(
-                    asset: FloorplanAsset(
-                      bytes: _image!,
-                      contentType: 'image/png',
-                    ),
-                    floor: _floor,
-                    graph: graph,
-                    isSimulation: true,
-                    startNodeId: _startId,
-                    destinationNodeId: _destinationId ?? '',
-                    route: route,
-                    selectedNodeId: _selectedNodeId,
-                    allowMissingDimensions: true,
-                    showAllNodes: true,
-                    onStartSelected: _selectNode,
-                    onMapTap: (point) => setState(() {
-                      _pendingPosition = point;
-                      _x.text = point.dx.toStringAsFixed(6);
-                      _y.text = point.dy.toStringAsFixed(6);
-                      _xError = null;
-                      _yError = null;
-                      _message = null;
-                    }),
-                  );
-            final controls = _controls(route);
-            if (wide) {
-              return Row(
+    return ExplorerSurface(
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Pilot denah satu lantai')),
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              final wide = bounds.maxWidth >= 720;
+              final map = _image == null
+                  ? Center(
+                      child: TextButton.icon(
+                        onPressed: _chooseImage,
+                        icon: const Icon(Icons.image_outlined),
+                        label: const Text(
+                          'Pilih PNG asli dari galeri perangkat',
+                        ),
+                      ),
+                    )
+                  : NavigationFloorplanCanvas(
+                      asset: FloorplanAsset(
+                        bytes: _image!,
+                        contentType: 'image/png',
+                      ),
+                      floor: _floor,
+                      graph: graph,
+                      isSimulation: true,
+                      startNodeId: _startId,
+                      destinationNodeId: _destinationId ?? '',
+                      route: route,
+                      selectedNodeId: _selectedNodeId,
+                      allowMissingDimensions: true,
+                      showAllNodes: true,
+                      onStartSelected: _selectNode,
+                      onMapTap: (point) => setState(() {
+                        _pendingPosition = point;
+                        _x.text = point.dx.toStringAsFixed(6);
+                        _y.text = point.dy.toStringAsFixed(6);
+                        _xError = null;
+                        _yError = null;
+                        _message = null;
+                      }),
+                    );
+              final controls = Builder(
+                builder: (context) => _controls(context, route),
+              );
+              if (wide) {
+                return Row(
+                  children: [
+                    Expanded(child: map),
+                    SizedBox(width: 350, child: controls),
+                  ],
+                );
+              }
+              return Column(
                 children: [
                   Expanded(child: map),
-                  SizedBox(width: 350, child: controls),
+                  SizedBox(
+                    height: math.min(320, bounds.maxHeight * .44),
+                    child: controls,
+                  ),
                 ],
               );
-            }
-            return Column(
-              children: [
-                Expanded(child: map),
-                SizedBox(
-                  height: math.min(330, bounds.maxHeight * .49),
-                  child: controls,
-                ),
-              ],
-            );
-          },
+            },
+          ),
         ),
       ),
     );
   }
 
-  Widget _controls(NavigationRoute? route) => Material(
+  Widget _controls(BuildContext context, NavigationRoute? route) => Material(
+    elevation: 3,
+    borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+    clipBehavior: Clip.antiAlias,
     color: Theme.of(context).colorScheme.surface,
     child: ListView(
       padding: const EdgeInsets.all(AppSpacing.x3),
       children: [
+        if (route != null)
+          Container(
+            padding: const EdgeInsets.all(14),
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: Theme.of(context).colorScheme.primary
+                  .withValues(alpha: .1),
+            ),
+            child: Text(
+              'Uji rute lokal  \u00b7  ${route.edgePath.length} sambungan\n${route.nodePath.join(" \u2192 ")}',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
         Text(
           'KONSEPTUAL · LOKAL · BELUM DIVERIFIKASI',
           style: TextStyle(

@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_exception.dart';
@@ -50,6 +53,64 @@ Widget _retry(Object error, VoidCallback action) => Column(
   ],
 );
 
+class _DateTile extends StatelessWidget {
+  const _DateTile(this.day);
+  final DateTime day;
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    const months = [
+      'JAN',
+      'FEB',
+      'MAR',
+      'APR',
+      'MEI',
+      'JUN',
+      'JUL',
+      'AGU',
+      'SEP',
+      'OKT',
+      'NOV',
+      'DES',
+    ];
+    return ExcludeSemantics(
+      child: Container(
+        width: 54,
+        height: 56,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: c.primaryContainer,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _two(day.day),
+                style: TextStyle(
+                  color: c.onPrimaryContainer,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                months[day.month - 1],
+                style: TextStyle(
+                  color: c.onPrimaryContainer,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ReservationStatus extends StatelessWidget {
   const _ReservationStatus(this.label);
 
@@ -58,35 +119,23 @@ class _ReservationStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final (icon, background, ink) = switch (label) {
+    final dark = colors.brightness == Brightness.dark;
+    final (icon, ink) = switch (label) {
       'Disetujui' => (
         Icons.check_circle_outline,
-        colors.tertiaryContainer,
-        colors.onTertiaryContainer,
+        dark ? const Color(0xff76e3be) : const Color(0xff096850),
       ),
-      'Ditolak' => (
-        Icons.cancel_outlined,
-        colors.errorContainer,
-        colors.onErrorContainer,
+      'Ditolak' => (Icons.cancel_outlined, colors.error),
+      'Ditinjau' => (
+        Icons.manage_search,
+        dark ? const Color(0xffffd08c) : const Color(0xff945000),
       ),
-      'Dibatalkan' => (
-        Icons.block_outlined,
-        colors.surfaceContainerHigh,
-        colors.onSurface,
-      ),
-      'Diajukan' || 'Ditinjau' => (
-        Icons.schedule,
-        colors.secondaryContainer,
-        colors.onSecondaryContainer,
-      ),
-      _ => (Icons.info_outline, colors.surfaceContainerHigh, colors.onSurface),
+      'Diajukan' => (Icons.schedule, colors.primary),
+      'Dibatalkan' => (Icons.block_outlined, colors.onSurfaceVariant),
+      _ => (Icons.info_outline, colors.onSurfaceVariant),
     };
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.x2),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(AppRadius.badge),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -117,6 +166,21 @@ class _ReservationsState extends ConsumerState<ReservationsScreen> {
     final provider = reservationsPage(page);
     return SmartSpacesPage(
       title: 'Reservasi Saya',
+      bottomAction: FilledButton.icon(
+        icon: const Icon(Icons.add),
+        label: const Text('Ajukan Reservasi'),
+        onPressed: () async {
+          final created = await Navigator.push<bool>(
+            context,
+            MaterialPageRoute(builder: (_) => const ReservationForm()),
+          );
+          if (mounted && created == true) {
+            setState(() => page = 1);
+            ref.invalidate(reservationsPage);
+          }
+        },
+      ),
+
       actions: [
         IconButton(
           tooltip: 'Muat ulang',
@@ -125,24 +189,13 @@ class _ReservationsState extends ConsumerState<ReservationsScreen> {
         ),
       ],
       children: [
-        const SpacesIntro(
-          text: 'Lihat jadwal dan status pengajuan Anda. Semua waktu ditampilkan dalam WIB.',
+        const Text(
+          'Riwayat pengajuan',
+          style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
         ),
-        const SizedBox(height: AppSpacing.x4),
-        FilledButton.icon(
-          icon: const Icon(Icons.add),
-          label: const Text('Ajukan Reservasi'),
-          onPressed: () async {
-            final created = await Navigator.push<bool>(
-              context,
-              MaterialPageRoute(builder: (_) => const ReservationForm()),
-            );
-            if (mounted && created == true) {
-              setState(() => page = 1);
-              ref.invalidate(reservationsPage);
-            }
-          },
-        ),
+        const SizedBox(height: 6),
+        const Text('Semua jadwal dalam WIB'),
+        const SizedBox(height: 16),
         const SizedBox(height: AppSpacing.x4),
         ref
             .watch(provider)
@@ -156,40 +209,62 @@ class _ReservationsState extends ConsumerState<ReservationsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (data.items.isEmpty)
-                    const SpacesFeedback('Belum ada pengajuan reservasi.'),
+                    Column(
+                      children: [
+                        const SizedBox(height: 36),
+                        SvgPicture.asset(
+                          'assets/home_v4/calendar.svg',
+                          width: 132,
+                          excludeFromSemantics: true,
+                        ),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'Belum ada pengajuan reservasi.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Jadwal dan status pengajuan Anda akan muncul di sini.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
                   for (final r in data.items) ...[
-                    Card(
-                      clipBehavior: Clip.antiAlias,
-                      child: ListTile(
-                        minTileHeight: 48,
-                        contentPadding: const EdgeInsets.all(AppSpacing.x4),
-                        title: Text(
-                          r.room.isEmpty ? 'Ruang tidak tersedia' : r.room,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                      leading: MediaQuery.textScalerOf(context).scale(14) > 19
+                          ? null
+                          : _DateTile(_wib(r.start)),
+                      title: Text(
+                        r.room.isEmpty ? 'Ruang tidak tersedia' : r.room,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.x2),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_interval(r)),
+                            const SizedBox(height: AppSpacing.x1),
+                            Text(r.purpose),
+                            const SizedBox(height: AppSpacing.x2),
+                            _ReservationStatus(r.status),
+                          ],
                         ),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: AppSpacing.x2),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(_interval(r)),
-                              const SizedBox(height: AppSpacing.x1),
-                              Text(r.purpose),
-                              const SizedBox(height: AppSpacing.x2),
-                              _ReservationStatus(r.status),
-                            ],
-                          ),
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ReservationDetailScreen(id: r.id),
-                          ),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ReservationDetailScreen(id: r.id),
                         ),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.x3),
+                    const Divider(height: 1),
                   ],
                   if (data.last > 1) ...[
                     Text(
@@ -258,6 +333,12 @@ class _DetailState extends ConsumerState<ReservationDetailScreen> {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: SmartSpacesPage.themeOf(ctx).colorScheme.error,
+                foregroundColor: SmartSpacesPage.themeOf(ctx)
+                    .colorScheme
+                    .onError,
+              ),
               child: const Text('Batalkan pengajuan'),
             ),
           ],
@@ -303,16 +384,33 @@ class _DetailState extends ConsumerState<ReservationDetailScreen> {
               data: (r) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SpacesSection(
+                  SpacesIntro(
                     title: r.room.isEmpty ? 'Ruang tidak tersedia' : r.room,
-                    children: [
-                      Text(_interval(r)),
-                      Text('${r.purpose} · ${r.count} peserta'),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: _ReservationStatus(r.status),
+                    text: _interval(r),
+                  ),
+                  const SizedBox(height: 16),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    elevation: 1,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _ReservationStatus(r.status),
+                          const Divider(height: 24),
+                          Text(
+                            r.purpose,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text('${r.count} peserta'),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.x4),
                   SpacesSection(
@@ -342,7 +440,15 @@ class _DetailState extends ConsumerState<ReservationDetailScreen> {
                                 context,
                               ).colorScheme.surfaceContainerHigh,
                             )
-                          : null,
+                          : OutlinedButton.styleFrom(
+                              foregroundColor: SmartSpacesPage.themeOf(context)
+                                  .colorScheme
+                                  .error,
+                              backgroundColor: SmartSpacesPage.themeOf(context)
+                                  .colorScheme
+                                  .errorContainer,
+                              side: BorderSide.none,
+                            ),
                       child: _ReservationActionLabel(
                         'Batalkan pengajuan',
                         'Membatalkan pengajuan…',
@@ -405,6 +511,9 @@ class _FormState extends ConsumerState<ReservationForm> {
     final now = _now(), today = DateTime(now.year, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
+      helpText: 'Pilih tanggal reservasi (WIB)',
+      cancelText: 'Batal',
+      confirmText: 'Pilih',
       builder: spacesPickerTheme,
       initialDate: date.isBefore(today) ? today : date,
       firstDate: today,
@@ -424,6 +533,9 @@ class _FormState extends ConsumerState<ReservationForm> {
     final old = first ? start : end;
     final now = _now();
     final picked = await showTimePicker(
+      helpText: first ? 'Waktu mulai (WIB)' : 'Waktu selesai (WIB)',
+      cancelText: 'Batal',
+      confirmText: 'Pilih',
       context: context,
       builder: spacesPickerTheme,
       initialTime: old == null
@@ -480,7 +592,14 @@ class _FormState extends ConsumerState<ReservationForm> {
       error = null;
     });
     try {
+      // One immutable payload per submission. An ambiguous response locks this form.
+      final random = Random.secure();
+      final requestId = List.generate(
+        16,
+        (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+      ).join();
       final r = await ref.read(reservationRepo).submit({
+        'request_id': requestId,
         'room_id': int.parse(option['id']),
         'date': _day(date),
         'start_time': start,
@@ -517,16 +636,13 @@ class _FormState extends ConsumerState<ReservationForm> {
     return SmartSpacesPage(
       title: 'Ajukan Reservasi',
       children: [
-        const SpacesIntro(
-          text: 'Reservasi memerlukan persetujuan Admin. Ketersediaan ruang dapat berubah.',
-        ),
-        const SizedBox(height: AppSpacing.x4),
         SpacesSection(
-          title: 'Tanggal pengajuan',
+          title: '',
           children: [
-            OutlinedButton(
+            OutlinedButton.icon(
+              icon: const Icon(Icons.calendar_month_outlined),
               onPressed: busy ? null : pickDay,
-              child: Text(
+              label: Text(
                 'Tanggal (WIB) · ${_date(date)}',
                 textAlign: TextAlign.center,
               ),
@@ -557,7 +673,7 @@ class _FormState extends ConsumerState<ReservationForm> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SpacesSection(
-                      title: 'Ruang dan jadwal',
+                      title: '',
                       children: [
                         if (room != null && selected == null)
                           const SpacesFeedback(
@@ -582,19 +698,47 @@ class _FormState extends ConsumerState<ReservationForm> {
                           Text(
                             'Jam operasional ${selected["hours"]["open"]}–${selected["hours"]["close"]} WIB · kapasitas ${selected["capacity"]}',
                           ),
-                          OutlinedButton(
-                            onPressed: busy ? null : () => pickTime(true),
-                            child: Text(
-                              'Waktu mulai · ${start ?? "Pilih waktu"} WIB',
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                          OutlinedButton(
-                            onPressed: busy ? null : () => pickTime(false),
-                            child: Text(
-                              'Waktu selesai · ${end ?? "Pilih waktu"} WIB',
-                              textAlign: TextAlign.center,
-                            ),
+                          LayoutBuilder(
+                            builder: (context, limits) {
+                              Widget time(bool first) => OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 10,
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontFamily: 'Plus Jakarta Sans',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                onPressed: busy ? null : () => pickTime(first),
+                                child: Text(
+                                  'Waktu ${first ? "mulai" : "selesai"} \u00b7 ${(first ? start : end) ?? "Pilih waktu"} WIB',
+                                  textAlign: TextAlign.center,
+                                ),
+                              );
+                              if (limits.maxWidth < 332 ||
+                                  MediaQuery.textScalerOf(context).scale(14) >
+                                      18) {
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    time(true),
+                                    const SizedBox(height: 12),
+                                    time(false),
+                                  ],
+                                );
+                              }
+                              return Row(
+                                children: [
+                                  Expanded(child: time(true)),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: time(false)),
+                                ],
+                              );
+                            },
                           ),
                         ],
                       ],
@@ -602,7 +746,7 @@ class _FormState extends ConsumerState<ReservationForm> {
                     if (selected != null) ...[
                       const SizedBox(height: AppSpacing.x3),
                       SpacesSection(
-                        title: 'Keperluan',
+                        title: '',
                         children: [
                           _ReservationChoice(
                             label: 'Tujuan reservasi',
@@ -619,12 +763,17 @@ class _FormState extends ConsumerState<ReservationForm> {
                             enabled: !busy,
                             keyboardType: TextInputType.number,
                             decoration: const InputDecoration(
+                              prefixIcon: Icon(Icons.people_outline),
                               labelText: 'Jumlah peserta',
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: AppSpacing.x3),
+                      const Text(
+                        'Reservasi memerlukan persetujuan Admin. Ketersediaan ruang dapat berubah.',
+                      ),
+                      const SizedBox(height: 16),
                       if (error != null) ...[
                         SpacesFeedback(error!, error: true),
                         const SizedBox(height: AppSpacing.x3),
@@ -672,7 +821,13 @@ class _ReservationChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InputDecorator(
-    decoration: InputDecoration(labelText: label, enabled: onChanged != null),
+    decoration: InputDecoration(
+      prefixIcon: Icon(
+        label == 'Ruangan' ? Icons.apartment : Icons.menu_book_outlined,
+      ),
+      labelText: label,
+      enabled: onChanged != null,
+    ),
     child: DropdownButtonHideUnderline(
       child: DropdownButton<String>(
         value: value,

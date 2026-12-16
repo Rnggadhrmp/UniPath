@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:unipath/features/navigation/domain/navigation_models.dart'
+    show NavigationBuilding;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +16,63 @@ import 'package:unipath/features/reservations/reservation_repository.dart';
 import 'package:unipath/features/reservations/reservation_screens.dart';
 
 void main() {
+  for (final entry in statuses.entries) {
+    testWidgets('Detail V4: ${entry.key}, no permission to cancel', (
+      tester,
+    ) async {
+      viewport(tester, width: 390);
+      final api = SpacesApi()
+        ..canCancel = false
+        ..currentStatus = entry.key;
+      await tester.pumpWidget(
+        spacesFixture(api, const ReservationDetailScreen(id: '7')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(entry.value), findsWidgets);
+      expect(find.text('Riwayat keputusan'), findsOneWidget);
+      expect(find.text('Batalkan pengajuan'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets(
+    'Finder V4 validates upper capacity and sends selected building',
+    (tester) async {
+      viewport(tester, width: 421);
+      final api = SpacesApi();
+      await tester.pumpWidget(
+        spacesFixture(api, const ClassroomFinderScreen()),
+      );
+      await tester.pumpAndSettle();
+      await chooseTime(
+        tester,
+        'Mulai (WIB)',
+        const TimeOfDay(hour: 9, minute: 0),
+      );
+      await chooseTime(
+        tester,
+        'Selesai (WIB)',
+        const TimeOfDay(hour: 10, minute: 0),
+      );
+      final input = find.byType(TextField);
+      await tester.enterText(input, '65536');
+      await tapScrolled(tester, 'Cari ruang kelas');
+      expect(
+        find.text('Masukkan kapasitas antara 1 dan 65.535.'),
+        findsOneWidget,
+      );
+      expect(api.searches, isEmpty);
+      await tester.enterText(input, '20');
+      await tester.ensureVisible(find.byType(DropdownButton<String>));
+      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gedung A').last);
+      await tester.pumpAndSettle();
+      await tapScrolled(tester, 'Cari ruang kelas');
+      expect(api.searches.single.queryParameters['building_id'], '9');
+      expect(api.searches.single.queryParameters['min_capacity'], '20');
+    },
+  );
+
   for (final width in [320.0, 360.0, 390.0, 412.0, 768.0]) {
     for (final scale in [1.0, 1.5, 2.0]) {
       testWidgets('Smart Spaces fits $width dp with text scale $scale', (
@@ -288,6 +348,7 @@ void main() {
       isNull,
     );
     expect(api.lastPayload?['participant_count'], 4);
+    expect(api.lastPayload?['request_id'], matches(RegExp(r'^[0-9a-f]{32}$')));
   });
   for (final brightness in Brightness.values) {
     testWidgets(
@@ -321,6 +382,8 @@ void main() {
         await reveal(tester, count);
         await tester.enterText(count, '4');
         final purpose = find.byType(DropdownButton<String>).last;
+        await tester.ensureVisible(purpose);
+        await tester.pumpAndSettle();
         await reveal(tester, purpose);
         await tester.tap(purpose);
         await tester.pumpAndSettle();
@@ -506,7 +569,19 @@ Future<void> chooseTime(
 
 Widget spacesFixture(SpacesApi api, Widget home) => ProviderScope(
   overrides: [
-    classroomBuildingsProvider.overrideWith((ref) async => []),
+    classroomBuildingsProvider.overrideWith(
+      (ref) async => [
+        const NavigationBuilding(
+          id: '9',
+          code: 'A',
+          name: 'Gedung A',
+          latitude: 0,
+          longitude: 0,
+          graphVersion: 1,
+          isSimulation: true,
+        ),
+      ],
+    ),
     classroomAvailabilityRepositoryProvider.overrideWithValue(
       ClassroomAvailabilityRepository(api: api, tokenStorage: FixtureToken()),
     ),
@@ -547,6 +622,7 @@ class SpacesApi implements JsonApi {
       canCancel = true;
   int coverage = 1, cancellations = 0, submissions = 0;
   bool cancelled = false;
+  String currentStatus = 'pending';
   final searches = <Uri>[];
   Map<String, Object?>? lastPayload;
 
@@ -554,7 +630,7 @@ class SpacesApi implements JsonApi {
     'id': '7',
     'room': null,
     'building': null,
-    'status': cancelled ? 'cancelled' : 'pending',
+    'status': cancelled ? 'cancelled' : currentStatus,
     'purpose': 'study_group',
     'starts_at': '2027-02-12T09:00:00+07:00',
     'ends_at': '2027-02-12T10:00:00+07:00',

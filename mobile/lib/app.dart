@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/theme/app_theme.dart';
+import 'core/theme/display_preferences.dart';
 import 'features/auth/presentation/auth_gate.dart';
 import 'features/auth/application/auth_controller.dart';
 
@@ -20,7 +21,12 @@ class UniPathApp extends ConsumerWidget {
             (state.user != null || state.isGuest),
       ),
     );
+    final display = ref.watch(displayProvider);
     return MaterialApp(
+      // Buang seluruh tumpukan rute privat saat token kedaluwarsa.
+      key: ValueKey(
+        ref.watch(authControllerProvider.select((s) => (s.expired, s.user))),
+      ),
       title: 'UniPath',
       debugShowCheckedModeBanner: false,
       locale: const Locale('id', 'ID'),
@@ -32,7 +38,7 @@ class UniPathApp extends ConsumerWidget {
       ],
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: display.theme,
       // Legacy screens and their routes still render fixed light surfaces.
       builder: (context, child) {
         final theme = usesLegacyContent ? AppTheme.light : Theme.of(context);
@@ -42,7 +48,16 @@ class UniPathApp extends ConsumerWidget {
               .copyWith(
                 systemNavigationBarColor: theme.scaffoldBackgroundColor,
               ),
-          child: usesLegacyContent ? Theme(data: theme, child: child!) : child!,
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              platformBrightness: Theme.of(context).brightness,
+              disableAnimations:
+                  display.reduced || MediaQuery.disableAnimationsOf(context),
+            ),
+            child: usesLegacyContent
+                ? Theme(data: theme, child: child!)
+                : child!,
+          ),
         );
       },
       home: const AuthGate(),

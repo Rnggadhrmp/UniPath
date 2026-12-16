@@ -1,104 +1,127 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
-import '../../../core/widgets/unipath_brand.dart';
+import '../../../core/theme/v4.dart';
+import 'intro_v4.dart';
 import '../application/auth_controller.dart';
-import '../application/auth_state.dart';
 import 'auth_messages.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
 
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(authControllerProvider);
-
-    if (state.isCheckingSession) return const _SessionLoadingScreen();
-    if (state.sessionCheckFailed) {
-      return _SessionRecoveryScreen(state: state);
-    }
+    final intro = ref.watch(introProvider);
     if (state.user case final user?) return HomeScreen(user: user);
     if (state.isGuest) return const HomeScreen();
-    return const LoginScreen();
+    return Theme(
+      data: V4.theme(context),
+      child: state.isCheckingSession
+          ? const StartupIntro()
+          : state.expired || state.sessionCheckFailed
+          ? const _SessionNotice()
+          : intro && !state.passwordChanged
+          ? OnboardingV4(onDone: ref.read(introProvider.notifier).finish)
+          : const LoginScreen(),
+    );
   }
 }
 
-class _SessionLoadingScreen extends StatelessWidget {
-  const _SessionLoadingScreen();
-
+class _SessionNotice extends ConsumerWidget {
+  const _SessionNotice();
   @override
-  Widget build(BuildContext context) => const Scaffold(
-    backgroundColor: Color(0xFF241A41),
-    body: SafeArea(
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            UniPathMark(size: 56),
-            SizedBox(height: 20),
-            CircularProgressIndicator(color: Color(0xFFC5B7FF)),
-            SizedBox(height: 12),
-            Text(
-              'Memeriksa sesi...',
-              style: TextStyle(color: Color(0xFFF2F0F8)),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(authControllerProvider);
+    final controller = ref.read(authControllerProvider.notifier);
+    final expired = state.expired;
+    final c = Theme.of(context).colorScheme;
+    return V4Page(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const AuthBrand(),
+          const SizedBox(height: 40),
+          Container(
+            height: 220,
+            decoration: BoxDecoration(
+              color: c.brightness == Brightness.dark
+                  ? const Color(0xff362e54)
+                  : const Color(0xffedebff),
+              borderRadius: BorderRadius.circular(32),
             ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _SessionRecoveryScreen extends ConsumerWidget {
-  const _SessionRecoveryScreen({required this.state});
-
-  final AuthState state;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.cloud_off_outlined, size: 42),
-                const SizedBox(height: 16),
-                Text(
-                  'Sesi belum dapat diperiksa',
-                  style: Theme.of(context).textTheme.titleLarge,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  authErrorMessage(state.error),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: () => ref
-                      .read(authControllerProvider.notifier)
-                      .retrySessionCheck(),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Coba lagi'),
-                ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () => ref
-                      .read(authControllerProvider.notifier)
-                      .continueToLogin(),
-                  child: const Text('Kembali ke login'),
-                ),
-              ],
+            child: expired
+                ? Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SvgPicture.asset(
+                        'assets/branding/identity.svg',
+                        width: 244,
+                      ),
+                      Align(
+                        alignment: const Alignment(.5, .66),
+                        child: CircleAvatar(
+                          radius: 32,
+                          backgroundColor: c.surface,
+                          child: SvgPicture.asset(
+                            'assets/branding/clock.svg',
+                            width: 48,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Icon(Icons.cloud_off_outlined, size: 72, color: c.primary),
+          ),
+          const SizedBox(height: 36),
+          Text(
+            'AKSES AKUN',
+            style: TextStyle(
+              color: c.primary,
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
             ),
           ),
-        ),
+          const SizedBox(height: 12),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              expired
+                  ? 'Sesi Anda telah berakhir. Silakan masuk kembali.'
+                  : 'Sesi belum dapat diperiksa',
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            expired
+                ? 'Jika baru mengubah kata sandi, gunakan kata sandi yang baru.'
+                : authErrorMessage(state.error),
+            style: TextStyle(
+              color: c.onSurfaceVariant,
+              fontSize: 16,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 40),
+          FilledButton(
+            onPressed: expired
+                ? controller.continueToLogin
+                : controller.retrySessionCheck,
+            child: Text(expired ? 'Masuk kembali' : 'Coba lagi'),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: expired
+                ? controller.continueAsGuest
+                : controller.continueToLogin,
+            child: Text(expired ? 'Jelajahi sebagai tamu' : 'Kembali ke login'),
+          ),
+        ],
       ),
-    ),
-  );
+    );
+  }
 }

@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/campus_service_page.dart';
+import '../../../core/widgets/care_v4.dart';
 import '../../auth/application/auth_controller.dart';
 import '../application/lost_found_providers.dart';
 import '../domain/lost_found_models.dart';
@@ -63,9 +64,9 @@ class _LostFoundScreenState extends ConsumerState<LostFoundScreen> {
       authControllerProvider.select((s) => s.user != null),
     );
     if (!signedIn && _tab > 0) _tab = 0;
-    return CampusServicePage(
+    return CarePage(
       title: 'Barang Hilang dan Temuan',
-      floatingActionButton: FloatingActionButton.extended(
+      action: FilledButton.icon(
         onPressed: signedIn
             ? () async {
                 final created = await Navigator.of(context).push<bool>(
@@ -84,25 +85,64 @@ class _LostFoundScreenState extends ConsumerState<LostFoundScreen> {
       ),
       body: Column(
         children: [
-          if (signedIn)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SegmentedButton<int>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: 0, label: Text('Jelajahi')),
-                    ButtonSegment(value: 1, label: Text('Laporan saya')),
-                    ButtonSegment(value: 2, label: Text('Klaim saya')),
-                  ],
-                  selected: {_tab},
-                  onSelectionChanged: (selection) => setState(() {
-                    _tab = selection.first;
-                    _page = 1;
-                  }),
-                ),
-              ),
+          if (signedIn && MediaQuery.viewInsetsOf(context).bottom == 0)
+            LayoutBuilder(
+              builder: (context, box) {
+                final wide =
+                    box.maxWidth >= MediaQuery.textScalerOf(context).scale(365);
+                final links = [
+                  for (final (i, label) in const [
+                    'Jelajahi',
+                    'Laporan saya',
+                    'Klaim saya',
+                  ].indexed)
+                    Semantics(
+                      selected: _tab == i,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              width: 3,
+                              color: _tab == i
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Colors.transparent,
+                            ),
+                          ),
+                        ),
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: _tab == i
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            textStyle: const TextStyle(
+                              fontFamily: 'Plus Jakarta Sans',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                          onPressed: () => setState(() {
+                            _tab = i;
+                            _page = 1;
+                          }),
+                          child: Text(label),
+                        ),
+                      ),
+                    ),
+                ];
+                return wide
+                    ? Row(
+                        children: [
+                          for (final link in links) Expanded(child: link),
+                        ],
+                      )
+                    : SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: links),
+                      );
+              },
             ),
           Expanded(
             child: switch (_tab) {
@@ -130,13 +170,14 @@ class _LostFoundScreenState extends ConsumerState<LostFoundScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
           child: TextField(
             controller: _search,
             onChanged: _searchChanged,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               labelText: 'Cari barang',
+              hintText: 'Nama barang atau kata kunci',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _search.text.isEmpty
                   ? null
@@ -151,51 +192,79 @@ class _LostFoundScreenState extends ConsumerState<LostFoundScreen> {
             ),
           ),
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              for (final option in <(String?, String)>[
-                (null, 'Semua'),
-                ('lost', 'Barang hilang'),
-                ('found', 'Barang temuan'),
-              ])
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: ChoiceChip(
-                    label: Text(option.$2),
+        if (MediaQuery.viewInsetsOf(context).bottom == 0)
+          Builder(
+            builder: (context) {
+              final colors = Theme.of(context).colorScheme;
+              final compact =
+                  MediaQuery.sizeOf(context).height < 600 ||
+                  MediaQuery.textScalerOf(context).scale(14) > 18;
+              final filters = [
+                for (final option in const <(String?, String)>[
+                  (null, 'Semua'),
+                  ('lost', 'Barang hilang'),
+                  ('found', 'Barang temuan'),
+                ])
+                  Semantics(
                     selected: _type == option.$1,
-                    onSelected: (_) => setState(() {
-                      _type = option.$1;
-                      _page = 1;
-                    }),
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        backgroundColor: _type == option.$1
+                            ? colors.surface
+                            : Colors.transparent,
+                        foregroundColor: _type == option.$1
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
+                        textStyle: const TextStyle(
+                          fontFamily: 'Plus Jakarta Sans',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      onPressed: () => setState(() {
+                        _type = option.$1;
+                        _page = 1;
+                      }),
+                      child: Text(option.$2),
+                    ),
                   ),
-                ),
-              categories.when(
+              ];
+              final category = categories.when(
                 data: (values) => PopupMenuButton<String?>(
                   tooltip: 'Filter kategori',
                   initialValue: _category,
                   onSelected: (value) => setState(() {
-                    _category = value;
+                    _category = value == '' ? null : value;
                     _page = 1;
                   }),
                   itemBuilder: (_) => [
                     const PopupMenuItem(
-                      value: null,
+                      value: '',
                       child: Text('Semua kategori'),
                     ),
                     for (final entry in values.entries)
                       PopupMenuItem(value: entry.key, child: Text(entry.value)),
                   ],
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Chip(
-                      label: Text(
-                        _category == null
-                            ? 'Kategori'
-                            : values[_category] ?? 'Kategori',
-                      ),
+
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          values[_category] ?? 'Kategori',
+                          style: TextStyle(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Icon(Icons.expand_more, color: colors.primary),
+                      ],
                     ),
                   ),
                 ),
@@ -210,10 +279,49 @@ class _LostFoundScreenState extends ConsumerState<LostFoundScreen> {
                   onPressed: () => ref.invalidate(lostFoundCategoriesProvider),
                   child: const Text('Muat kategori'),
                 ),
-              ),
-            ],
+              );
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: compact
+                    ? SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: [...filters, category]),
+                      )
+                    : Column(
+                        children: [
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.primary.withValues(alpha: .09),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(3),
+                              child: Row(
+                                children: [
+                                  for (final f in filters) Expanded(child: f),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'Daftar barang',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              category,
+                            ],
+                          ),
+                        ],
+                      ),
+              );
+            },
           ),
-        ),
         Expanded(
           child: result.when(
             loading: () => const Center(child: ServiceProgress('Memuat data…')),
@@ -245,7 +353,7 @@ class _LostFoundScreenState extends ConsumerState<LostFoundScreen> {
                     },
                     child: ListView.separated(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                       itemCount:
                           page.items.length +
                           (page.currentPage < page.lastPage ? 1 : 0),
@@ -259,42 +367,14 @@ class _LostFoundScreenState extends ConsumerState<LostFoundScreen> {
                           );
                         }
                         final item = page.items[index];
-                        return Card(
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.all(12),
-                            leading: CircleAvatar(
-                              backgroundColor: item.type == 'lost'
-                                  ? Theme.of(context)
-                                        .colorScheme
-                                        .tertiaryContainer
-                                  : Theme.of(context)
-                                        .colorScheme
-                                        .primaryContainer,
-                              foregroundColor: item.type == 'lost'
-                                  ? Theme.of(context)
-                                        .colorScheme
-                                        .onTertiaryContainer
-                                  : Theme.of(context)
-                                        .colorScheme
-                                        .onPrimaryContainer,
-                              child: Icon(
-                                item.type == 'lost'
-                                    ? Icons.search
-                                    : Icons.inventory_2_outlined,
-                              ),
-                            ),
-                            title: Text(
-                              item.title,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            subtitle: Text(
-                              '${item.typeLabel} · ${item.categoryLabel}\n${item.location} · ${_date(context, item.incidentDate)}',
-                            ),
-                            isThreeLine: true,
-                            onTap: () => _openDetail(item, owned: false),
-                          ),
+                        return CareRow(
+                          art: careArt(item.categoryLabel),
+                          title: item.title,
+                          type: item.typeLabel,
+                          category: item.categoryLabel,
+                          info:
+                              '${item.location} · ${_date(context, item.incidentDate)}',
+                          onTap: () => _openDetail(item, owned: false),
                         );
                       },
                     ),
@@ -318,7 +398,7 @@ class LostFoundItemDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final latest = ref.watch(publicLostFoundItemProvider(item.id));
-    return CampusServicePage(
+    return CarePage(
       title: 'Detail barang',
       body: latest.when(
         loading: () => const Center(child: ServiceProgress('Memuat data…')),
@@ -326,55 +406,83 @@ class LostFoundItemDetailScreen extends ConsumerWidget {
           error: error,
           onRetry: () => ref.invalidate(publicLostFoundItemProvider(item.id)),
         ),
-        data: (record) => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Chip(
-              avatar: const Icon(Icons.category_outlined),
-              label: Text('${record.typeLabel} · ${record.categoryLabel}'),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              record.title,
-              style: CampusServicePage.themeOf(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 12),
-            _DetailLine(
-              label: 'Tanggal kejadian',
-              value: _date(context, record.incidentDate),
-            ),
-            _DetailLine(
-              label: 'Lokasi yang dilaporkan',
-              value: record.location,
-            ),
-            const Divider(height: 28),
-            Text(
-              record.description ?? '',
-              style: CampusServicePage.themeOf(context).textTheme.bodyLarge,
-            ),
-            if (record.type == 'found') ...[
-              const SizedBox(height: 24),
-              const Text(
-                'Kelayakan, kepemilikan pelapor, dan klaim ganda diperiksa server saat pengajuan. Admin tetap meninjau bukti Anda.',
+        data: (record) => Consumer(
+          builder: (context, ref, _) => ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  color: careColor(
+                    context,
+                    record.typeLabel,
+                  ).withValues(alpha: .10),
+                ),
+                child: Column(
+                  children: [
+                    CareArt(careArt(record.categoryLabel), size: 150),
+                    const Text(
+                      'Ilustrasi kategori',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                '${record.typeLabel} · ${record.categoryLabel}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: careColor(context, record.typeLabel),
+                ),
               ),
               const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: ref.watch(authControllerProvider).user == null
-                    ? requireLogin
-                    : () => Navigator.of(context).push<void>(
-                        MaterialPageRoute(
-                          builder: (_) => LostFoundClaimScreen(item: record),
+              Text(
+                record.title,
+                style: const TextStyle(
+                  fontSize: 23,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _DetailLine(
+                label: 'Tanggal kejadian',
+                value: _date(context, record.incidentDate),
+              ),
+              _DetailLine(
+                label: 'Lokasi yang dilaporkan',
+                value: record.location,
+              ),
+              const Divider(height: 28),
+              Text(
+                record.description ?? '',
+                style: const TextStyle(fontSize: 16, height: 1.45),
+              ),
+              if (record.type == 'found') ...[
+                const SizedBox(height: 24),
+                const Text(
+                  'Kelayakan, kepemilikan pelapor, dan klaim ganda diperiksa server saat pengajuan. Admin tetap meninjau bukti Anda.',
+                ),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: ref.watch(authControllerProvider).user == null
+                      ? requireLogin
+                      : () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => LostFoundClaimScreen(item: record),
+                          ),
                         ),
-                      ),
-                icon: const Icon(Icons.fact_check_outlined),
-                label: const Text('Ajukan klaim'),
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: const Text('Ajukan klaim'),
+                ),
+              ],
+              const SizedBox(height: 12),
+              const Text(
+                'Informasi peninjauan barang ditampilkan berdasarkan data yang dipublikasikan Admin.',
               ),
             ],
-            const SizedBox(height: 12),
-            const Text(
-              'Informasi peninjauan barang ditampilkan berdasarkan data yang dipublikasikan Admin.',
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -495,7 +603,7 @@ class _LostFoundSubmitScreenState extends ConsumerState<LostFoundSubmitScreen> {
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(lostFoundCategoriesProvider);
-    return CampusServicePage(
+    return CarePage(
       title: 'Laporkan barang',
       body: categories.when(
         loading: () => const Center(child: ServiceProgress('Memuat data…')),
@@ -506,14 +614,13 @@ class _LostFoundSubmitScreenState extends ConsumerState<LostFoundSubmitScreen> {
         data: (values) => Form(
           key: _form,
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             children: [
-              const ServiceGuidance(
-                'Pengajuan akan ditinjau Admin sebelum dapat dilihat oleh pengguna lain. Hindari nomor telepon dan data pribadi dalam deskripsi.',
-                icon: Icons.visibility_outlined,
-              ),
-              const SizedBox(height: 16),
               SegmentedButton<String>(
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  minimumSize: const Size(48, 52),
+                ),
                 segments: const [
                   ButtonSegment(value: 'lost', label: Text('Barang hilang')),
                   ButtonSegment(value: 'found', label: Text('Barang temuan')),
@@ -550,16 +657,6 @@ class _LostFoundSubmitScreenState extends ConsumerState<LostFoundSubmitScreen> {
                     ? 'Nama barang minimal 4 karakter.'
                     : null,
               ),
-              TextFormField(
-                controller: _description,
-                minLines: 3,
-                maxLines: 6,
-                maxLength: 5000,
-                decoration: const InputDecoration(labelText: 'Deskripsi'),
-                validator: (v) => (v?.trim().length ?? 0) < 10
-                    ? 'Deskripsi minimal 10 karakter.'
-                    : null,
-              ),
               _ReportField(
                 label: _type == 'lost'
                     ? 'Lokasi barang hilang'
@@ -591,6 +688,21 @@ class _LostFoundSubmitScreenState extends ConsumerState<LostFoundSubmitScreen> {
                   if (picked != null) setState(() => _incidentDate = picked);
                 },
               ),
+              TextFormField(
+                controller: _description,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: 5000,
+                decoration: const InputDecoration(labelText: 'Deskripsi'),
+                validator: (v) => (v?.trim().length ?? 0) < 10
+                    ? 'Deskripsi minimal 10 karakter.'
+                    : null,
+              ),
+              const ServiceGuidance(
+                'Pengajuan akan ditinjau Admin sebelum dapat dilihat oleh pengguna lain. Hindari nomor telepon dan data pribadi dalam deskripsi.',
+                icon: Icons.visibility_outlined,
+              ),
+              const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _pickPhoto,
                 icon: const Icon(Icons.photo_outlined),
@@ -686,7 +798,7 @@ class _LostFoundClaimScreenState extends ConsumerState<LostFoundClaimScreen> {
         setState(
           () => _error = error.failure == ApiFailure.connection
               ? 'Hasil pengiriman belum dapat dipastikan. Periksa Klaim Saya sebelum mengirim ulang.'
-              : _apiMessage(error),
+              : _claimValidationMessage(error) ?? _apiMessage(error),
         );
       }
     } catch (_) {
@@ -701,16 +813,22 @@ class _LostFoundClaimScreenState extends ConsumerState<LostFoundClaimScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => CampusServicePage(
+  Widget build(BuildContext context) => CarePage(
     title: 'Ajukan klaim barang',
     body: Form(
       key: _form,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         children: [
-          Text(
+          CareBanner(
+            careArt(widget.item.categoryLabel),
+            widget.item.typeLabel,
             widget.item.title,
-            style: CampusServicePage.themeOf(context).textTheme.titleLarge,
+            widget.item.location,
+          ),
+          const Text(
+            'Bukti kepemilikan',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
           const ServiceGuidance(
@@ -723,7 +841,7 @@ class _LostFoundClaimScreenState extends ConsumerState<LostFoundClaimScreen> {
             guidance: 'Jelaskan ciri khusus yang dapat membantu petugas memverifikasi kepemilikan.',
             field: TextFormField(
               controller: _evidence,
-              minLines: 4,
+              minLines: 3,
               maxLines: 8,
               maxLength: 3000,
               validator: (v) => (v?.trim().length ?? 0) < 20
@@ -815,6 +933,7 @@ class _MyItemsListState extends ConsumerState<_MyItemsList> {
   Widget build(BuildContext context) {
     final result = ref.watch(myLostFoundItemsProvider(_page));
     return result.when(
+      skipLoadingOnRefresh: false,
       loading: () => const Center(child: ServiceProgress('Memuat data…')),
       error: (e, _) => _LostFoundError(
         error: e,
@@ -834,23 +953,25 @@ class _MyItemsListState extends ConsumerState<_MyItemsList> {
                 ref.invalidate(myLostFoundItemsProvider);
               },
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                 children: [
+                  const CareBanner(
+                    'tas',
+                    'Laporan saya',
+                    'Barang saya',
+                    'Lihat status peninjauan dan keputusan Admin.',
+                  ),
+                  const Text(
+                    'Riwayat laporan',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
                   for (final item in page.items)
-                    Card(
-                      child: ListTile(
-                        title: Text(item.title),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('${item.typeLabel} · ${item.location}'),
-                            _StatusPill(
-                              item.statusLabel ?? 'Status diperbarui',
-                            ),
-                          ],
-                        ),
-                        onTap: () => widget.onOpen(item),
-                      ),
+                    CareRow(
+                      art: careArt(item.categoryLabel),
+                      title: item.title,
+                      info: '${item.typeLabel} · ${item.location}',
+                      status: item.statusLabel ?? 'Status diperbarui',
+                      onTap: () => widget.onOpen(item),
                     ),
                   if (page.currentPage < page.lastPage)
                     OutlinedButton(
@@ -877,6 +998,7 @@ class _MyClaimsListState extends ConsumerState<_MyClaimsList> {
   Widget build(BuildContext context) {
     final result = ref.watch(myLostFoundClaimsProvider(_page));
     return result.when(
+      skipLoadingOnRefresh: false,
       loading: () => const Center(child: ServiceProgress('Memuat data…')),
       error: (e, _) => _LostFoundError(
         error: e,
@@ -896,28 +1018,28 @@ class _MyClaimsListState extends ConsumerState<_MyClaimsList> {
                 ref.invalidate(myLostFoundClaimsProvider);
               },
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                 children: [
+                  const CareBanner(
+                    'kunci',
+                    'Klaim saya',
+                    'Bukti dan status',
+                    'Buka klaim untuk melihat keputusan Admin.',
+                  ),
+                  const Text(
+                    'Riwayat klaim',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
                   for (final claim in page.items)
-                    Card(
-                      child: ListTile(
-                        title: Text(
-                          claim.item?.title ?? 'Barang tidak tersedia',
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              claim.item?.location ?? 'Lokasi tidak tersedia',
-                            ),
-                            _StatusPill(claim.statusLabel),
-                          ],
-                        ),
-                        onTap: () => Navigator.of(context).push<void>(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                MyLostFoundClaimDetailScreen(id: claim.id),
-                          ),
+                    CareRow(
+                      art: careArt(claim.item?.categoryLabel),
+                      title: claim.item?.title ?? 'Barang tidak tersedia',
+                      info: claim.item?.location ?? 'Lokasi tidak tersedia',
+                      status: claim.statusLabel,
+                      onTap: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              MyLostFoundClaimDetailScreen(id: claim.id),
                         ),
                       ),
                     ),
@@ -940,24 +1062,23 @@ class MyLostFoundItemDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(myLostFoundItemProvider(id));
-    return CampusServicePage(
+    return CarePage(
       title: 'Laporan barang saya',
       body: data.when(
+        skipLoadingOnRefresh: false,
         loading: () => const Center(child: ServiceProgress('Memuat data…')),
         error: (e, _) => _LostFoundError(
           error: e,
           onRetry: () => ref.invalidate(myLostFoundItemProvider(id)),
         ),
         data: (item) => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           children: [
-            Text(
+            CareBanner(
+              careArt(item.categoryLabel),
+              'Laporan saya',
               item.title,
-              style: CampusServicePage.themeOf(context).textTheme.headlineSmall,
-            ),
-            _DetailLine(
-              label: 'Status',
-              value: item.statusLabel ?? 'Status diperbarui',
+              item.statusLabel ?? 'Status diperbarui',
             ),
             _DetailLine(
               label: 'Jenis dan kategori',
@@ -983,7 +1104,7 @@ class MyLostFoundItemDetailScreen extends ConsumerWidget {
             const SizedBox(height: 20),
             Text(
               'Riwayat status',
-              style: CampusServicePage.themeOf(context).textTheme.titleLarge,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
             if (item.timeline.isEmpty)
               const Text('Belum ada riwayat status yang tersedia.'),
@@ -1001,22 +1122,24 @@ class MyLostFoundClaimDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(myLostFoundClaimProvider(id));
-    return CampusServicePage(
+    return CarePage(
       title: 'Detail klaim',
       body: data.when(
+        skipLoadingOnRefresh: false,
         loading: () => const Center(child: ServiceProgress('Memuat data…')),
         error: (e, _) => _LostFoundError(
           error: e,
           onRetry: () => ref.invalidate(myLostFoundClaimProvider(id)),
         ),
         data: (claim) => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           children: [
-            Text(
+            CareBanner(
+              careArt(claim.item?.categoryLabel),
+              'Klaim saya',
               claim.item?.title ?? 'Barang tidak tersedia',
-              style: CampusServicePage.themeOf(context).textTheme.headlineSmall,
+              claim.statusLabel,
             ),
-            _DetailLine(label: 'Status klaim', value: claim.statusLabel),
             if (claim.evidenceDescription != null)
               _DetailLine(
                 label: 'Keterangan bukti',
@@ -1031,7 +1154,7 @@ class MyLostFoundClaimDetailScreen extends ConsumerWidget {
             const SizedBox(height: 20),
             Text(
               'Riwayat keputusan',
-              style: CampusServicePage.themeOf(context).textTheme.titleLarge,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
             if (claim.timeline.isEmpty)
               const Text('Belum ada riwayat keputusan yang tersedia.'),
@@ -1075,10 +1198,10 @@ class _SelectedPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Image.file(
-      File(photo.path),
+    child: CarePhoto(
+      FileImage(File(photo.path)),
       height: 160,
-      fit: BoxFit.contain,
+
       semanticLabel: 'Pratinjau foto pilihan',
       errorBuilder: (_, _, _) => const ListTile(
         leading: Icon(Icons.broken_image_outlined),
@@ -1098,6 +1221,7 @@ class _PrivateImage extends ConsumerWidget {
         ? ref.watch(myLostFoundClaimEvidenceProvider(id))
         : ref.watch(myLostFoundItemPhotoProvider(id));
     return state.when(
+      skipLoadingOnRefresh: false,
       loading: () => const Padding(
         padding: EdgeInsets.all(20),
         child: Center(child: ServiceProgress('Memuat foto…')),
@@ -1127,9 +1251,8 @@ class _PrivateImage extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.memory(
-              image.bytes,
-              fit: BoxFit.contain,
+            child: CarePhoto(
+              MemoryImage(image.bytes),
               errorBuilder: (_, _, _) =>
                   const ListTile(title: Text('Foto tidak dapat ditampilkan.')),
             ),
@@ -1172,16 +1295,6 @@ class _DetailLine extends StatelessWidget {
   );
 }
 
-class _StatusPill extends StatelessWidget {
-  const _StatusPill(this.label);
-  final String label;
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: 40),
-    child: Chip(label: Text(label)),
-  );
-}
-
 class _RefreshableEmptyMessage extends StatelessWidget {
   const _RefreshableEmptyMessage({required this.onRefresh});
 
@@ -1193,7 +1306,7 @@ class _RefreshableEmptyMessage extends StatelessWidget {
       onRefresh: onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         children: [
           ConstrainedBox(
             constraints: BoxConstraints(
@@ -1228,16 +1341,12 @@ class _EmptyMessage extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 42,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          CareArt(title.contains('klaim') ? 'kunci' : 'tas', size: 104),
           const SizedBox(height: 12),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: CampusServicePage.themeOf(context).textTheme.titleMedium,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 6),
           Text(
@@ -1277,6 +1386,16 @@ class _LostFoundError extends StatelessWidget {
       ),
     ),
   );
+}
+
+String? _claimValidationMessage(ApiException error) {
+  if (error.statusCode != 422 || error.code != 'VALIDATION_FAILED') return null;
+  // Laravel puts claim eligibility failures in errors.item, beneath the generic message.
+  for (final field in ['item', 'evidence_description', 'evidence_photo']) {
+    final detail = error.errors[field]?.trim();
+    if (detail != null && detail.isNotEmpty) return detail;
+  }
+  return null;
 }
 
 String _apiMessage(Object error) {

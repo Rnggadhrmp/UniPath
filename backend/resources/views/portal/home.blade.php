@@ -100,18 +100,6 @@
             @endif
         </section>
 
-        <section class="hp-android" id="android" aria-labelledby="judul-android">
-            <div>
-                <p class="hp-tag">UniPath &nbsp; / &nbsp; Android</p>
-                <h2 id="judul-android">Navigasi gedung <span>di Android</span></h2>
-                <p>Navigasi interaktif dalam gedung hanya tersedia di aplikasi Android. Lihat denah 2D, pindai QR lokasi, lalu ikuti rute ke ruang tujuan.</p>
-                <p>Klaim kepemilikan barang juga tersedia di aplikasi.</p>
-                <details>
-                    <summary>Informasi ketersediaan</summary>
-                    <p>Belum tersedia tautan unduh resmi di portal ini.</p>
-                </details>
-            </div>
-            <figure><figcaption>Ilustrasi rute konseptual</figcaption></figure>
-        </section>
+        @include('portal.partials.android-showcase')
     </div>
 @endsection

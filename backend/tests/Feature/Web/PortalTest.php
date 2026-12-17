@@ -36,7 +36,7 @@ class PortalTest extends TestCase
             ->assertHeaderContains('Cache-Control', 'no-store')
             ->assertSeeText('Jelajahi kampus. Temukan ruang.')
             ->assertSeeText('Ilustrasi konseptual kampus')
-            ->assertSeeText('Ilustrasi rute konseptual')
+            ->assertSeeText('Simulasi AR — Lab. Multimedia FTK61')
             ->assertDontSeeText('Data simulasi')
             ->assertDontSeeText('Contoh Gedung A, Lantai 2')
             ->assertSee('href="#layanan"', false)
@@ -58,10 +58,11 @@ class PortalTest extends TestCase
     public function test_homepage_distinguishes_public_services_from_student_services(): void
     {
         $response = $this->get(route('portal.home'))->assertOk()
-            ->assertSeeInOrder(['Lihat layanan', 'Mulai dari sini', 'Tanya UniPath', 'Direktori gedung', 'Barang hilang', 'Khusus mahasiswa', 'Cari ruang kelas', 'Reservasi ruang', 'Lapor fasilitas', 'Kegiatan terdekat', 'Navigasi gedung'])
+            ->assertSeeInOrder(['Lihat layanan', 'Mulai dari sini', 'Tanya UniPath', 'Direktori gedung', 'Barang hilang', 'Khusus mahasiswa', 'Cari ruang kelas', 'Reservasi ruang', 'Lapor fasilitas', 'Kegiatan terdekat', 'Kampus dalam'])
             ->assertSeeText('Layanan dengan akun')
             ->assertSeeText('Masuk ke akun')
-            ->assertSee('pindai QR lokasi');
+            ->assertSeeText('Kedatangan Lab. Multimedia')
+            ->assertSeeText('Ajukan Reservasi');
 
         $services = Str::between($response->getContent(), 'id="layanan"', '<section class="hp-agenda"');
 
@@ -79,6 +80,22 @@ class PortalTest extends TestCase
         $response = $this->get(route('portal.home'))->assertOk()
             ->assertSeeText('Informasi ketersediaan')
             ->assertSeeText('Belum tersedia tautan unduh resmi di portal ini.');
+
+        $showcase = Str::between($response->getContent(), 'id="android"', '</section>');
+        $this->assertSame(8, substr_count($showcase, 'data-light='));
+        $this->assertSame(8, substr_count($showcase, 'data-dark='));
+        $this->assertSame(1, substr_count($showcase, 'aria-current="true"'));
+        $this->assertStringContainsString('2 dari 8 · Simulasi AR — Lab. Multimedia FTK61', $showcase);
+        $this->assertStringNotContainsString('Dijkstra', $showcase);
+        $this->assertStringNotContainsString('Pusat Layanan Pameran', $showcase);
+        $this->assertStringNotContainsString('peta.webp', $showcase);
+        foreach (['explorer', 'stairs', 'arrival', 'finder', 'reservation', 'lost', 'agenda', 'assistant'] as $screen) {
+            foreach (['light', 'dark'] as $theme) {
+                $path = "branding/android-showcase/{$screen}-{$theme}.webp";
+                $this->assertFileExists(public_path($path));
+                $this->assertStringContainsString($path, $showcase);
+            }
+        }
 
         $footer = Str::between($response->getContent(), '<footer class="site-footer">', '</footer>');
 

@@ -15,7 +15,216 @@ import 'package:unipath/features/classroom_finder/presentation/classroom_finder_
 import 'package:unipath/features/reservations/reservation_repository.dart';
 import 'package:unipath/features/reservations/reservation_screens.dart';
 
+Future<void> choosePurpose(
+  WidgetTester tester, [
+  String label = 'Belajar kelompok',
+]) async {
+  final dropdown = find.byType(DropdownButton<String>);
+  await reveal(tester, dropdown);
+  await tester.tap(dropdown);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  testWidgets('Room and date changes reset dependent selections', (
+    tester,
+  ) async {
+    viewport(tester, width: 390);
+    tester.view.physicalSize = const Size(390, 844);
+    final api = SpacesApi()..twoRooms = true;
+    await tester.pumpWidget(spacesFixture(api, testForm()));
+    await tester.pumpAndSettle();
+    await choosePurpose(tester);
+    await tester.ensureVisible(find.text('SIM-42'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SIM-42'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SIM-43 · Studio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih tujuan'), findsOneWidget);
+    expect(find.text('Maks. 6 orang'), findsOneWidget);
+    await choosePurpose(tester, 'Pertemuan');
+    await tester.ensureVisible(find.text('Mulai'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mulai'));
+    await tester.pumpAndSettle();
+    Navigator.pop(
+      tester.element(find.byType(TimePickerDialog)),
+      const TimeOfDay(hour: 8, minute: 30),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('08:30'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.calendar_month_outlined));
+    await tester.pumpAndSettle();
+    Navigator.pop(
+      tester.element(find.byType(DatePickerDialog)),
+      fixtureDate.add(const Duration(days: 1)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih ruangan'), findsOneWidget);
+    expect(find.text('Pertemuan'), findsNothing);
+    expect(find.text('Kirim pengajuan'), findsNothing);
+    expect(api.submissions, 0);
+  });
+  testWidgets('From history: no preselection, room and time are editable', (
+    tester,
+  ) async {
+    viewport(tester, width: 421);
+    tester.view.physicalSize = const Size(421, 937);
+    await tester.pumpWidget(
+      spacesFixture(SpacesApi(), const ReservationsScreen()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajukan Reservasi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pilih ruangan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('SIM-42 ·'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih waktu'), findsNWidgets(2));
+    expect(find.text('Pilih tujuan'), findsOneWidget);
+  });
+  for (final status in [409, 500]) {
+    testWidgets('Participant boundaries and submission response $status', (
+      tester,
+    ) async {
+      viewport(tester, width: 421);
+      tester.view.physicalSize = const Size(421, 937);
+      final api = SpacesApi()..submitStatus = status;
+      await tester.pumpWidget(spacesFixture(api, testForm()));
+      await tester.pumpAndSettle();
+      await choosePurpose(tester);
+      final input = find.byType(TextField);
+      final plus = find.byTooltip('Tambah peserta'),
+          minus = find.byTooltip('Kurangi peserta');
+      await reveal(tester, plus);
+      expect(tester.getSize(plus).shortestSide, greaterThanOrEqualTo(48));
+      await tester.tap(plus);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(input).controller!.text, '1');
+      expect(
+        tester
+            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.remove))
+            .onPressed,
+        isNull,
+      );
+      expect(tester.getSize(minus).shortestSide, greaterThanOrEqualTo(48));
+      await tester.enterText(input, '23');
+      await tester.pumpAndSettle();
+      await tester.tap(plus);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(input).controller!.text, '24');
+      expect(
+        tester
+            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.add))
+            .onPressed,
+        isNull,
+      );
+      final action = find.widgetWithText(FilledButton, 'Kirim pengajuan');
+      await reveal(tester, action);
+      expect(tester.getSize(action).height, 56);
+      await tapScrolled(tester, 'Kirim pengajuan');
+      expect(api.submissions, 1);
+      expect(
+        api.lastPayload!['request_id'],
+        matches(RegExp(r'^[a-f0-9]{32}$')),
+      );
+      expect(api.lastPayload!['participant_count'], 24);
+      expect(api.lastPayload!['purpose'], 'study_group');
+      await reveal(tester, action);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<FilledButton>(action).onPressed,
+        status == 409 ? isNotNull : isNull,
+      );
+      expect(
+        find.textContaining(
+          status == 409 ? 'Status sudah berubah' : 'belum dapat dipastikan',
+        ),
+        findsOneWidget,
+      );
+    });
+  }
+  testWidgets('Reservation at 320 x 568, 200% text and reduced motion', (
+    tester,
+  ) async {
+    viewport(tester, width: 320, scale: 2);
+    tester.view.physicalSize = const Size(320, 568);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(spacesFixture(SpacesApi(), testForm()));
+    await tester.pumpAndSettle();
+    await reveal(tester, find.byTooltip('Tambah peserta'));
+    await reveal(tester, find.text('Kirim pengajuan'));
+    expect(find.byType(TweenAnimationBuilder<double>), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final size in [
+    const Size(390, 844),
+    const Size(421, 937),
+    const Size(320, 568),
+  ]) {
+    testWidgets('Kapasitas opsional, batas dan minim gerak $size', (
+      tester,
+    ) async {
+      viewport(tester, width: size.width, scale: size.width == 320 ? 2 : 1);
+      tester.view.physicalSize = size;
+      tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(
+        spacesFixture(SpacesApi(), const ClassroomFinderScreen()),
+      );
+      await tester.pumpAndSettle();
+      final input = find.byType(TextField);
+      final plus = find.byTooltip('Tambah kapasitas');
+      final minus = find.byTooltip('Kurangi kapasitas');
+      await reveal(tester, plus);
+      final controller = tester.widget<TextField>(input).controller!;
+      expect(controller.text, isEmpty);
+      for (final control in [plus, minus]) {
+        expect(tester.getSize(control).shortestSide, greaterThanOrEqualTo(48));
+      }
+      await tester.tap(plus);
+      await tester.pumpAndSettle();
+      expect(controller.text, '1');
+      await tester.tap(minus);
+      await tester.pumpAndSettle();
+      expect(controller.text, isEmpty);
+      await tester.enterText(input, '65534');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(plus);
+      await tester.pumpAndSettle();
+      await tester.tap(plus);
+      await tester.pumpAndSettle();
+      expect(controller.text, '65535');
+      expect(
+        tester
+            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.add))
+            .onPressed,
+        isNull,
+      );
+      await tester.enterText(input, '');
+      await tester.pump();
+      expect(controller.text, isEmpty);
+      await reveal(tester, find.text('Cari ruang kelas'));
+      expect(
+        find.descendant(
+          of: find.byType(IgnorePointer),
+          matching: find.byType(TweenAnimationBuilder<double>),
+        ),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final entry in statuses.entries) {
     testWidgets('Detail V4: ${entry.key}, no permission to cancel', (
       tester,
@@ -262,7 +471,9 @@ void main() {
       expect(api.searches.single.queryParameters['start_time'], '09:00');
       await tapScrolled(tester, 'Periksa pilihan reservasi');
       expect(find.byType(ReservationForm), findsOneWidget);
-      expect(find.text('Waktu mulai · 09:00 WIB'), findsOneWidget);
+      expect(find.bySemanticsLabel('Waktu mulai · 09:00 WIB'), findsOneWidget);
+      expect(find.text('09:00'), findsOneWidget);
+      expect(find.text('10:00'), findsOneWidget);
       Navigator.pop(tester.element(find.byType(ReservationForm)));
       await tester.pumpAndSettle();
 
@@ -623,6 +834,8 @@ class SpacesApi implements JsonApi {
   int coverage = 1, cancellations = 0, submissions = 0;
   bool cancelled = false;
   String currentStatus = 'pending';
+  bool twoRooms = false;
+  int? submitStatus;
   final searches = <Uri>[];
   Map<String, Object?>? lastPayload;
 
@@ -668,12 +881,25 @@ class SpacesApi implements JsonApi {
             'hours': {'open': '08:00', 'close': '17:00'},
             'purposes': {'study_group': 'Belajar kelompok'},
           },
+          if (twoRooms)
+            {
+              'id': '43',
+              'code': 'SIM-43',
+              'name': 'Studio',
+              'building': 'Gedung B',
+              'capacity': 6,
+              'hours': {'open': '08:00', 'close': '17:00'},
+              'purposes': {'meeting': 'Pertemuan'},
+            },
         ],
       };
     }
     if (method == 'POST' && uri.path == '/reservations') {
       submissions++;
       lastPayload = body;
+      if (submitStatus case final status?) {
+        throw ApiException(failure: ApiFailure.server, statusCode: status);
+      }
       if (pendingSubmit case final pending?) return pending;
       if (failSubmit) throw const ApiException(failure: ApiFailure.connection);
     }

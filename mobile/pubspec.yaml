@@ -81,6 +81,7 @@ flutter:
     - assets/branding/auth-campus.svg
     - assets/branding/identity.svg
     - assets/branding/clock.svg
+    - assets/branding/smart-space.svg
     - assets/fonts/jakarta-OFL.txt
     - assets/branding/figma-indoor-route.svg
 

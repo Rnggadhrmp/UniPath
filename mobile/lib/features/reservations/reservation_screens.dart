@@ -9,6 +9,7 @@ import '../../core/theme/app_tokens.dart';
 import '../../core/widgets/campus_service_page.dart';
 import 'reservation_repository.dart';
 import 'smart_spaces_widgets.dart';
+import 'space_form_widgets.dart';
 
 String _two(int n) => n.toString().padLeft(2, '0');
 String _day(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
@@ -633,222 +634,435 @@ class _FormState extends ConsumerState<ReservationForm> {
   @override
   Widget build(BuildContext context) {
     final provider = reservableRooms(_day(date));
+    final rooms = ref.watch(provider);
+    final options = rooms.asData?.value;
+    final selected = options?.where((item) => item['id'] == room).firstOrNull;
+    final purposes = (selected?['purposes'] as Map?)?.cast<String, String>();
+    final locked = busy || outcomeUnknown;
+    final color = SmartSpacesPage.themeOf(context).colorScheme;
+    void changeRoom(String? id) {
+      if (id == null || busy) return;
+      setState(() {
+        room = id;
+        purpose = null;
+      });
+    }
+
+    final dateField = SpaceDateField(
+      value: date,
+      onTap: busy ? null : pickDay,
+      showLabel: false,
+    );
     return SmartSpacesPage(
       title: 'Ajukan Reservasi',
       children: [
-        SpacesSection(
-          title: '',
+        if (selected != null)
+          _RoomSelector(
+            selected: selected,
+            options: options!,
+            onChange: busy ? null : changeRoom,
+          ),
+        const SpaceHeading('Waktu penggunaan', 'WIB'),
+        SpaceSurface(
           children: [
-            OutlinedButton.icon(
-              icon: const Icon(Icons.calendar_month_outlined),
-              onPressed: busy ? null : pickDay,
-              label: Text(
-                'Tanggal (WIB) · ${_date(date)}',
-                textAlign: TextAlign.center,
+            dateField,
+            if (selected != null) ...[
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  Widget time(bool first) => _Slot(
+                    first: first,
+                    time: first ? start : end,
+                    onTap: busy ? null : () => pickTime(first),
+                  );
+                  if (constraints.maxWidth < 324 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 18) {
+                    return Column(children: [time(true), time(false)]);
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: time(true)),
+                      Container(width: 1, height: 48, color: color.outline),
+                      Expanded(child: time(false)),
+                    ],
+                  );
+                },
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+                child: Text(
+                  'Jam operasional ${selected["hours"]["open"]}–${selected["hours"]["close"]} WIB',
+                  style: TextStyle(color: color.onSurfaceVariant, fontSize: 13),
+                ),
+              ),
+            ],
           ],
         ),
-        const SizedBox(height: AppSpacing.x3),
-        ref
-            .watch(provider)
-            .when(
-              skipLoadingOnRefresh: false,
-              loading: () => const LinearProgressIndicator(
-                semanticsLabel: 'Memuat pilihan ruang',
-              ),
-              error: (e, _) => _retry(e, () => ref.invalidate(provider)),
-              data: (options) {
-                if (options.isEmpty) {
-                  return const SpacesFeedback(
+        if (selected == null) ...[
+          const SizedBox(height: 16),
+          rooms.when(
+            skipLoadingOnRefresh: false,
+            loading: () => const LinearProgressIndicator(
+              semanticsLabel: 'Memuat pilihan ruang',
+            ),
+            error: (e, _) => _retry(e, () => ref.invalidate(provider)),
+            data: (items) => items.isEmpty
+                ? const SpacesFeedback(
                     'Belum ada ruang yang dapat diajukan pada tanggal ini.',
-                  );
-                }
-                final selected = options
-                    .where((r) => r['id'] == room)
-                    .firstOrNull;
-                final purposes = (selected?['purposes'] as Map?)
-                    ?.cast<String, String>();
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SpacesSection(
-                      title: '',
-                      children: [
-                        if (room != null && selected == null)
-                          const SpacesFeedback(
-                            'Ruang dari pencarian tidak memenuhi kebijakan reservasi untuk tanggal ini.',
-                          ),
-                        _ReservationChoice(
-                          label: 'Ruangan',
-                          value: selected?['id'],
-                          choices: {
-                            for (final option in options)
-                              option['id'] as String:
-                                  '${option["building"]} · ${option["code"]} · ${option["name"]}',
-                          },
-                          onChanged: busy
-                              ? null
-                              : (value) => setState(() {
-                                  room = value;
-                                  purpose = null;
-                                }),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (room != null)
+                        const SpacesFeedback(
+                          'Ruang dari pencarian tidak memenuhi kebijakan reservasi untuk tanggal ini.',
                         ),
-                        if (selected != null) ...[
-                          Text(
-                            'Jam operasional ${selected["hours"]["open"]}–${selected["hours"]["close"]} WIB · kapasitas ${selected["capacity"]}',
-                          ),
-                          LayoutBuilder(
-                            builder: (context, limits) {
-                              Widget time(bool first) => OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 10,
-                                  ),
-                                  textStyle: const TextStyle(
-                                    fontFamily: 'Plus Jakarta Sans',
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                onPressed: busy ? null : () => pickTime(first),
-                                child: Text(
-                                  'Waktu ${first ? "mulai" : "selesai"} \u00b7 ${(first ? start : end) ?? "Pilih waktu"} WIB',
-                                  textAlign: TextAlign.center,
-                                ),
-                              );
-                              if (limits.maxWidth < 332 ||
-                                  MediaQuery.textScalerOf(context).scale(14) >
-                                      18) {
-                                return Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    time(true),
-                                    const SizedBox(height: 12),
-                                    time(false),
-                                  ],
-                                );
-                              }
-                              return Row(
-                                children: [
-                                  Expanded(child: time(true)),
-                                  const SizedBox(width: 12),
-                                  Expanded(child: time(false)),
-                                ],
-                              );
-                            },
-                          ),
-                        ],
-                      ],
+                      _RoomSelector(
+                        options: items,
+                        onChange: busy ? null : changeRoom,
+                      ),
+                    ],
+                  ),
+          ),
+        ] else ...[
+          const SpaceHeading('Detail pengajuan'),
+          SpaceSurface(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.menu_book_outlined,
+                      color: color.primary,
+                      size: 20,
                     ),
-                    if (selected != null) ...[
-                      const SizedBox(height: AppSpacing.x3),
-                      SpacesSection(
-                        title: '',
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _ReservationChoice(
-                            label: 'Tujuan reservasi',
-                            value: purposes!.containsKey(purpose)
-                                ? purpose
-                                : null,
-                            choices: purposes,
-                            onChanged: busy
-                                ? null
-                                : (value) => setState(() => purpose = value),
+                          Text(
+                            'Tujuan reservasi',
+                            style: TextStyle(
+                              color: color.onSurfaceVariant,
+                              fontSize: 12,
+                            ),
                           ),
-                          TextField(
-                            controller: participants,
-                            enabled: !busy,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              prefixIcon: Icon(Icons.people_outline),
-                              labelText: 'Jumlah peserta',
+                          DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              isExpanded: true,
+                              itemHeight: null,
+                              borderRadius: BorderRadius.circular(16),
+                              value: purposes!.containsKey(purpose)
+                                  ? purpose
+                                  : null,
+                              hint: Text(
+                                'Pilih tujuan',
+                                style: TextStyle(
+                                  color: color.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              items: [
+                                for (final entry in purposes.entries)
+                                  DropdownMenuItem(
+                                    value: entry.key,
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        minHeight: 48,
+                                      ),
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          entry.value,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                              onChanged: busy
+                                  ? null
+                                  : (value) => setState(() => purpose = value),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.x3),
-                      const Text(
-                        'Reservasi memerlukan persetujuan Admin. Ketersediaan ruang dapat berubah.',
-                      ),
-                      const SizedBox(height: 16),
-                      if (error != null) ...[
-                        SpacesFeedback(error!, error: true),
-                        const SizedBox(height: AppSpacing.x3),
-                      ],
-                      FilledButton(
-                        onPressed: busy || outcomeUnknown
-                            ? null
-                            : () => submit(selected),
-                        style: busy
-                            ? FilledButton.styleFrom(
-                                disabledBackgroundColor:
-                                    SmartSpacesPage.themeOf(context)
-                                        .colorScheme
-                                        .surfaceContainerHigh,
-                              )
-                            : null,
-                        child: _ReservationActionLabel(
-                          'Kirim pengajuan',
-                          'Mengirim pengajuan…',
-                          busy,
-                        ),
-                      ),
-                    ],
+                    ),
                   ],
-                );
-              },
-            ),
+                ),
+              ),
+              const Divider(indent: 16, endIndent: 16, height: 1),
+              SpaceStepper(
+                controller: participants,
+                enabled: !busy,
+                participantLimit: min(65535, selected['capacity'] as int),
+                onChange: () => setState(() {}),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline, size: 18, color: color.onSurfaceVariant),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Reservasi memerlukan persetujuan Admin. Ketersediaan ruang dapat berubah.',
+                  style: TextStyle(fontSize: 13, color: color.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          if (error != null) ...[
+            SpacesFeedback(error!, error: true),
+            const SizedBox(height: 12),
+          ],
+          Builder(
+            builder: (context) {
+              final button = FilledButton(
+                onPressed: locked ? null : () => submit(selected),
+                style: spaceActionStyle(context, locked),
+                child: IndexedStack(
+                  index: busy ? 1 : 0,
+                  alignment: Alignment.center,
+                  children: [
+                    const Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      children: [
+                        Text('Kirim pengajuan', textAlign: TextAlign.center),
+                        Icon(Icons.chevron_right, size: 20),
+                      ],
+                    ),
+                    TickerMode(
+                      enabled: busy,
+                      child: const ServiceProgress('Mengirim pengajuan…'),
+                    ),
+                  ],
+                ),
+              );
+              return locked ? button : SpaceGloss(child: button);
+            },
+          ),
+        ],
       ],
     );
   }
 }
 
-class _ReservationChoice extends StatelessWidget {
-  const _ReservationChoice({
-    required this.label,
-    required this.value,
-    required this.choices,
-    required this.onChanged,
-  });
-
-  final String label;
-  final String? value;
-  final Map<String, String> choices;
-  final ValueChanged<String?>? onChanged;
-
+class _Slot extends StatelessWidget {
+  const _Slot({required this.first, required this.time, required this.onTap});
+  final bool first;
+  final String? time;
+  final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => InputDecorator(
-    decoration: InputDecoration(
-      prefixIcon: Icon(
-        label == 'Ruangan' ? Icons.apartment : Icons.menu_book_outlined,
-      ),
-      labelText: label,
-      enabled: onChanged != null,
-    ),
-    child: DropdownButtonHideUnderline(
-      child: DropdownButton<String>(
-        value: value,
-        isExpanded: true,
-        itemHeight: null,
-        hint: const Text('Pilih'),
-        items: [
-          for (final entry in choices.entries)
-            DropdownMenuItem(
-              value: entry.key,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.x2),
-                  child: Text(entry.value),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      excludeSemantics: true,
+      onTap: onTap,
+      enabled: onTap != null,
+      label:
+          'Waktu ${first ? "mulai" : "selesai"} · ${time ?? "Pilih waktu"} WIB',
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      first ? 'Mulai' : 'Selesai',
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 13,
+                      ),
+                    ),
+                    Text(
+                      time ?? 'Pilih waktu',
+                      style: TextStyle(
+                        fontSize: time == null ? 16 : 21,
+                        color: colors.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-        ],
-        onChanged: onChanged,
+              Icon(Icons.access_time, color: colors.primary, size: 18),
+            ],
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+class _RoomSelector extends StatelessWidget {
+  const _RoomSelector({
+    this.selected,
+    required this.options,
+    required this.onChange,
+  });
+  final Payload? selected;
+  final List<Payload> options;
+  final ValueChanged<String?>? onChange;
+
+  Future<void> _pick(BuildContext context) async {
+    FocusScope.of(context).unfocus();
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView.builder(
+          shrinkWrap: true,
+          itemCount: options.length + 1,
+          itemBuilder: (context, i) {
+            if (i == 0) {
+              return const Padding(
+                padding: EdgeInsets.all(20),
+                child: Text(
+                  'Pilih ruangan',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+              );
+            }
+            final item = options[i - 1];
+            return ListTile(
+              title: Text('${item["code"]} · ${item["name"]}'),
+              subtitle: Text(item["building"] as String),
+              selected: selected?['id'] == item['id'],
+              onTap: () => Navigator.pop(context, item['id'] as String),
+            );
+          },
+        ),
+      ),
+    );
+    if (context.mounted && result != null) onChange?.call(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = selected;
+    final onTap = onChange == null ? null : () => _pick(context);
+    if (item == null) {
+      return SpaceSurface(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.apartment),
+            title: const Text('Pilih ruangan'),
+            trailing: const Icon(Icons.expand_more),
+            onTap: onTap,
+          ),
+        ],
+      );
+    }
+    return Semantics(
+      button: true,
+      label: 'Pilih ruangan',
+      child: Material(
+        color: const Color(0xff302454),
+        clipBehavior: Clip.antiAlias,
+        borderRadius: BorderRadius.circular(21),
+        child: InkWell(
+          onTap: onTap,
+          child: LayoutBuilder(
+            builder: (context, c) {
+              const pale = Color(0xffded6ff);
+              final compact =
+                  c.maxWidth < 330 ||
+                  MediaQuery.textScalerOf(context).scale(16) > 18;
+              final summary = Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item['code'] as String,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: pale,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    item['name'] as String,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 21,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    item['building'] as String,
+                    style: const TextStyle(fontSize: 13, color: Colors.white),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      const Icon(Icons.people_outline, color: pale, size: 18),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Maks. ${item["capacity"]} orang',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+              return Stack(
+                children: [
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 151),
+                    padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+                    child: Row(
+                      children: [
+                        Expanded(child: summary),
+                        if (!compact)
+                          SvgPicture.asset(
+                            spaceRoomAsset,
+                            width: 144,
+                            excludeFromSemantics: true,
+                          )
+                        else
+                          const SizedBox(width: 24),
+                      ],
+                    ),
+                  ),
+                  if (onTap != null)
+                    const Positioned(
+                      right: 14,
+                      top: 6,
+                      child: Icon(Icons.expand_more, color: pale, size: 18),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
 }

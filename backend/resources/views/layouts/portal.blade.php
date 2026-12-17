@@ -20,6 +20,7 @@
             // CSS mengikuti preferensi sistem jika penyimpanan tidak tersedia.
         }
     </script>
+    @stack('pixel-start')
     @vite(['resources/css/portal.css', 'resources/css/portal-navbar.css', 'resources/js/portal.js'])
 </head>
 <body>

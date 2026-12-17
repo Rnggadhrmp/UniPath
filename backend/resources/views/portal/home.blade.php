@@ -1,6 +1,7 @@
 @extends('layouts.portal')
 
 @section('content')
+    @include('portal.partials.pixel-welcome')
     <x-portal.campus-motion />
     <div class="hp-v4">
         <section class="hp-hero" aria-labelledby="judul-beranda">

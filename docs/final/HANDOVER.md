@@ -2,7 +2,48 @@
 
 **UniPath — Your Campus Journey** · Smart Campus Assistant untuk prototipe akademik FT UNP
 
-## Pembaruan 16 Desember 2026
+## Acuan pameran 18 Desember 2026
+
+**GO untuk demonstrasi lokal. Distribusi publik belum disetujui.** Ikuti [panduan panggung](PANDUAN-DEMO-UNIPATH.md). Catatan 16 Desember dan sebelumnya adalah riwayat. Versi +3, angka tes lama, dan hasil sementara Admin di bawah tidak berlaku untuk paket sekarang.
+
+### Produk dan implementasi
+
+- Laravel dan MySQL mengelola publikasi, otorisasi, agenda, jadwal, persetujuan reservasi, laporan, notifikasi, profil dan pemulihan berbantuan staf. Portal Blade/Vite dan Admin memakai sesi dan CSRF. Android Flutter/Riverpod memakai API v1 dengan token Sanctum. Pertahankan desain Admin saat ini.
+- Beranda tamu menampilkan Pixel Intro sekali per tab pada kunjungan awal yang memenuhi syarat. Penentuan sebelum tampilan pertama mencegah kilasan Beranda. Showcase delapan fitur dimulai dari tangga FTK61, mendukung geser dan tema, tanpa tautan distribusi.
+- Standard menghadirkan Smart Space Discovery, Smart Reservation, komponen formulir bersama, agenda, barang hilang, laporan, notifikasi, profil dan Asisten Kampus. FTK61 di Home dan Jelajah khusus mode pameran. Delapan foto bergerak otomatis selama sekitar 23 detik dengan panduan panah, jeda, kontrol kecepatan dan putar ulang. Ini simulasi fotografis lokal tanpa kamera atau pelacakan posisi. FTK61 tidak memiliki rekaman ruang API terverifikasi. Denah 2D Pusat Layanan Pameran dan Dijkstra lokal tetap terpisah.
+- Bukti direktori kerja saat integrasi terakhir mencakup Laravel 393 tes dan 6.655 asersi (SQLite memori), Flutter 282 tes, analisis tanpa temuan. RMX2001 Android 11 menjalankan Standard 1.0.0+8, tujuan Multimedia dan denah manual A01. Chrome 119 menampilkan Pixel Intro tanpa kilasan Beranda, delapan slide dalam dua tema, gulir dan putaran dua arah. Pengurangan gerak diuji melalui DevTools. Pemindaian QR fisik dan pinch tetap ditunda.
+
+### Reproduksi dan pemulihan
+
+[Manifes per commit](MANIFES-EXPO-FINAL.tsv) mencatat checksum tiap tahap termasuk berkas yang berubah dua kali. Hash teks memakai LF. Baris manifes sendiri memakai tanda hubung untuk menghindari hash rekursif. Direktori lokal berikut berada di luar Git. Jangan membagikan arsip mentah atau memublikasikan APK.
+
+- Akar bukti laptop adalah `C:/Users/lenovo/.codex/visualizations/2026/12/02/01a23654-7ce4-7a20-aaed-6a83e34fa5a5`. APK terverifikasi berada di `Multimedia-V4/Flutter8/UniPath-Standard-1.0.0+8.apk` relatif ke akar itu. SHA-256 `CC3853DC499CC628B6F1B8FE2AB21F075ECBCE934A26315127E6AD68AA7D096F`. Bukti Chrome ada di `Showcase-Final/RMX/`.
+- Git memuat kode, SVG ruang UniPath dan 16 WebP promosi yang ditinjau dari RMX2001. Reservasi berasal dari +5, tujuh pasang lain dari +8. Pixel Intro mengadaptasi acuan interaksi The UI Edit dengan aset UniPath. Periksa izin kode referensi, merek dan gambar sebelum distribusi lebih luas.
+- Delapan foto sumber Detail Ruangan MM memuat orang atau kendaraan. Izin publikasi ulang belum terkonfirmasi. PNG referensi Pilot juga memerlukan pemeriksaan hak. Keduanya wajib disediakan secara lokal untuk regresi lengkap. Pada checkout baru yang berizin, dari akar repo jalankan PowerShell berikut. Jika arsip tidak tersedia, minta salinan dari pemilik. Jangan mengganti foto atau PNG secara acak.
+
+```powershell
+$bukti = 'C:/Users/lenovo/.codex/visualizations/2026/12/02/01a23654-7ce4-7a20-aaed-6a83e34fa5a5'
+$lokal = Join-Path $bukti 'Final-Checkpoint-18/Lokal'
+Import-Csv docs/final/MANIFES-EXPO-FINAL.tsv -Delimiter "`t" | Where-Object Tahap -eq Lokal | ForEach-Object {
+    $src = Join-Path $lokal $_.Berkas
+    $hash = (Get-FileHash -LiteralPath $src -ErrorAction Stop).Hash
+    if ($hash -ne $_.SHA256) { throw "Checksum arsip tidak cocok" }
+    if (Test-Path -LiteralPath $_.Berkas) {
+        if ((Get-FileHash -LiteralPath $_.Berkas).Hash -ne $hash) { throw "Konflik berkas lokal" }
+    } else {
+        New-Item -ItemType Directory -Force -Path (Split-Path $_.Berkas) | Out-Null
+        Copy-Item -LiteralPath $src -Destination $_.Berkas
+    }
+}
+Set-Location mobile
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --debug --flavor standard -t lib/main.dart --build-number=8 --dart-define=API_BASE_URL=http://127.0.0.1:18083/UniPath/backend/public/api/v1 --dart-define=UNIPATH_EXHIBITION=true --dart-define=UNIPATH_EXHIBITION_USB=true
+```
+
+Build menghasilkan APK lokal, tanpa pemasangan. Hash di atas mengidentifikasi artefak terpasang. Untuk web gunakan dependensi terkunci di salinan terisolasi, jalankan `composer install`, `npm ci`, `npm run build` dan `php vendor/bin/phpunit` dari `backend/` dengan konfigurasi pengujian SQLite memori. Jangan gunakan database pameran untuk tes. Untuk meninjau versi lama, ekspor commit dasar `28c4667` ke direktori kosong terpisah. Jangan menimpa direktori kerja, menurunkan versi APK atau memulihkan basis data hanya untuk membatalkan perubahan antarmuka.
+## Riwayat 16 Desember 2026
 
 ### Keputusan akhir produk
 

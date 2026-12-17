@@ -1,12 +1,12 @@
 # Panduan demo UniPath untuk dosen
 
-**18 Desember 2026 · Target 7 menit.** Gunakan Standard 1.0.0+3 dan backend pameran di laptop. Waktu per bagian merupakan perkiraan. [Runbook pameran](RUNBOOK-PAMERAN.md)
+**18 Desember 2026 · Target 7 menit.** Gunakan Standard 1.0.0+8 dan backend pameran di laptop. Waktu per bagian merupakan perkiraan. [Runbook pameran](RUNBOOK-PAMERAN.md)
 
 ### Cek sebelum menyalakan proyektor
 
 - [ ] Periksa daya, kabel data, Apache Laragon dan MySQL `unipath_exhibition` di 33511. Pastikan health dan direktori memberi 200 serta Pusat Layanan Pameran terlihat.
 - [ ] Pisahkan browser tamu, [mahasiswa](http://unipath.test/backend/public/akun) dan [Admin](http://unipath.test/backend/public/admin/login). Masuk secara privat hanya dengan akun sintetis pameran berizin. Jika akses tidak tersedia, gunakan bukti yang sudah disamarkan.
-- [ ] Pastikan RMX2001 berstatus `device`, gateway dan reverse 18083 sesuai. Buka gedung dan denah dari Standard. Pertahankan sesi aktif. Jangan arahkan Standard ke G2.
+- [ ] Pastikan RMX2001 berstatus `device`, gateway dan reverse 18083 serta 18084 sesuai. Buka gedung dan denah dari Standard. Pertahankan sesi aktif. Jangan arahkan Standard ke G2.
 - [ ] Siapkan Pilot 1.0.0+1 dengan PNG asli `Download/UniPath-Exhibition-Pilot-Lantai-1.png`. Jangan timpa graf tersimpan.
 - [ ] Periksa [Asisten](http://unipath.test/backend/public/asisten) dan [pemulihan mahasiswa](http://unipath.test/backend/public/admin/pemulihan-mahasiswa). Jangan menampilkan daftar identitas, menerbitkan atau mencabut kode.
 
@@ -72,13 +72,27 @@ $demoAdb = 'D:/Software/Android/platform-tools/adb.exe'
 
 `pm path` harus menemukan paket Standard. Di launcher, ketuk **UniPath**. Endpoint Standard USB pada HP adalah `http://127.0.0.1:18083/UniPath/backend/public/api/v1`. Bukti paling cepat bahwa rantai USB bekerja adalah membuka detail Pusat Layanan Pameran dan memuat denah.
 
+**4. Chrome HP melalui USB.** Pertahankan gateway yang sudah berjalan. Pastikan kedua listener hanya di loopback. Jika 18084 kosong, buka terminal PowerShell tersendiri pada laptop demo dan gunakan konfigurasi lokal berikut. Bila port dipakai proses lain atau konfigurasi hilang, gunakan browser laptop.
+
+```powershell
+$httpd = 'D:/laragon/bin/apache/httpd-2.4.68-260617-win64-vs18/bin/httpd.exe'
+$web = 'C:/Users/lenovo/.codex/visualizations/2026/12/02/01a23654-7ce4-7a20-aaed-6a83e34fa5a5/Android-Guest-V4/USB-Web-18084/web-mobile.conf'
+if (-not (Get-NetTCPConnection -LocalPort 18084 -State Listen -ErrorAction SilentlyContinue)) {
+    Set-Location (Split-Path $web)
+    & $httpd -f $web -t
+    if ($LASTEXITCODE -eq 0) { & $httpd -f $web -D FOREGROUND }
+}
+```
+
+Di terminal ADB setelah memeriksa daftar reverse, jalankan `& $demoAdb -d reverse --no-rebind tcp:18084 tcp:18084` hanya bila belum ada. Buka [Beranda HP](http://127.0.0.1:18084/UniPath/backend/public/) di tab baru tanpa fragmen untuk Pixel Intro. Buka kunci Chrome secara privat. Gunakan [langsung Showcase](http://127.0.0.1:18084/UniPath/backend/public/#android) bila waktu sempit. Port 18083 hanya untuk API Standard.
+
 ## Panduan panggung 5–7 menit
 
 | Menit | Tindakan dan hasil yang diperlihatkan |
 | --- | --- |
-| 0:00–0:45 | Buka Beranda tamu. Jelaskan bahwa UniPath menyatukan pencarian lokasi dan layanan kampus. |
-| 0:45–1:45 | Pilih **Jelajah**, cari atau pilih **Pusat Layanan Pameran**, buka detail, lalu pilih Lantai 1 untuk membatasi daftar ruang. Tunjukkan **A01 Presentasi Arunika**. |
-| 1:45–3:20 | Buka denah indoor, pilih titik awal manual di dekat **MASUK** dan A01 sebagai tujuan. Tunjukkan garis rute yang mengikuti koridor. “Dijkstra mencari jalur dengan total bobot terkecil pada graf. Denah dan bobot jalur ini konseptual.” |
+| 0:00–0:45 | Di tab tamu baru buka Beranda, pilih **Masuk ke UniPath**, gulir ke Showcase dan geser dari tangga ke pintu laboratorium. |
+| 0:45–1:45 | Standard → kartu FTK61 → **Mulai Navigasi AR**. Perlihatkan perjalanan otomatis delapan foto sampai pintu. Jelaskan bahwa ini simulasi foto lokal tanpa pelacakan langsung. |
+| 1:45–3:20 | Kembali ke Jelajah → Pusat Layanan Pameran → A01. Buka denah indoor, pilih titik awal manual di dekat **MASUK** dan A01 sebagai tujuan. Tunjukkan garis rute yang mengikuti koridor. “Dijkstra mencari jalur dengan total bobot terkecil pada graf. Denah dan bobot jalur ini konseptual.” |
 | 3:20–4:15 | Kembali ke Beranda. Buka **Agenda**, ganti ke **Kalender**, dan pilih tanggal 18 Desember 2026. Jika acaranya telah lewat, periksa periode lampau. |
 | 4:15–5:00 | Buka **Barang hilang** dari Beranda, pilih entri terpublikasi, dan berhenti di informasi publik. |
 | 5:00–5:45 | Tunjukkan pencarian ruang, riwayat reservasi dan akses pelaporan di sesi mahasiswa. Buka pengelolaan Admin tanpa mengambil keputusan. |
@@ -110,6 +124,8 @@ Untuk sesi dosen, gunakan bukti historis jika G2 tidak bisa dijalankan. Tampilka
 | API gateway gagal | Cek syntax, listener loopback, dan HTTP langsung dari laptop. Bila 18083 dimiliki proses lain atau mapping berbeda, jangan ambil alih. Pindah ke web dan bukti rute. |
 | Asisten gagal | Buka Agenda di web lokal atau gunakan bukti tersamarkan. Jangan aktifkan Gemini. |
 | Denah atau rute gagal | Periksa gedung, lantai, posisi awal dan tujuan. Di Pilot pilih PNG asli Lantai 1 → **Muat Graf Tersimpan** → **P1 · Akses lantai** → A01 atau A02. Jika graf tidak cocok, gunakan bukti lokal tanpa menyimpan ulang. Pilot hanya untuk satu lantai. |
+
+Jika khusus dibuat untuk sesi, lepas reverse web dengan `& $demoAdb -d reverse --remove tcp:18084` dan hentikan terminal web sesi dengan Ctrl+C. Biarkan layanan yang sebelumnya aktif tetap berjalan.
 
 Lepas **hanya** mapping yang dibuat untuk sesi presentasi. Hentikan terminal gateway sesi dengan **Ctrl+C** dan pastikan 18083 tidak lagi mendengarkan. Hentikan Apache lewat Laragon hanya jika dinyalakan khusus untuk demo dan operator memastikan tidak ada pemakai lain. Bila MySQL pameran dinyalakan khusus untuk demo, hentikan lewat skrip resmi agar berhenti dengan prosedur database yang sesuai.
 

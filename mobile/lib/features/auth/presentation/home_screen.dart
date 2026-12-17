@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/api_providers.dart';
+import '../../navigation/presentation/photo_navigation.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/v4.dart';
 import '../../../core/widgets/unipath_bottom_pill.dart';
@@ -372,7 +374,10 @@ class _HomeDashboard extends ConsumerWidget {
                   else if (account.isLecturer)
                     const Text('Dosen'),
                   const SizedBox(height: 10),
-                  _DashboardLead(onExplore: onNavigationTap),
+                  if (ref.watch(apiConfigProvider).isExhibition)
+                    PhotoDemoEntry(onQr: onNavigationTap)
+                  else
+                    _DashboardLead(onExplore: onNavigationTap),
                   if (authError != null) ...[
                     const SizedBox(height: AppSpacing.x2),
                     _HomeError(message: authErrorMessage(authError)),

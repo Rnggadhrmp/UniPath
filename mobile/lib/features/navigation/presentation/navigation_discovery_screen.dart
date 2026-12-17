@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/api_providers.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/unipath_brand.dart';
 import '../application/navigation_providers.dart';
@@ -12,6 +13,7 @@ import '../domain/navigation_models.dart';
 import 'building_navigation_screen.dart';
 import 'navigation_components.dart';
 import 'navigation_map_screen.dart';
+import 'photo_navigation.dart';
 
 class NavigationDiscoveryScreen extends ConsumerStatefulWidget {
   const NavigationDiscoveryScreen({
@@ -100,6 +102,10 @@ class _NavigationDiscoveryScreenState
         ? null
         : ref.watch(navigationBuildingsProvider);
 
+    final featured =
+        !widget.selectForQr &&
+        !searching &&
+        ref.watch(apiConfigProvider).isExhibition;
     final content = SafeArea(
       bottom: !widget.embedded,
       child: ListView(
@@ -116,6 +122,7 @@ class _NavigationDiscoveryScreenState
             onChanged: _onSearchChanged,
             onClear: _clearSearch,
           ),
+          if (featured) const PhotoDemoEntry(),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.x5,
@@ -187,6 +194,7 @@ class _NavigationDiscoveryScreenState
                                 _BuildingTile(
                                   building: buildings[index],
                                   prominent: buildings.length == 1,
+                                  secondary: featured && buildings.length == 1,
                                   last: index == buildings.length - 1,
                                   onTap: () => _openBuilding(buildings[index]),
                                 ),
@@ -302,12 +310,13 @@ class _BuildingTile extends StatelessWidget {
   const _BuildingTile({
     required this.building,
     required this.prominent,
+    required this.secondary,
     required this.last,
     required this.onTap,
   });
 
   final NavigationBuilding building;
-  final bool prominent;
+  final bool prominent, secondary;
   final bool last;
   final VoidCallback onTap;
 
@@ -317,8 +326,16 @@ class _BuildingTile extends StatelessWidget {
     final art = SvgPicture.asset(
       'assets/branding/auth-campus.svg',
       excludeFromSemantics: true,
-      height: prominent ? 156 : 58,
-      width: prominent ? 220 : 68,
+      height: secondary
+          ? 88
+          : prominent
+          ? 156
+          : 58,
+      width: secondary
+          ? 124
+          : prominent
+          ? 220
+          : 68,
     );
     final info = Expanded(
       child: Column(
@@ -367,7 +384,8 @@ class _BuildingTile extends StatelessWidget {
               if (prominent)
                 Container(
                   margin: const EdgeInsets.all(8),
-                  height: 166,
+                  height: secondary ? 93 : 166,
+                  width: secondary ? 187 : null,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: const Color(0xff302459),

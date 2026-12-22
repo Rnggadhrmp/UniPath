@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\EventWorkflowController;
+use App\Http\Middleware\RequireEventManagement;
 use App\Http\Controllers\Admin\AdminSessionController;
 use App\Http\Controllers\Admin\BuildingController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -37,6 +39,8 @@ Route::get('/', PortalController::class)->name('portal.home');
 Route::get('/asisten', [CampusAssistantController::class, 'index'])->name('portal.assistant.index');
 Route::post('/asisten/tanya', [CampusAssistantController::class, 'ask'])
     ->middleware('throttle:campus-intent')->block(20, 10)->name('portal.assistant.ask');
+Route::post('/asisten/cabut-izin', [CampusAssistantController::class, 'revoke'])
+    ->middleware('throttle:campus-intent')->block(20, 10)->name('portal.assistant.revoke');
 Route::post('/asisten/setujui', [CampusAssistantController::class, 'confirm'])
     ->middleware('throttle:campus-intent')->block(20, 10)->name('portal.assistant.confirm');
 Route::post('/asisten/percakapan-baru', [CampusAssistantController::class, 'reset'])->block(20, 10)->name('portal.assistant.reset');
@@ -47,14 +51,32 @@ Route::post('/asisten/agenda', [CampusAssistantController::class, 'search'])
 Route::get('/acara', [PortalController::class, 'events'])->name('portal.events.index');
 Route::get('/acara/{publicId}', [PortalController::class, 'event'])->name('portal.events.show');
 Route::get('/lokasi', [PortalController::class, 'locations'])->name('portal.locations.index');
+Route::get('/lokasi/{code}/ruang/{roomId}', [PortalController::class, 'location'])->whereNumber('roomId')->name('portal.locations.room');
 Route::get('/lokasi/{code}', [PortalController::class, 'location'])->name('portal.locations.show');
 Route::get('/barang-hilang', [PortalController::class, 'lostFoundItems'])->name('portal.lost-found.index');
 Route::get('/barang-hilang/{publicId}', [PortalController::class, 'lostFoundItem'])->name('portal.lost-found.show');
 Route::get('/lupa-kata-sandi', [StudentRecoveryController::class, 'show'])->name('portal.recovery');
 Route::post('/lupa-kata-sandi', [StudentRecoveryController::class, 'reset'])->middleware('throttle:student-recovery')->name('portal.recovery.reset');
 Route::get('/masuk', [StudentSessionController::class, 'create'])->name('portal.login');
+Route::post('/masuk/demo', [StudentSessionController::class, 'demo'])->middleware('throttle:student-web-login')->name('portal.login.demo');
 Route::post('/masuk', [StudentSessionController::class, 'store'])->middleware('throttle:student-web-login')->name('portal.login.store');
 Route::middleware(EnsureStudentPortalSession::class)->group(function (): void {
+    Route::middleware(RequireEventManagement::class)->controller(EventWorkflowController::class)->prefix('akun/agenda')->name('agenda.')->group(function () {
+        Route::get('/ajukan', 'form')->name('form');
+        Route::post('/ajukan', 'submit')->middleware('throttle:5,1,agenda-submit-')->name('submit');
+        Route::get('/pengajuan', 'submissions')->name('submissions');
+        Route::get('/kelola', 'submissions')->name('manage');
+        Route::get('/pengajuan/{uuid}', 'submission')->name('submission');
+        Route::get('/pengajuan/{uuid}/poster', 'poster')->name('poster');
+        Route::get('/{uuid}/daftar', 'confirm')->name('confirm');
+        Route::post('/{uuid}/daftar', 'change')->middleware('throttle:10,1,agenda-register-')->name('register');
+        Route::get('/pendaftaran', 'registrations')->name('registrations');
+        Route::get('/pendaftaran/{uuid}', 'registration')->name('registration');
+        Route::post('/pendaftaran/{uuid}/batal', 'change')->middleware('throttle:10,1,agenda-cancel-')->name('cancel');
+        Route::get('/{uuid}/peserta', 'participants')->middleware('throttle:40,1,agenda-participants-')->name('participants');
+        Route::post('/{uuid}/csv', 'participants')->middleware('throttle:3,1,agenda-csv-')->name('csv');
+    });
+
     Route::post('/asisten/ruang', [CampusAssistantController::class, 'search'])
         ->defaults('tool', 'ruang')->middleware('throttle:12,1')->name('portal.assistant.ruang');
     Route::prefix('akun/profil')->name('portal.profile.')->controller(StudentProfileController::class)->group(function (): void {
@@ -119,7 +141,12 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/reports/{report}/attachments/{attachment}', [FacilityReportController::class, 'attachment'])->whereNumber(['report', 'attachment'])->name('reports.attachments.show');
         Route::get('/lost-found', [LostFoundController::class, 'index'])->name('lost-found.index');
         Route::get('/lost-found/items/{item:public_id}', [LostFoundController::class, 'show'])->name('lost-found.show');
+        Route::get('/lost-found/items/{item:public_id}/images/{photo}', [\App\Http\Controllers\LostFoundPhotoController::class, 'review'])
+            ->whereUuid('photo')->name('lost-found.review-image');
+        Route::delete('/lost-found/items/{item:public_id}/images/{photo}', [\App\Http\Controllers\LostFoundPhotoController::class, 'remove'])
+            ->whereUuid('photo')->name('lost-found.remove-image');
         Route::get('/lost-found/items/{item:public_id}/photo', [LostFoundController::class, 'itemPhoto'])->name('lost-found.photo');
+        Route::patch('/lost-found/items/{item:public_id}/photos', [LostFoundController::class, 'photos'])->name('lost-found.photos');
         Route::post('/lost-found/items/{item:public_id}/moderation', [LostFoundController::class, 'moderate'])->name('lost-found.moderate');
         Route::get('/lost-found/claims/{claim:public_id}/evidence', [LostFoundController::class, 'claimEvidence'])->name('lost-found.claim-evidence');
         Route::post('/lost-found/claims/{claim:public_id}/decision', [LostFoundController::class, 'decideClaim'])->name('lost-found.claim-decision');
@@ -139,6 +166,18 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::patch('/buildings/{building}/inter-floor-connections/{edge}', [InterFloorConnectionController::class, 'update'])->whereNumber(['building', 'edge'])->name('buildings.inter-floor-connections.update');
         Route::delete('/buildings/{building}/inter-floor-connections/{edge}', [InterFloorConnectionController::class, 'destroy'])->whereNumber(['building', 'edge'])->name('buildings.inter-floor-connections.destroy');
         Route::get('/buildings/{building}/floors/{floor}', [BuildingController::class, 'showFloor'])->whereNumber(['building', 'floor'])->name('buildings.floors.show');
+        Route::middleware(RequireEventManagement::class)->controller(EventWorkflowController::class)->prefix('events/submissions')->name('agenda.')->group(function () {
+            Route::get('/', 'submissions')->name('submissions');
+            Route::get('/{uuid}', 'submission')->name('submission');
+            Route::get('/{uuid}/poster', 'poster')->name('poster');
+            Route::post('/{uuid}/approve', 'decide')->middleware('throttle:20,1,agenda-approve-')->name('approve');
+            Route::post('/{uuid}/reject', 'decide')->middleware('throttle:20,1,agenda-reject-')->name('reject');
+            Route::get('/{uuid}/participants', 'participants')->middleware('throttle:60,1,agenda-participants-')->name('participants');
+            Route::post('/{uuid}/csv', 'participants')->middleware('throttle:5,1,agenda-csv-')->name('csv');
+            Route::post('/{uuid}/quota', 'manage')->middleware('throttle:10,1,agenda-quota-')->name('quota');
+            Route::post('/{uuid}/cancel', 'manage')->middleware('throttle:10,1,agenda-stop-')->name('stop');
+        });
+
         Route::get('/events/{event}/poster', [EventController::class, 'poster'])->name('events.poster');
         Route::get('/events/{event}/confirm-delete', [EventController::class, 'confirmDelete'])->name('events.confirm-delete');
         Route::patch('/events/{event}/publication', [EventController::class, 'publication'])->name('events.publication');

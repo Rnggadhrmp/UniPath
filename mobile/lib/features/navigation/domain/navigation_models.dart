@@ -144,6 +144,7 @@ class NavigationDestination {
     required this.nodeId,
     required this.label,
     required this.floorId,
+    this.directory,
     this.code,
   });
 
@@ -153,8 +154,11 @@ class NavigationDestination {
   final String floorId;
   final String? code;
 
+  final Map<String, dynamic>? directory;
+
   factory NavigationDestination.fromJson(Map<String, dynamic> json) =>
       NavigationDestination(
+        directory: json['directory'] as Map<String, dynamic>?,
         roomId: _id(json['room_id'], 'destination.room_id'),
         nodeId: _id(json['node_id'], 'destination.node_id'),
         label: _string(json['label'], 'destination.label'),

@@ -10,6 +10,8 @@ use Illuminate\Support\Str;
 final class StudentNotificationDestinations
 {
     private const DESTINATIONS = [
+        'event_submission' => ['agenda.submission', 'eventSubmissions', 'public_id'],
+        'event_reg' => ['agenda.registration', 'eventRegistrations', 'public_id'],
         'report' => ['portal.reports.show', 'facilityReports', 'public_id'],
         'reservation' => ['portal.reservations.show', 'reservations', 'id'],
         'lost_found_item' => ['portal.lost-found.mine.show', 'lostFoundItems', 'public_id'],

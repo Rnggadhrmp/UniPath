@@ -10,7 +10,8 @@ import '../events/presentation/event_screens.dart';
 import '../navigation/presentation/navigation_components.dart';
 import '../navigation/application/navigation_providers.dart';
 import '../navigation/presentation/building_navigation_screen.dart';
-import '../navigation/presentation/navigation_map_screen.dart';
+
+import '../../core/widgets/service_feedback.dart';
 import 'campus_search_provider.dart';
 
 class CampusSearchScreen extends ConsumerStatefulWidget {
@@ -71,10 +72,10 @@ class _CampusSearchState extends ConsumerState<CampusSearchScreen> {
           (target) => target.roomId == item.id && target.nodeId == node,
         )) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Tujuan ini sudah tidak tersedia pada peta kampus.',
-              ),
+            serviceFeedback(
+              context,
+              'Tujuan ini sudah tidak tersedia pada peta kampus.',
+              FeedbackTone.error,
             ),
           );
           return;
@@ -82,8 +83,10 @@ class _CampusSearchState extends ConsumerState<CampusSearchScreen> {
       } catch (_) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Tujuan belum dapat diperiksa. Coba kembali.'),
+            serviceFeedback(
+              context,
+              'Tujuan belum dapat diperiksa. Coba kembali.',
+              FeedbackTone.error,
             ),
           );
         }
@@ -97,8 +100,10 @@ class _CampusSearchState extends ConsumerState<CampusSearchScreen> {
       CampusSearchKind.event => CampusEventDetailScreen(eventId: item.id),
       CampusSearchKind.building when building != null =>
         BuildingNavigationScreen(buildingId: building),
-      CampusSearchKind.room when building != null && node != null =>
-        NavigationMapScreen(buildingId: building, destinationNodeId: node),
+      CampusSearchKind.room when building != null && node != null => RoomPage(
+        buildingId: building,
+        roomId: item.id,
+      ),
       _ => null,
     };
     if (screen == null) return;
@@ -244,8 +249,19 @@ class _CampusSearchState extends ConsumerState<CampusSearchScreen> {
         for (final item in page.items)
           Card(
             child: ListTile(
+              leading:
+                  item.kind == CampusSearchKind.room &&
+                      RoomPhoto.idFor(item.title) == item.id
+                  ? RoomPhoto(id: item.id, label: item.title)
+                  : null,
               title: Text(item.title),
-              subtitle: item.subtitle.isEmpty ? null : Text(item.subtitle),
+              subtitle:
+                  item.kind == CampusSearchKind.room &&
+                      RoomPhoto.idFor(item.title) == item.id
+                  ? Text('${item.subtitle} · ${RoomPhoto.captionFor(item.id)}')
+                  : item.subtitle.isEmpty
+                  ? null
+                  : Text(item.subtitle),
               trailing: const Icon(Icons.chevron_right),
               onTap:
                   !_opening &&

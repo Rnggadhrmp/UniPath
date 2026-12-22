@@ -159,8 +159,7 @@
 .as-dots button::before { content: ""; width: 8px; height: 8px; background: var(--dot); border-radius: 6px }
 .as-dots [aria-current=true]::before { width: 21px; background: var(--hp-link) }
 .as-dots button:hover::before { background: var(--hp-link) }
-.android-showcase summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 650; width: fit-content; margin: auto; padding: 10px 0 }
-.android-showcase :is(.as-arrow,summary):hover { color: var(--hp-link); border-color: currentColor }
+.android-showcase .as-arrow:hover { color: var(--hp-link); border-color: currentColor }
 @media (max-width: 680px) {
     .android-showcase { --height: min(41svh, 98vw, 415px) }
     .as-stage::after { background: none }
@@ -175,4 +174,51 @@
     .hp-v4 .android-showcase h2 { font-size: 26px }
     .as-stage { height: calc(var(--height) + 46px) }
     .android-showcase p:not(.as-tag) { font-size: 13px }
+}
+
+:is(.android-showcase,.loc-android) .as-demo-trigger:not([hidden]), #android-demo a {
+    display:inline-flex; align-items:center; justify-content:center; gap:10px;
+    padding:12px 22px; min-height:48px; border-radius:14px; font-size:15px; font-weight:750;
+    color:white; background:linear-gradient(180deg,#6557df,#4534bc 65%,#4231ad);
+    border:1px solid #7264e5; box-shadow:inset 0 2px 1px #ffffff45,0 6px 14px #4835bc2b;
+    text-decoration:none; cursor:pointer; transition:transform .18s,box-shadow .18s;
+}
+.android-showcase .as-demo-trigger:not([hidden]) { margin:14px auto 8px; }
+:is(.android-showcase,.loc-android) .as-demo-trigger:not([hidden]):hover, #android-demo a:hover {
+    box-shadow:inset 0 2px 1px #ffffff66,0 7px 18px #5741db42;
+    transform:translateY(-1px); text-shadow:none;
+}
+html:has(#android-demo[open]) { overflow:hidden; scrollbar-gutter:stable; }
+#android-demo {
+    box-sizing:border-box; width:min(440px,calc(100% - 28px)); max-height:92dvh; overflow:auto;
+    overscroll-behavior:contain; margin:auto; padding:24px clamp(18px,5vw,32px) 28px;
+    color:var(--ink); background:var(--surface); border:1px solid var(--line);
+    border-radius:26px; box-shadow:0 24px 72px #150f3640; text-align:center;
+}
+#android-demo::backdrop { background:rgb(18 12 38 / .64); }
+#android-demo button {
+    position:absolute; inset:12px 12px auto auto; display:grid; place-items:center;
+    width:44px; height:44px; border:1px solid var(--line); border-radius:50%;
+    background:var(--paper); color:var(--ink); cursor:pointer;
+}
+#android-demo button:hover { background:var(--accent-soft); color:var(--accent); }
+#android-demo :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+#android-demo .as-demo-art { height:clamp(78px,16dvh,144px); background:url('../images/explorer-v4/android.svg') center/contain no-repeat; margin:0 36px 12px; }
+#android-demo strong { color:var(--accent); font-size:13px; font-weight:750; }
+#android-demo h2 { margin:6px auto 12px; max-width:16ch; color:var(--ink); font-size:clamp(23px,5vw,30px); line-height:1.16; }
+#android-demo p, #android-demo dl { margin:0; color:var(--muted); font-size:15px; line-height:1.55; }
+#android-demo dl { margin-block:16px; padding:12px 0; border-block:1px solid var(--line); font-size:14px; }
+#android-demo dl div { display:flex; justify-content:space-between; gap:12px; }
+#android-demo dl div + div { margin-top:6px; }
+#android-demo dd { margin:0; color:var(--ink); font-weight:700; text-align:right; }
+#android-demo a { width:100%; margin-top:20px; box-sizing:border-box; padding-inline:10px; }
+@media (max-height:650px) {
+    #android-demo { padding-block:16px; }
+    #android-demo .as-demo-art { height:62px; margin-bottom:4px; }
+    #android-demo p, #android-demo dl { font-size:14px; }
+    #android-demo dl, #android-demo a { margin-top:10px; }
+}
+@media (prefers-reduced-motion:reduce) {
+    :is(.android-showcase,.loc-android) .as-demo-trigger:not([hidden]), #android-demo a { transition:none; }
+    :is(.android-showcase,.loc-android) .as-demo-trigger:not([hidden]):hover, #android-demo a:hover { transform:none; }
 }

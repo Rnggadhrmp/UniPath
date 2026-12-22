@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveEventRequest;
 use App\Models\Building;
 use App\Models\Event;
+use App\Models\EventRegistrationSetting;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -94,6 +95,7 @@ class EventController extends Controller
         try {
             $oldPoster = DB::transaction(function () use ($event, $data): ?string {
                 $current = Event::query()->lockForUpdate()->findOrFail($event->id);
+                $this->guardManaged($current);
                 $oldPoster = isset($data['poster_path']) ? $current->poster_path : null;
                 $current->update($data);
 
@@ -119,6 +121,7 @@ class EventController extends Controller
     {
         $poster = DB::transaction(function () use ($event): ?string {
             $current = Event::query()->lockForUpdate()->findOrFail($event->id);
+            $this->guardManaged($current);
             $current->delete();
 
             return $current->poster_path;
@@ -135,9 +138,20 @@ class EventController extends Controller
             ['status' => ['required', Rule::in(array_keys(Event::STATUSES))]],
             ['status.required' => 'Pilih status publikasi.', 'status.in' => 'Pilih status Draf atau Terbit.'],
         );
-        $event->update($data);
+        DB::transaction(function () use ($event, $data) {
+            $current = Event::query()->lockForUpdate()->findOrFail($event->id);
+            $this->guardManaged($current);
+            $current->update($data);
+        });
 
         return to_route('admin.events.show', $event)->with('status', 'Status publikasi berhasil diperbarui.');
+    }
+
+    private function guardManaged(Event $event): void
+    {
+        if (EventRegistrationSetting::enabled() && EventRegistrationSetting::whereKey($event->id)->exists()) {
+            throw ValidationException::withMessages(['agenda' => 'Gunakan pengelolaan agenda yang telah diverifikasi.']);
+        }
     }
 
     public function poster(Event $event): StreamedResponse

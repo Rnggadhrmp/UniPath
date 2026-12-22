@@ -11,10 +11,12 @@ import '../auth/application/auth_controller.dart';
 import '../auth/domain/auth_user.dart';
 import '../reporting/application/report_providers.dart';
 import '../reporting/presentation/reporting_screens.dart';
+import '../events/presentation/event_registration.dart';
 import '../reservations/reservation_repository.dart';
 import '../reservations/reservation_screens.dart';
 import '../lost_found/application/lost_found_providers.dart';
 import '../lost_found/presentation/lost_found_screens.dart';
+import '../../core/widgets/service_feedback.dart';
 import 'notification_repository.dart';
 
 class NotificationCenter extends ConsumerWidget {
@@ -90,8 +92,9 @@ class _NotificationCenterState extends ConsumerState<_AccountNotifications> {
           setState(() => _unavailable = _message(error));
           return;
         }
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(_message(error))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          serviceFeedback(context, _message(error), FeedbackTone.error),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -128,6 +131,17 @@ class _NotificationCenterState extends ConsumerState<_AccountNotifications> {
             .refresh(reportDetailProvider(item.resource).future)
             .then<void>((_) {});
         detail = ReportDetailScreen(reportId: item.resource);
+      case 'event_reg':
+        detail = const MyEvents();
+      case 'event_submission':
+        ScaffoldMessenger.of(context).showSnackBar(
+          serviceFeedback(
+            context,
+            'Buka Riwayat pengajuan agenda di Web Mahasiswa.',
+            FeedbackTone.info,
+          ),
+        );
+        return;
       case 'reservation':
         await ref
             .refresh(reservationDetail(item.resource).future)
@@ -282,6 +296,8 @@ class _NotificationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (category, icon) = switch (item.type) {
       'report' => ('Laporan fasilitas', Icons.assignment_outlined),
+      'event_reg' ||
+      'event_submission' => ('Agenda kampus', Icons.event_available_outlined),
       'reservation' => ('Reservasi ruang', Icons.event_seat_outlined),
       'lost_found_item' => ('Lost & Found', Icons.inventory_2_outlined),
       'lf_claim_owner' ||

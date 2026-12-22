@@ -17,9 +17,9 @@
 .agenda-edition :is(h1,h2,h3,p,ul,dl,dd) { margin:0; max-width:none; padding:0 }
 .agenda-edition :is(h1,h2,h3) { font-weight:800; line-height:1.16; letter-spacing:-.04em }
 .agenda-edition :is(a,summary):focus-visible { outline:3px solid var(--ag-focus-ring); outline-offset:4px }
-.agenda-edition a:not(.portal-back) { text-decoration:none; color:var(--ag-accent); transition:color .25s, text-shadow .25s, box-shadow .25s, transform .25s }
+.agenda-edition a:not(.portal-back, .ew-btn) { text-decoration:none; color:var(--ag-accent); transition:color .25s, text-shadow .25s, box-shadow .25s, transform .25s }
 .agenda-edition :is(.ag-lead-title,.ag-row-title) a { color:inherit }
-.agenda-edition a:not(.portal-back):hover { color:var(--ag-accent); text-shadow:0 0 16px #9581ed80 }
+.agenda-edition a:not(.portal-back, .ew-btn):hover { color:var(--ag-accent); text-shadow:0 0 16px #9581ed80 }
 .agenda-edition :is(.ag-action,.ag-poster-link,.ag-period-tab,.ag-anchor-link,.event-action) { display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:var(--ag-touch-min); font-weight:750; background:none; border:0 }
 .agenda-edition :is(.ag-lead-footer,.ag-state-panel) .ag-action--primary,
 .agenda-edition .ag-lead-footer .ag-action { color:light-dark(white,#211735); background:light-dark(var(--ag-brand-fill),var(--ag-accent)); min-height:56px; padding:12px 26px; width:min(100%,316px); border-radius:14px; box-shadow:0 6px 18px #21184417; font-size:1.1rem }
@@ -145,5 +145,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
 .agenda-edition summary, .agenda-edition :is(a,.ag-period-tab)::after { transition:none }
-.agenda-edition a:not(.portal-back) { transition:none; transform:none }
+.agenda-edition a:not(.portal-back, .ew-btn) { transition:none; transform:none }
 }

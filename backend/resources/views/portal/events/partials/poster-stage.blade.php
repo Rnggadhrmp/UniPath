@@ -61,6 +61,10 @@
 
         if ($hasValidScheme && $hasValidOrigin && $matchesPublicPosterRoute) {
             $safePosterUrl = $rawUrl;
+            // Append the demo selector only after validating a clean local poster URL.
+            if (request()->hasSession() && request()->session()->has(\App\Services\ExhibitionDemo::SESSION)) {
+                $safePosterUrl .= '?demo=public';
+            }
         } else {
             $rejectedUnsafeUrl = true;
         }

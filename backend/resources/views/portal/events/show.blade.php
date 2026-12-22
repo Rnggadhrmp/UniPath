@@ -61,6 +61,7 @@
                     </div>
                     <div class="ag-reading-body">
                         <p class="event-description ag-description">{{ filled($event->description) ? $event->description : 'Deskripsi acara belum tersedia.' }}</p>
+                        @include('event-workflow.availability')
                     </div>
                 </section>
             </div>

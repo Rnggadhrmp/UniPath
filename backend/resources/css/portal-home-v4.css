@@ -218,3 +218,5 @@
 @media (prefers-reduced-motion: reduce) {
     .hp-v4 a:not(.loc-assistant-fab), .hp-public > div, .hp-v4 summary { transition: none }
 }
+
+.hp-lost img.lf-item-photo {aspect-ratio:1;object-fit:cover;border-radius:16px;transform:none}

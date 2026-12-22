@@ -42,7 +42,7 @@ class PortalTest extends TestCase
             ->assertSee('href="#layanan"', false)
             ->assertSee('href="'.route('portal.locations.index').'">Jelajahi lokasi</a>', false)
             ->assertSee('Belum ada agenda mendatang yang dipublikasikan.')
-            ->assertSee('Navigasi interaktif dalam gedung hanya tersedia di aplikasi Android.')
+            ->assertSee('Coba simulasi AR menuju Lab Multimedia FTK61 lewat delapan foto kampus, tanpa tayangan kamera langsung.')
             ->assertDontSee('Sesi web aktif')
             ->assertDontSee('Panel Admin');
 
@@ -78,8 +78,18 @@ class PortalTest extends TestCase
     public function test_android_promotion_and_shared_footer_use_verified_destinations(): void
     {
         $response = $this->get(route('portal.home'))->assertOk()
-            ->assertSeeText('Informasi ketersediaan')
-            ->assertSeeText('Belum tersedia tautan unduh resmi di portal ini.');
+            ->assertSeeText('Coba UniPath Android')
+            ->assertDontSeeText('Informasi ketersediaan')
+            ->assertSeeText('UniPath dalam genggamanmu')
+            ->assertSeeText('Versi demonstrasi')
+            ->assertSeeText('belum dirilis untuk umum')
+            ->assertSeeText('Lingkungan server lokal');
+
+        $dialog = Str::between($response->getContent(), '<dialog id="android-demo"', '</dialog>');
+        $this->assertStringContainsString('href="'.route('portal.locations.index').'"', $dialog);
+        $this->assertStringContainsString('Jelajahi UniPath Web', $dialog);
+        $this->assertStringNotContainsString('.apk', $dialog);
+        $this->assertStringNotContainsString('Google Play', $dialog);
 
         $showcase = Str::between($response->getContent(), 'id="android"', '</section>');
         $this->assertSame(8, substr_count($showcase, 'data-light='));

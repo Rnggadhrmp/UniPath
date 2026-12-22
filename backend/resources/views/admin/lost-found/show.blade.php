@@ -50,7 +50,7 @@
 @endphp
 
 @section('content')
-@include('admin.partials.shell-start')
+@include('admin.partials.shell-start', ['localErrorSummary' => true])
 
 <div class="cm-root lf-root">
     {{-- Back Navigation --}}
@@ -116,6 +116,8 @@
         </div>
     </dl>
 
+    @include('admin.lost-found.photos')
+
     {{-- 3. Two-Column Main Workspace (Left: Details, Claims, Item History · Right: Moderation & Handover) --}}
     <div class="res-detail-grid">
         <div class="res-stack">
@@ -180,6 +182,9 @@
                     </div>
                 @endif
 
+                @foreach($item->item_media['fields'] ?? [] as $key => $value)
+                    <p><strong>{{ \App\Services\LostFoundMedia::LABELS[$key] }}</strong> — {{ $value }}</p>
+                @endforeach
                 @if ($item->photo_path)
                     <figure class="rep-photo-card">
                         <img src="{{ route('admin.lost-found.photo', $item) }}" alt="Foto barang yang dilaporkan" loading="lazy">
@@ -410,7 +415,7 @@
 
             {{-- Item Moderation Panel --}}
             @if ($moderationTargets)
-                <form method="POST" action="{{ route('admin.lost-found.moderate', $item) }}" class="dash-card res-decision-card">
+                <form id="lf-moderate" method="POST" action="{{ route('admin.lost-found.moderate', $item) }}" class="dash-card res-decision-card">
                     @csrf
                     <h2 id="lost-found-moderation-heading" class="res-decision-heading">Tindakan moderasi</h2>
                     <p class="ev-field-help">Penerbitan membuat ringkasan laporan terlihat pada daftar publik. Penolakan dan pengarsipan memerlukan alasan. Keputusan tidak dapat dibatalkan melalui alur ini.</p>
@@ -439,6 +444,9 @@
                         @include('admin.buildings.field-error', ['name' => 'reason'])
                     </div>
 
+                    @if (isset($moderationTargets['published']))
+                        @include('admin.lost-found.review-confirmation')
+                    @endif
                     <div>
                         <button class="admin-action admin-action-primary" type="submit">Simpan tindakan</button>
                     </div>

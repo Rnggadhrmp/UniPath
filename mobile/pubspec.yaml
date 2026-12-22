@@ -84,6 +84,7 @@ flutter:
     - assets/branding/smart-space.svg
     - assets/fonts/jakarta-OFL.txt
     - assets/photo_mm/
+    - assets/rooms/
     - assets/branding/figma-indoor-route.svg
 
   # To add assets to your application, add an assets section, like this:

@@ -190,3 +190,49 @@ function setup(root) {
     });
     dismissal.observe(document.body, { childList: true });
 }
+
+// The Explorer screenshot follows the portal override as well as the OS theme.
+const arSource = document.querySelector('.loc-ar source');
+if (arSource) {
+    const updateTheme = () => {
+        const mode = document.documentElement.dataset.theme;
+        arSource.media = mode === 'dark' ? 'all' : mode === 'light' ? 'not all' : '(prefers-color-scheme: dark)';
+    };
+    updateTheme();
+    new MutationObserver(updateTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
+
+// Independent of slide initialization and gesture handling.
+const demo = document.getElementById('android-demo');
+const demoTrigger = document.querySelector('.as-demo-trigger');
+if (demo?.showModal && demoTrigger) {
+    demoTrigger.hidden = false;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const frames = [{ opacity: 0, transform: 'translateY(10px) scale(.985)' }, { opacity: 1, transform: 'none' }];
+    let closing = false;
+    demoTrigger.addEventListener('click', () => {
+        demo.showModal();
+        if (!motion.matches) demo.animate(frames, { duration: 200, easing: 'ease-out' });
+    });
+    const dismiss = async () => {
+        if (closing) return;
+        closing = true;
+        if (!motion.matches) {
+            await demo.animate(frames, { direction: 'reverse', duration: 140, easing: 'ease-in' }).finished.catch(() => {});
+        }
+        demo.close();
+        closing = false;
+        demoTrigger.focus({ preventScroll: true });
+    };
+    demo.querySelector('button').addEventListener('click', dismiss);
+    demo.addEventListener('cancel', event => {
+        event.preventDefault();
+        dismiss();
+    });
+    demo.addEventListener('click', event => {
+        if (event.target !== demo) return;
+        const { left, top, right, bottom } = demo.getBoundingClientRect();
+        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dismiss();
+    });
+    window.addEventListener('pagehide', () => demo.close());
+}

@@ -255,6 +255,26 @@ void main() {
   });
 
   testWidgets(
+    'settings revoke account permission without starting a new chat',
+    (tester) async {
+      final api = _Api();
+      await _open(tester, api);
+      await tester.tap(find.byTooltip('Pengaturan asisten'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cabut izin Gemini'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(api.calls.last, 'POST assistant/revoke');
+      api.reply.complete({
+        'success': true,
+        'data': {'message': 'Izin Gemini dicabut.'},
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Izin Gemini dicabut.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'external processing needs explicit consent and clears expired chat',
     (tester) async {
       final api = _Api();
@@ -277,7 +297,11 @@ void main() {
       await tester.tap(find.text('Setujui dan kirim'));
       await tester.pump();
       expect(api.calls.last, 'POST assistant/confirm');
-      expect(api.body, {'pending': 'synthetic-permit', 'consent': true});
+      expect(api.body, {
+        'pending': 'synthetic-permit',
+        'consent': true,
+        'remember': true,
+      });
       api.reply.completeError(
         const ApiException(failure: ApiFailure.unauthenticated),
       );
@@ -354,7 +378,7 @@ void main() {
         tester.widget<TextField>(find.byType(TextField)).controller!.text;
     expect(draft(), 'Draf lama');
     for (final pair in [
-      ('Cari lokasi kampus', 'Cari lokasi perpustakaan'),
+      ('Cari lokasi kampus', 'Di mana Laboratorium Multimedia?'),
       (
         'Cari ruang kosong',
         'Cari ruang besok pukul 10.00 WIB selama 1 jam untuk 8 orang',

@@ -39,7 +39,7 @@
                             <li class="rv-row">
                                 <div class="reservation-location">
                                     @if ($reservation->room?->floor?->building)
-                                        <h3>{{ $reservation->room->name }}</h3>
+                                        <h3>{{ \App\Services\ExhibitionDirectory::historicalName($reservation) }}</h3>
                                         <p>{{ $reservation->room->floor->building->name }}</p>
                                     @else
                                         <p>Informasi lokasi tidak tersedia.</p>

@@ -15,7 +15,7 @@
         </header>
 
         @if (session('reservationFeedback.id') === $reservation->id)
-            <p class="agenda-message student-message student-success" role="status">{{ session('reservationFeedback.message') }}</p>
+            <p class="up-feedback" data-tone="success" role="status">{{ session('reservationFeedback.message') }}</p>
         @endif
 
         @php($purposes = \App\Services\ReservationWorkflow::PURPOSES + ['replacement_class' => 'Kelas pengganti'])
@@ -28,7 +28,10 @@
                 <dt>Lokasi</dt>
                 <dd>
                     @if ($reservation->room?->floor?->building)
-                        {{ $reservation->room->name }} · {{ $reservation->room->floor->building->name }}
+                        {{ \App\Services\ExhibitionDirectory::historicalName($reservation) }} · {{ $reservation->room->floor->building->name }}
+                        @if ($reservation->room->floor->building->name === \App\Services\ExhibitionDirectory::NAME)
+                            <a class="rv-link" href="{{ route('portal.locations.room', [$reservation->room->floor->building->code, $reservation->room->id]) }}">Lihat detail ruangan</a>
+                        @endif
                     @else
                         Informasi lokasi tidak tersedia.
                     @endif

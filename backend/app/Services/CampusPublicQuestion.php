@@ -7,9 +7,38 @@ use Carbon\CarbonImmutable;
 final class CampusPublicQuestion
 {
     /** Interpret short, explicit public searches without guessing missing criteria. */
+    public function guidance(string $question): ?string
+    {
+        $text = trim($question, " \t\n\r.!?");
+
+        return match (true) {
+            preg_match('/^(?:bagaimana|gimana|apa) (?:cara(?:nya)? )?(?:reservasi|memesan|meminjam) ruang(?:an)?(?: kelas)?$/iu', $text) === 1 =>
+                'Masuk sebagai mahasiswa dan buka Cari Ruang. Pilih tanggal, jam mulai dan selesai (WIB), serta kapasitas. Cari ruang, pilih ruang yang tersedia, lalu ajukan reservasi dengan tujuan dan jumlah peserta. Pantau keputusan admin di riwayat reservasi.',
+            preg_match('/^(?:di *mana|ke mana|bagaimana)(?: saya)?(?: bisa| cara)? (?:melaporkan|lapor|laporkan) (?:barang hilang|kehilangan barang)$/iu', $text) === 1 =>
+                'Masuk sebagai mahasiswa dan buka Lost & Found. Pilih Laporkan barang, lalu Barang hilang. Isi ciri barang, lokasi dan tanggal kehilangan, lalu kirim laporan. Cek statusnya di Laporan Saya.',
+            default => null,
+        };
+    }
+
     public function parse(string $question, CarbonImmutable $now): ?array
     {
         $text = trim($question, " \t\n\r.!?");
+        $text = preg_replace('/^(?:apa(?: saja)? |ada )?agenda(?: kampus)? (hari ini|besok|lusa|minggu ini)$/iu', 'Cari agenda $1', $text);
+        if (preg_match('/^ruang(?:an)? mana yang bisa digunakan untuk rapat$/iu', $text)) {
+            return ['tool' => 'lokasi', 'fields' => ['q' => 'Ruang Rapat'], 'clarification' => null];
+        }
+        $text = preg_replace('/^bagaimana menuju /iu', 'Di mana ', $text);
+        if (preg_match('/^di *mana (toilet|musala|mushola|lobi)$/iu', $text, $facility)) {
+            return ['tool' => 'lokasi', 'fields' => ['q' => $facility[1]], 'clarification' => null];
+        }
+        $place = '(?:lab(?:oratorium)?\.?|kelas|ruang(?:an)?|gedung|area|aula|perpustakaan|kantor) +[\pL\d][\pL\d .-]{0,75}';
+        if (preg_match("/^(?:tolong +)?(?:di *mana(?:kah)? +(?:letak +|lokasi +)?($place)|($place) +di *mana(?:kah)?)(?: +ya)?$/iu", $text, $parts)) {
+            $name = trim($parts[1] ?: $parts[2]);
+            if (! preg_match('/\b(?:itu|ini|utama|kampus|tersebut|kosong|tersedia|besok|untuk|saya)\b/iu', $name)) {
+                return ['tool' => 'lokasi', 'fields' => ['q' => $name], 'clarification' => null];
+            }
+        }
+
         if (preg_match('/^(?:tolong )?cari(?:kan)? (lokasi|agenda)(?:\s+(.+))?$/iu', $text, $match) !== 1) {
             return null;
         }

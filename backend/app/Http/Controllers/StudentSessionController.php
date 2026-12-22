@@ -71,6 +71,17 @@ class StudentSessionController extends Controller
                 ->withInput(['login_id' => $credentials['login_id']]);
         }
 
+        return $this->complete($request);
+    }
+
+    public function demo(Request $request): RedirectResponse
+    {
+        Auth::guard('student')->login(\App\Services\ExhibitionDemo::student());
+        return $this->complete($request);
+    }
+
+    private function complete(Request $request): RedirectResponse
+    {
         $request->session()->regenerate();
         $request->session()->forget('url.intended');
         $request->session()->put(self::SESSION_KEY, true);

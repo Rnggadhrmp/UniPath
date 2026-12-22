@@ -1,0 +1,93 @@
+/* Only persistent summaries and flashes. Never style progress regions or inbox rows. */
+:root {
+    --feedback-ok: #116554;
+    --feedback-ok-bg: #e4f5ed;
+    --feedback-danger: #9c2230;
+    --feedback-danger-bg: #fff1f2;
+    --feedback-warning: #734508;
+    --feedback-warning-bg: #fff6df;
+    --feedback-info: #3730a3;
+    --feedback-info-bg: #edecff;
+}
+:root[data-theme="dark"], [data-admin-theme="dark"] {
+    --feedback-ok: #80ddc1;
+    --feedback-ok-bg: #173930;
+    --feedback-danger: #ffb5b5;
+    --feedback-danger-bg: #452930;
+    --feedback-warning: #f4dda5;
+    --feedback-warning-bg: #392e1d;
+    --feedback-info: #c5b7ff;
+    --feedback-info-bg: #352b50;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]):not([data-admin-theme]) {
+        --feedback-ok: #80ddc1;
+        --feedback-ok-bg: #173930;
+        --feedback-danger: #ffb5b5;
+        --feedback-danger-bg: #452930;
+        --feedback-warning: #f4dda5;
+        --feedback-warning-bg: #392e1d;
+        --feedback-info: #c5b7ff;
+        --feedback-info-bg: #352b50;
+    }
+}
+
+:is(.up-feedback[data-tone="success"], .admin-flash-success, .rep-quiet-success) {
+    --feedback-fg: var(--feedback-ok);
+    --feedback-bg: var(--feedback-ok-bg);
+    --feedback-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E");
+}
+:is(.up-feedback[data-tone="warning"], .admin-notice, .cm-quiet-alert, .ev-delete-warning) {
+    --feedback-fg: var(--feedback-warning);
+    --feedback-bg: var(--feedback-warning-bg);
+    --feedback-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3zM12 10v4m0 3v.1'/%3E%3C/svg%3E");
+}
+:is(.up-feedback[data-tone="error"], .admin-message, .admin-login-error-banner, .portal-form-error,
+    .cm-quiet-alert[role="alert"], .admin-notice[role="alert"], .assistant-errors[role="alert"]) {
+    --feedback-fg: var(--feedback-danger);
+    --feedback-bg: var(--feedback-danger-bg);
+    --feedback-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v5m0 3v.1'/%3E%3C/svg%3E");
+}
+.up-feedback[data-tone="info"] {
+    --feedback-fg: var(--feedback-info);
+    --feedback-bg: var(--feedback-info-bg);
+    --feedback-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 16v-5m0-3v-.1'/%3E%3C/svg%3E");
+}
+
+/* Outrank module paragraph resets, including those loaded after this sheet. */
+:root body :is(.up-feedback[data-tone], .portal-form-error, .assistant-errors[role="alert"],
+    .admin-message, .admin-login-error-banner, .admin-flash-success, .admin-notice,
+    .cm-quiet-alert, .rep-quiet-success, .ev-delete-warning) {
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    margin-block: .875rem;
+    padding: .875rem 1rem .875rem 3rem;
+    border: 1px solid color-mix(in srgb, var(--feedback-fg) 32%, var(--feedback-bg));
+    border-radius: 14px;
+    background: var(--feedback-bg);
+    color: var(--feedback-fg);
+    box-shadow: none;
+    font-size: .9375rem;
+    line-height: 1.5;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    text-align: start;
+}
+:root body :is(.up-feedback[data-tone], .portal-form-error, .assistant-errors[role="alert"],
+    .admin-message, .admin-login-error-banner, .admin-flash-success, .admin-notice,
+    .cm-quiet-alert, .rep-quiet-success, .ev-delete-warning)::before {
+    content: "";
+    position: absolute;
+    inset: .94rem auto auto 1rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    background: currentColor;
+    -webkit-mask: var(--feedback-icon) center / contain no-repeat;
+    mask: var(--feedback-icon) center / contain no-repeat;
+}
+:root body :is(.up-feedback[data-tone], .portal-form-error, .admin-message, .cm-quiet-alert,
+    .admin-notice, .rep-quiet-success, .ev-delete-warning) :is(p, li, strong, a) { color: inherit; }
+:root body :is(.portal-form-error, .admin-message, .cm-quiet-alert) ul { padding-inline-start: 1.25rem; }
+:root body ul:is(.assistant-errors, .admin-notice, .cm-quiet-alert) { list-style-position: inside; }

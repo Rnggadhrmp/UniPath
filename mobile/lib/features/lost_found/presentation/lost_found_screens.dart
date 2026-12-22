@@ -1,3 +1,7 @@
+import '../../../core/network/api_providers.dart';
+
+import 'package:flutter/services.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -10,6 +14,7 @@ import '../../../core/widgets/campus_service_page.dart';
 import '../../../core/widgets/care_v4.dart';
 import '../../auth/application/auth_controller.dart';
 import '../application/lost_found_providers.dart';
+import '../../../core/widgets/service_feedback.dart';
 import '../domain/lost_found_models.dart';
 
 class LostFoundScreen extends ConsumerStatefulWidget {
@@ -368,6 +373,7 @@ class _LostFoundScreenState extends ConsumerState<LostFoundScreen> {
                         }
                         final item = page.items[index];
                         return CareRow(
+                          thumbnail: _itemThumbnail(ref, item),
                           art: careArt(item.categoryLabel),
                           title: item.title,
                           type: item.typeLabel,
@@ -410,25 +416,28 @@ class LostFoundItemDetailScreen extends ConsumerWidget {
           builder: (context, ref, _) => ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  color: careColor(
-                    context,
-                    record.typeLabel,
-                  ).withValues(alpha: .10),
+              if (record.images.isNotEmpty)
+                _ItemGallery(record, key: ValueKey(record.images.join()))
+              else
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    color: careColor(
+                      context,
+                      record.typeLabel,
+                    ).withValues(alpha: .10),
+                  ),
+                  child: Column(
+                    children: [
+                      CareArt(careArt(record.categoryLabel), size: 150),
+                      const Text(
+                        'Ilustrasi kategori',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ],
+                  ),
                 ),
-                child: Column(
-                  children: [
-                    CareArt(careArt(record.categoryLabel), size: 150),
-                    const Text(
-                      'Ilustrasi kategori',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
               const SizedBox(height: 20),
               Text(
                 '${record.typeLabel} · ${record.categoryLabel}',
@@ -455,6 +464,9 @@ class LostFoundItemDetailScreen extends ConsumerWidget {
                 value: record.location,
               ),
               const Divider(height: 28),
+              for (final entry in _traitLabels.entries)
+                if (record.traits[entry.key] case final String value)
+                  _DetailLine(label: entry.value, value: value),
               Text(
                 record.description ?? '',
                 style: const TextStyle(fontSize: 16, height: 1.45),
@@ -490,7 +502,8 @@ class LostFoundItemDetailScreen extends ConsumerWidget {
 }
 
 class LostFoundSubmitScreen extends ConsumerStatefulWidget {
-  const LostFoundSubmitScreen({super.key});
+  const LostFoundSubmitScreen({super.key, this.picker});
+  final ImagePicker? picker;
   @override
   ConsumerState<LostFoundSubmitScreen> createState() =>
       _LostFoundSubmitScreenState();
@@ -501,48 +514,86 @@ class _LostFoundSubmitScreenState extends ConsumerState<LostFoundSubmitScreen> {
   final _title = TextEditingController(),
       _description = TextEditingController(),
       _location = TextEditingController();
-  final _picker = ImagePicker();
+  late final _picker = widget.picker ?? ImagePicker();
   String _type = 'lost';
   String? _category, _fieldError;
   DateTime _incidentDate = DateTime.now();
-  XFile? _photo;
+  final _photos = <XFile>[];
+  final _traits = {
+    for (final key in _traitLabels.keys) key: TextEditingController(),
+  };
   bool _busy = false;
   String? _error;
 
   @override
   void dispose() {
+    for (final controller in _traits.values) {
+      controller.dispose();
+    }
     _title.dispose();
     _description.dispose();
     _location.dispose();
     super.dispose();
   }
 
-  Future<void> _pickPhoto() async {
+  Future<void> _pickPhoto(ImageSource source, {int? replace}) async {
+    if (_busy) return;
     try {
-      final file = await _picker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 4096,
-        maxHeight: 4096,
-      );
-      if (file == null || !mounted) return;
-      if (!_isAllowedPhoto(file)) {
-        setState(() => _error = 'Gunakan foto JPG, PNG, atau WebP.');
+      final batch = <XFile>[];
+      if (source == ImageSource.gallery &&
+          replace == null &&
+          _photos.length < 2) {
+        batch.addAll(
+          await _picker.pickMultiImage(
+            requestFullMetadata: false,
+            limit: 3 - _photos.length,
+          ),
+        );
+      } else {
+        final file = await _picker.pickImage(
+          source: source,
+          requestFullMetadata: false,
+        );
+        if (file != null) batch.add(file);
+      }
+      if (!mounted || batch.isEmpty) return;
+      if (replace == null && _photos.length + batch.length > 3) {
+        setState(() => _error = 'Pilih maksimal tiga foto.');
         return;
       }
-      final bytes = await file.readAsBytes();
-      if (bytes.length > 5 * 1024 * 1024) {
-        setState(() => _error = 'Ukuran foto maksimal 5 MB.');
-        return;
+      for (final f in batch) {
+        if (!_isAllowedPhoto(f) ||
+            _mime(f.name) == null ||
+            await f.length() > 5242880) {
+          if (mounted) {
+            setState(
+              () => _error = 'Gunakan JPG, PNG atau WebP hingga 5 MB per foto.',
+            );
+          }
+          return;
+        }
       }
-      setState(() {
-        _photo = file;
-        _error = null;
-      });
-    } on Exception {
+      if (mounted) {
+        setState(() {
+          if (replace == null) {
+            _photos.addAll(batch);
+          } else {
+            _photos[replace] = batch.single;
+          }
+          _error = null;
+        });
+      }
+    } on PlatformException {
       if (mounted) {
         setState(
-          () => _error = 'Foto belum dapat dipilih. Periksa izin galeri.',
+          () => _error = source == ImageSource.camera
+              ? 'Kamera tidak tersedia. Periksa izin kamera atau pilih dari galeri.'
+              : 'Galeri tidak dapat dibuka. Periksa izin foto.',
         );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Foto belum dapat dibaca. Pilih kembali.');
       }
     }
   }
@@ -568,17 +619,23 @@ class _LostFoundSubmitScreenState extends ConsumerState<LostFoundSubmitScreen> {
             description: _description.text,
             location: _location.text,
             incidentDate: _incidentDate.toIso8601String().substring(0, 10),
-            photo: _photo == null ? null : await _photo!.readAsBytes(),
-            fileName: _photo?.name,
-            contentType: _photo?.mimeType ?? _mime(_photo?.name),
+            photos: [
+              for (final file in _photos)
+                (
+                  bytes: await file.readAsBytes(),
+                  name: file.name,
+                  mime: _mime(file.name)!,
+                ),
+            ],
+            traits: {for (final e in _traits.entries) e.key: e.value.text},
           );
       if (!mounted) return;
       Navigator.of(context).pop(true);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Laporan diterima dengan status ${item.statusLabel ?? 'Diajukan'} dan menunggu tinjauan Admin.',
-          ),
+        serviceFeedback(
+          context,
+          'Laporan diterima dengan status ${item.statusLabel ?? 'Diajukan'} dan menunggu tinjauan Admin.',
+          FeedbackTone.success,
         ),
       );
     } on ApiException catch (error) {
@@ -698,21 +755,70 @@ class _LostFoundSubmitScreenState extends ConsumerState<LostFoundSubmitScreen> {
                     ? 'Deskripsi minimal 10 karakter.'
                     : null,
               ),
+              for (final entry in _traitLabels.entries)
+                TextFormField(
+                  controller: _traits[entry.key],
+                  maxLength: const {
+                    'brand': 80,
+                    'color': 60,
+                    'features': 300,
+                  }[entry.key],
+                  decoration: InputDecoration(
+                    labelText: '${entry.value} (opsional)',
+                  ),
+                ),
               const ServiceGuidance(
                 'Pengajuan akan ditinjau Admin sebelum dapat dilihat oleh pengguna lain. Hindari nomor telepon dan data pribadi dalam deskripsi.',
                 icon: Icons.visibility_outlined,
               ),
               const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _pickPhoto,
-                icon: const Icon(Icons.photo_outlined),
-                label: Text(_photo?.name ?? 'Tambah foto (opsional)'),
+              Text(
+                'Foto barang (opsional) · ${_photos.length}/3',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              if (_photo != null) ...[
-                _SelectedPhoto(photo: _photo!),
-                TextButton(
-                  onPressed: _busy ? null : () => setState(() => _photo = null),
-                  child: const Text('Hapus pilihan foto'),
+              const Text(
+                'JPG, PNG atau WebP hingga 5 MB dan 4096 × 4096 piksel. Tutupi identitas, wajah, alamat dan bukti kepemilikan. Hanya foto pilihan Admin yang dapat diterbitkan.',
+              ),
+              if (_photos.length < 3)
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _busy
+                          ? null
+                          : () => _pickPhoto(ImageSource.camera),
+                      icon: const Icon(Icons.camera_alt_outlined),
+                      label: const Text('Ambil foto'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _busy
+                          ? null
+                          : () => _pickPhoto(ImageSource.gallery),
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: const Text('Pilih foto'),
+                    ),
+                  ],
+                ),
+              for (int i = 0; i < _photos.length; i++) ...[
+                _SelectedPhoto(photo: _photos[i]),
+                Wrap(
+                  children: [
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => _pickPhoto(ImageSource.gallery, replace: i),
+                      child: Text('Ganti foto ${i + 1}'),
+                    ),
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() => _photos.removeAt(i)),
+                      child: const Text('Hapus'),
+                    ),
+                  ],
                 ),
               ],
               if (_error != null)
@@ -787,10 +893,10 @@ class _LostFoundClaimScreenState extends ConsumerState<LostFoundClaimScreen> {
       if (!mounted) return;
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Klaim diajukan dengan status ${claim.statusLabel}. Persetujuan dan serah terima ditetapkan Admin.',
-          ),
+        serviceFeedback(
+          context,
+          'Klaim diajukan dengan status ${claim.statusLabel}. Persetujuan dan serah terima ditetapkan Admin.',
+          FeedbackTone.success,
         ),
       );
     } on ApiException catch (error) {
@@ -967,6 +1073,7 @@ class _MyItemsListState extends ConsumerState<_MyItemsList> {
                   ),
                   for (final item in page.items)
                     CareRow(
+                      thumbnail: _itemThumbnail(ref, item),
                       art: careArt(item.categoryLabel),
                       title: item.title,
                       info: '${item.typeLabel} · ${item.location}',
@@ -1089,6 +1196,13 @@ class MyLostFoundItemDetailScreen extends ConsumerWidget {
               label: 'Tanggal kejadian',
               value: _date(context, item.incidentDate),
             ),
+            for (final entry in _traitLabels.entries)
+              if (item.traits[entry.key] case final String value)
+                _DetailLine(label: entry.value, value: value),
+            if (item.images.isNotEmpty)
+              _ItemGallery(item, key: ValueKey(item.images.join())),
+            if (item.photoStatus != null)
+              _DetailLine(label: 'Foto barang', value: item.photoStatus!),
             if (item.description != null) Text(item.description!),
             if (item.rejectionReason != null)
               _DetailLine(
@@ -1452,4 +1566,146 @@ bool _isAllowedPhoto(XFile file) {
       name.endsWith('.jpeg') ||
       name.endsWith('.png') ||
       name.endsWith('.webp');
+}
+
+const _traitLabels = {
+  'brand': 'Merek',
+  'color': 'Warna',
+  'features': 'Ciri-ciri khusus',
+};
+Widget? _itemThumbnail(WidgetRef ref, LostFoundItem item) => item.images.isEmpty
+    ? null
+    : ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Image.network(
+          _imageUrl(ref, item, 0, thumb: true),
+          width: 56,
+          height: 56,
+          fit: BoxFit.cover,
+          cacheWidth: 180,
+          errorBuilder: (_, _, _) =>
+              CareArt(careArt(item.categoryLabel), size: 56),
+        ),
+      );
+
+String _imageUrl(
+  WidgetRef ref,
+  LostFoundItem item,
+  int i, {
+  bool thumb = false,
+}) => ref
+    .watch(apiConfigProvider)
+    .endpoint(
+      '/lost-found/items/${Uri.encodeComponent(item.id)}/images/${item.images[i]}${thumb ? '?thumb=1' : ''}${ref.watch(demoSessionProvider) ? (thumb ? '&demo=public' : '?demo=public') : ''}',
+    )
+    .toString();
+
+class _ItemGallery extends ConsumerStatefulWidget {
+  const _ItemGallery(this.item, {super.key});
+  final LostFoundItem item;
+  @override
+  ConsumerState<_ItemGallery> createState() => _GalleryState();
+}
+
+class _GalleryState extends ConsumerState<_ItemGallery> {
+  final pages = PageController();
+  int current = 0;
+  @override
+  void dispose() {
+    pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final urls = [
+      for (int i = 0; i < item.images.length; i++) _imageUrl(ref, item, i),
+    ];
+    Widget photo(int i) => Image.network(
+      urls[i],
+      fit: BoxFit.contain,
+      semanticLabel: 'Foto barang ${i + 1}',
+      errorBuilder: (_, _, _) => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CareArt(careArt(item.categoryLabel), size: 84),
+            const Text('Foto tidak tersedia · Ilustrasi kategori'),
+          ],
+        ),
+      ),
+    );
+    return Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: AspectRatio(
+            aspectRatio: 1.35,
+            child: PageView.builder(
+              controller: pages,
+              itemCount: urls.length,
+              onPageChanged: (i) => setState(() => current = i),
+              itemBuilder: (context, i) => InkWell(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    fullscreenDialog: true,
+                    builder: (_) => Scaffold(
+                      appBar: AppBar(title: Text(item.title)),
+                      body: PageView(
+                        controller: PageController(initialPage: i),
+                        children: [
+                          for (int j = 0; j < urls.length; j++)
+                            InteractiveViewer(maxScale: 5, child: photo(j)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                child: photo(i),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (int i = 0; i < urls.length; i++)
+              InkWell(
+                onTap: () => pages.jumpToPage(i),
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: current == i
+                          ? Theme.of(context).colorScheme.primary
+                          : Colors.transparent,
+                      width: 2,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.network(
+                      _imageUrl(ref, item, i, thumb: true),
+                      width: 56,
+                      height: 56,
+                      cacheWidth: (56 * MediaQuery.devicePixelRatioOf(context))
+                          .ceil()
+                          .clamp(1, 360),
+                      fit: BoxFit.cover,
+                      semanticLabel: 'Pilih foto ${i + 1}',
+                      errorBuilder: (_, _, _) =>
+                          const Icon(Icons.broken_image_outlined),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }

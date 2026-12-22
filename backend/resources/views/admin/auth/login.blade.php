@@ -54,7 +54,6 @@
 
                     @if ($hasError)
                         <div class="admin-login-error-banner" role="alert" aria-live="polite">
-                            <span class="admin-login-error-dot" aria-hidden="true"></span>
                             <span>{{ $errors->first() }}</span>
                         </div>
                     @endif

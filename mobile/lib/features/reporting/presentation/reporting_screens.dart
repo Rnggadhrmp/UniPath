@@ -9,6 +9,7 @@ import '../../../core/widgets/campus_service_page.dart';
 import '../../../core/widgets/care_v4.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../application/report_providers.dart';
+import '../../../core/widgets/service_feedback.dart';
 import '../domain/report_models.dart';
 
 class MyReportsScreen extends ConsumerStatefulWidget {
@@ -194,7 +195,11 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Laporan berhasil diajukan.')),
+        serviceFeedback(
+          context,
+          'Laporan berhasil diajukan.',
+          FeedbackTone.success,
+        ),
       );
     } on ApiException catch (error) {
       if (!mounted) return;

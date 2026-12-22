@@ -16,7 +16,7 @@
 <div class="dash-v4 pm">
     <x-portal.back-link :href="$section === 'profil' ? route('portal.account') : $main">{{ $section === 'profil' ? 'Kembali ke beranda' : 'Kembali ke profil' }}</x-portal.back-link>
     @if(session('profile_status'))
-        <p role="status">{{ session('profile_status') }}</p>
+        <p class="up-feedback" data-tone="success" role="status">{{ session('profile_status') }}</p>
     @endif
     @if($section === 'profil')
         <h1>Profil saya</h1>
@@ -66,9 +66,13 @@
             </header>
             <section class="pm-panel">
                 <h2>{{ ['foto'=>'Kelola foto','kontak'=>'Ubah kontak','sandi'=>'Ubah kata sandi','tampilan'=>'Tema dan gerak'][$section] }}</h2>
-                @foreach($errors->all() as $error)
-                    <p role="alert">{{ $error }}</p>
-                @endforeach
+                @if($errors->any())
+                    <div class="up-feedback" data-tone="error" role="alert">
+                        @foreach($errors->all() as $error)
+                            <p>{{ $error }}</p>
+                        @endforeach
+                    </div>
+                @endif
                 @if($section === 'tampilan')
                     <form data-preferences>
                         <div class="pm-themes">
@@ -80,7 +84,7 @@
                         </div>
                         <label><input type="checkbox" name="motion"> Gerak jalur kampus</label>
                         <p data-motion-note>Pilihan disimpan di peramban ini.</p>
-                        <p role="status"></p>
+                        <p class="up-feedback" data-tone="success" role="status"></p>
                         <div class="pm-actions"><a href="{{ $main }}" class="pm-btn">Batal</a><button class="pm-btn primary">Simpan tampilan</button></div>
                     </form>
                 @elseif($section === 'foto')
@@ -126,7 +130,7 @@
                             @if(isset($student->student_session_version))
                                 <p>Gunakan minimal 12 karakter dan maksimal 72 byte. Setelah disimpan, masuk kembali di perangkat lain dan Android.</p>
                             @else
-                                <p role="alert">Perubahan kata sandi belum tersedia pada sistem ini.</p>
+                                <p class="up-feedback" data-tone="warning" role="alert">Perubahan kata sandi belum tersedia pada sistem ini.</p>
                             @endif
                         @endif
                         <div class="pm-actions"><a class="pm-btn" href="{{ $main }}">Batal</a><button class="pm-btn primary" @disabled($section === 'sandi' && !isset($student->student_session_version))>Simpan {{ $section === 'kontak' ? 'kontak' : 'kata sandi' }}</button></div>

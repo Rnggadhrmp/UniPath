@@ -53,8 +53,8 @@ class PortalAgendaFoundationTest extends TestCase
         preg_match_all('/^\s*([^\s@{};][^{};]*)\{/m', $cssWithoutComments, $selectorMatches);
         $this->assertNotEmpty($selectorMatches[1]);
         foreach ($selectorMatches[1] as $selectorGroup) {
-            // Hapus bagian dalam fungsi :is(...) agar koma di dalamnya tidak memecah selektor
-            $normalized = preg_replace('/:is\([^)]*\)/', ':is()', $selectorGroup) ?? $selectorGroup;
+            // Hapus bagian dalam fungsi :is(...) dan :not(...) agar koma di dalamnya tidak memecah selektor
+            $normalized = preg_replace('/:(is|not)\([^)]*\)/', ':$1()', $selectorGroup) ?? $selectorGroup;
             foreach (explode(',', $normalized) as $singleSelector) {
                 $trimmed = trim($singleSelector);
                 if ($trimmed === '') {

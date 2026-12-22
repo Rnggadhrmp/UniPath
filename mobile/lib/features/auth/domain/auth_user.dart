@@ -4,10 +4,12 @@ class AuthUser {
     required this.role,
     required this.loginId,
     required this.name,
+    this.isDemo = false,
     this.program,
     this.className,
   });
 
+  final bool isDemo;
   final String id;
   final String role;
   final String loginId;
@@ -27,6 +29,7 @@ class AuthUser {
     }
 
     return AuthUser(
+      isDemo: json['exhibition_demo'] == true,
       id: _requiredString(json, 'id'),
       role: role as String,
       loginId: _requiredString(json, 'login_id'),

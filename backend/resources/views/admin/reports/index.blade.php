@@ -161,7 +161,7 @@
                                 };
                                 $catName = $report->category?->name ?? 'Kategori tidak tersedia';
                                 $catMono = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $catName) ?: 'LF', 0, 2));
-                                $primaryLocation = $report->room?->name ?? $report->location_detail ?? $report->building?->name ?? 'Lokasi belum dirinci';
+                                $primaryLocation = \App\Services\ExhibitionDirectory::historicalName($report) ?? $report->location_detail ?? $report->building?->name ?? 'Lokasi belum dirinci';
                                 $buildingName = $report->room?->floor?->building?->name ?? $report->building?->name;
                             @endphp
                             <tr>

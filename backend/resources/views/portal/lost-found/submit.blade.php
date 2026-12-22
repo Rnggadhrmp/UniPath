@@ -13,7 +13,7 @@
             'category' => ['label' => 'Kategori barang', 'type' => 'select'],
             'incident_date' => ['label' => 'Tanggal kejadian', 'type' => 'date', 'help' => $isFound ? 'Isi tanggal saat barang ditemukan dalam WIB. Tanggal tidak boleh melebihi hari ini.' : 'Gunakan tanggal setempat (WIB). Tanggal tidak boleh melebihi hari ini.'],
             'title' => ['label' => 'Nama barang', 'type' => 'text', 'min' => 4, 'max' => 160],
-            'location_description' => ['label' => 'Perkiraan lokasi', 'type' => 'text', 'min' => 3, 'max' => 255, 'help' => $isFound ? 'Sebutkan area umum tempat barang ditemukan.' : 'Sebutkan area umum tempat barang terakhir terlihat.'],
+            'location_description' => ['label' => $isFound ? 'Lokasi ditemukan' : 'Lokasi terakhir terlihat', 'type' => 'text', 'min' => 3, 'max' => 255, 'help' => $isFound ? 'Sebutkan area umum tempat barang ditemukan.' : 'Sebutkan area umum tempat barang terakhir terlihat.'],
             'description' => ['label' => 'Deskripsi barang', 'type' => 'textarea', 'min' => 10, 'max' => 5000, 'help' => $isFound ? 'Jelaskan ciri umum seperti warna atau bahan.' : 'Jelaskan ciri umum seperti warna atau bahan. Simpan ciri pembuktian khusus untuk verifikasi.'],
         ];
     @endphp
@@ -30,14 +30,14 @@
         </header>
 
         <div class="lf-form-layout">
-            <form class="lf-card portal-auth-form portal-report-form" method="post" action="{{ route('portal.lost-found.'.$reportType.'.store') }}" data-portal-report-form>
+            <form class="lf-card portal-auth-form portal-report-form" method="post" @if(\App\Services\LostFoundMedia::enabled()) enctype="multipart/form-data" @endif action="{{ route('portal.lost-found.'.$reportType.'.store') }}" data-portal-report-form>
                 @csrf
                 <input type="hidden" name="_submission" value="{{ $token }}">
                 @if ($issues->any() || $error)
                     @include('portal.form-errors', [
                         'heading' => $error ? 'Laporan belum dapat dikonfirmasi' : 'Periksa isian laporan',
                         'prefix' => 'laporan-',
-                        'generalErrors' => $issues->get('form'),
+                        'generalErrors' => array_merge($issues->get('form'), $issues->get('photos'), ...array_values($issues->get('photos.*'))),
                     ])
                 @endif
 
@@ -81,6 +81,49 @@
                     @endforeach
                 </div>
 
+                @if(\App\Services\LostFoundMedia::enabled())
+                    @foreach(\App\Services\LostFoundMedia::LABELS as $key => $label)
+                        <label>{{ $label }} (opsional)
+                            <input type="text" name="{{ $key }}" value="{{ $values[$key] ?? '' }}" maxlength="{{ ['brand'=>80,'color'=>60,'features'=>300][$key] }}">
+                        </label>
+                        @if($issues->has($key)) <p role="alert">{{ $issues->first($key) }}</p> @endif
+                    @endforeach
+                    <section data-lf-upload>
+                        <div class="lf-photo-heading">
+                            <h3>Foto barang <small>(opsional)</small></h3>
+                            <span role="status" data-lf-count></span>
+                        </div>
+                        <p>Hingga 3 foto JPG, PNG, atau WebP. Maksimal 5 MB per foto dan 4096 × 4096 piksel.</p>
+                        <label class="lf-drop">
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h5l2-3h4l2 3h5v14H3z"/><circle cx="12" cy="13" r="4"/></svg>
+                            <b>Pilih foto atau seret ke sini</b>
+                            <input type="file" accept="image/jpeg,image/png,image/webp" multiple name="photos[]">
+                        </label>
+                        <div class="lf-picks"></div>
+                        <template data-lf-card>
+                            <div class="lf-pick">
+                                <img alt="">
+                                <button type="button" data-replace>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-4l2 2m0-5v5h-5M20 14a8 8 0 0 1-14 4l-2-2m0 5v-5h5"/></svg>
+                                    <span>Ganti</span>
+                                </button>
+                                <button type="button" data-remove>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+                                    <span>Hapus</span>
+                                </button>
+                            </div>
+                        </template>
+                        <template data-lf-slot>
+                            <button type="button" class="lf-slot">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                                Tambah foto
+                            </button>
+                        </template>
+                        <p>Admin meninjau foto sebelum ditampilkan. Tutupi identitas, wajah, alamat, nomor kartu dan tanda kepemilikan rahasia.</p>
+                        <progress max="100" hidden aria-label="Kemajuan unggahan"></progress>
+                        <p role="alert" data-lf-error></p>
+                    </section>
+                @endif
                 <div class="portal-report-actions">
                     <button class="button" type="submit">Kirim laporan</button>
                     <p role="status" data-portal-report-loading></p>

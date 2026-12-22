@@ -149,7 +149,7 @@
                                         </div>
                                         <div class="cm-entity-copy">
                                             <div>
-                                                <a class="cm-cell-title" href="{{ route('admin.reservations.show', $row) }}">{{ $row->room?->name ?? 'Ruang tidak tersedia' }}</a>
+                                                <a class="cm-cell-title" href="{{ route('admin.reservations.show', $row) }}">{{ \App\Services\ExhibitionDirectory::historicalName($row) ?? 'Ruang tidak tersedia' }}</a>
                                                 <span class="res-id-tag">#{{ $row->id }}</span>
                                             </div>
                                             <div class="cm-cell-code">{{ $row->room?->code ?? '—' }} · {{ $building?->name ?? 'Gedung tidak tersedia' }}</div>

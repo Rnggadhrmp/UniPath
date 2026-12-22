@@ -77,9 +77,9 @@ class PortalBuildingExplorerV3Test extends TestCase
 
         $this->assertStringContainsString('data-loc-empty="true"', $html);
         $this->assertStringContainsString('Belum ada informasi ruang yang tersedia untuk publik di lantai ini.', $html);
-        $this->assertStringContainsString('Di halaman web ini', $html);
+        $this->assertStringContainsString('Tersedia di Web UniPath', $html);
         $this->assertStringContainsString('Eksklusif di UniPath Android', $html);
-        $this->assertStringContainsString('gunakan aplikasi UniPath Android', $html);
+        $this->assertStringContainsString('melalui aplikasi UniPath Android', $html);
 
         $this->assertStringNotContainsString('Lantai Rahasia Nonaktif', $html);
         $this->assertStringNotContainsString('Ruang Tak Terjangkau Privat', $html);

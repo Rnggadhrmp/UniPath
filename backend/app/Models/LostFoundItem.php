@@ -43,9 +43,63 @@ class LostFoundItem extends Model
         });
     }
 
+    protected $hidden = ['item_media', 'photo_path'];
+
+    public function gallery(bool $approvedOnly = true): array
+    {
+        $images = array_values(array_filter($this->item_media['images'] ?? [],
+            fn ($image) => ! isset($image['removed_at']) && (! $approvedOnly || isset($image['approved_at']))));
+        if ($approvedOnly && isset($this->item_media['main'])) {
+            $main = array_search($this->item_media['main'], array_column($images, 'id'), true);
+            if ($main !== false && $main > 0) {
+                $first = array_splice($images, $main, 1);
+                array_unshift($images, $first[0]);
+            }
+        }
+
+        return $images;
+    }
+
+    public function photoRevision(): string
+    {
+        return hash('sha256', $this->public_id.'|'.json_encode($this->item_media, JSON_THROW_ON_ERROR));
+    }
+
+    public function visibleGallery(): array
+    {
+        if ($this->status !== 'published' || ! $this->gallery()) {
+            return [];
+        }
+
+        $blocked = $this->photo_blocked ?? $this->claims()->where('status', 'approved')->exists();
+
+        return $blocked ? [] : $this->gallery();
+    }
+
+    public function scopeWithPhotoVisibility(Builder $query): void
+    {
+        $query->withExists(['claims as photo_blocked' => fn ($q) => $q->where('status', 'approved')]);
+    }
+
+    public function ownerPhotoStatus(): ?string
+    {
+        $total = count($this->gallery(false));
+        if (! $total) {
+            return empty($this->item_media['images']) ? null : 'Foto telah dihapus oleh Admin.';
+        }
+        if ($this->status === 'submitted') {
+            return "$total foto menunggu peninjauan Admin. Foto belum terlihat oleh publik.";
+        }
+        $approved = count($this->gallery());
+
+        return $approved
+            ? "$approved dari $total foto disetujui. Foto hanya tampil selama laporan tersedia untuk publik."
+            : 'Foto tidak dipublikasikan. Foto tetap privat.';
+    }
+
     protected function casts(): array
     {
-        return [
+        return ['item_media' => 'array',
             'incident_date' => 'immutable_date',
             'reviewed_at' => 'immutable_datetime',
             'resolved_at' => 'immutable_datetime',

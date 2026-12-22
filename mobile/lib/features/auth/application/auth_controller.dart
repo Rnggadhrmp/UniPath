@@ -5,11 +5,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_providers.dart';
 import '../../../core/storage/token_storage.dart';
 import '../data/auth_repository.dart';
+import '../domain/auth_user.dart';
 import 'auth_state.dart';
+
+final demoAvailableProvider = FutureProvider.autoDispose<bool>((ref) async {
+  if (!ref.watch(apiConfigProvider).isExhibition) return false;
+  final response = await ref
+      .watch(jsonApiProvider)
+      .request(method: 'GET', path: 'auth/demo');
+  return response['data']?['enabled'] == true;
+}, retry: (_, _) => null);
+
+final demoSessionProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(authControllerProvider.select((s) => s.user?.isDemo ?? false)),
+);
 
 final tokenStorageProvider = Provider<TokenStorage>(
   (ref) => SecureTokenStorage(
-    exhibitionScope: ref.watch(apiConfigProvider).tokenScope,
+    // Visitor builds must not open or replace the operator's token.
+    exhibitionScope:
+        ref.watch(apiConfigProvider).isExhibition &&
+            const bool.fromEnvironment('UNIPATH_VISITOR_BUILD')
+        ? '${ref.watch(apiConfigProvider).tokenScope}#visitors'
+        : ref.watch(apiConfigProvider).tokenScope,
   ),
 );
 
@@ -95,19 +114,27 @@ class AuthController extends Notifier<AuthState> {
     state = const AuthState(isGuest: true);
   }
 
-  Future<void> signIn({
-    required String loginId,
-    required String password,
-  }) async {
-    if (state.isSubmitting) return;
+  Future<void> signIn({required String loginId, required String password}) =>
+      _authenticate(
+        () => _repository.login(loginId: loginId, password: password),
+      );
+
+  Future<void> signInDemo() async {
+    final repo = _repository;
+    if (repo is! RemoteAuthRepository ||
+        !ref.read(apiConfigProvider).isExhibition) {
+      return;
+    }
+    await _authenticate(repo.loginDemo);
+  }
+
+  Future<void> _authenticate(Future<AuthUser> Function() authenticate) async {
+    if (state.isSubmitting || state.user != null) return;
     if (state.passwordChanged) await _cleanup;
     if (!ref.mounted || state.isSubmitting) return;
     state = const AuthState(isSubmitting: true);
     try {
-      final user = await _repository.login(
-        loginId: loginId,
-        password: password,
-      );
+      final user = await authenticate();
       state = AuthState(user: user);
     } catch (error) {
       state = AuthState(error: error);

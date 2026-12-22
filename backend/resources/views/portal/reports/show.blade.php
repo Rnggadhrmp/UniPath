@@ -13,7 +13,7 @@
             <div class="care-art care-board" aria-hidden="true"></div>
         </header>
         @if (session('submittedFacilityReport') === $report->public_id)
-            <p class="agenda-message student-message student-success" role="status">Laporan fasilitas diterima dan menunggu verifikasi.</p>
+            <p class="up-feedback" data-tone="success" role="status">Laporan fasilitas diterima dan menunggu verifikasi.</p>
         @endif
         <div class="care-panel care-detail">
             <dl class="care-data">
@@ -24,6 +24,10 @@
                 @if ($report->updated_at && $report->updated_at > $report->created_at)
                     <dt>Terakhir diperbarui</dt>
                     <dd>@include('portal.reports.date', ['date' => $report->updated_at])</dd>
+                @endif
+                @if ($report->room_id && $report->room?->floor?->building?->name === \App\Services\ExhibitionDirectory::NAME && $report->room->is_active)
+                    <dt>Direktori ruang</dt>
+                    <dd><a href="{{ route('portal.locations.room', [$report->room->floor->building->code, $report->room_id]) }}">Lihat detail ruangan</a></dd>
                 @endif
                 @if (filled($report->location_detail))
                     <dt>Keterangan lokasi</dt>

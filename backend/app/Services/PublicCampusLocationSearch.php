@@ -30,10 +30,13 @@ final class PublicCampusLocationSearch
                 'building_id' => (string) $building->getKey(),
             ]);
 
+        $alternate = preg_replace('/^lab\.?\s+/iu', 'Laboratorium ', $term);
+        $alternate = preg_replace('/\bmushola\b/iu', 'Musala', $alternate);
+        $alternatePattern = '%'.strtr($alternate, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
         $graphs = [];
         $rooms = $type === 'building' ? collect() : Room::query()
             ->where('is_active', true)
-            ->whereRaw("(name LIKE ? ESCAPE '!' OR code LIKE ? ESCAPE '!')", [$pattern, $pattern])
+            ->whereRaw("(name LIKE ? ESCAPE '!' OR code LIKE ? ESCAPE '!' OR name LIKE ? ESCAPE '!')", [$pattern, $pattern, $alternatePattern])
             ->whereHas('floor', fn (Builder $floor) => $floor->where('is_active', true)
                 ->whereHas('building', fn (Builder $building) => $building->publicNavigationReady()))
             ->whereHas('navigationNodes', fn (Builder $node) => $node

@@ -106,6 +106,32 @@ void main() {
     repository = RemoteAuthRepository(api: api, storage: storage);
   });
 
+  test(
+    'visitor login sends no credentials and restores only the demo identity',
+    () async {
+      const profile = {
+        'id': '800100',
+        'name': 'Nara',
+        'role': 'student',
+        'login_id': 'fixture',
+        'exhibition_demo': true,
+      };
+      api.response = {
+        'success': true,
+        'data': {'access_token': 'demo.fixture', 'user': profile},
+      };
+      final visitor = await repository.loginDemo();
+      expect(api.method, 'POST');
+      expect(api.path, 'auth/demo');
+      expect(api.body, isNull);
+      expect(visitor.isStudent, isTrue);
+      expect(visitor.isDemo, isTrue);
+      api.response = {'success': true, 'data': profile};
+      expect((await repository.restoreSession())?.isDemo, isTrue);
+      expect(api.bearerToken, 'demo.fixture');
+    },
+  );
+
   test('login sends contract payload and stores token securely', () async {
     api.response = _loginResponse;
 

@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 @import './admin.css';
+@import './lost-found-review.css';
+@import './event-workflow.css';
+@import './feedback.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';

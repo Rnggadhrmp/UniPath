@@ -9,8 +9,8 @@
     $categoryName = $report->category?->name ?? 'Kategori tidak tersedia';
     $buildingName = $report->room?->floor?->building?->name ?? $report->building?->name;
     $floorLabel = $report->room?->floor?->label ?? $report->floor?->label;
-    $roomLabel = $report->room ? $report->room->name.($report->room->code ? ' ('.$report->room->code.')' : '') : null;
-    $primaryLocation = $report->room?->name ?? $report->location_detail ?? $buildingName ?? 'Lokasi belum dirinci';
+    $roomLabel = $report->room ? \App\Services\ExhibitionDirectory::historicalName($report).($report->room->code ? ' ('.$report->room->code.')' : '') : null;
+    $primaryLocation = \App\Services\ExhibitionDirectory::historicalName($report) ?? $report->location_detail ?? $buildingName ?? 'Lokasi belum dirinci';
     $secondaryLocation = collect([$buildingName, $floorLabel])->filter(fn ($v) => filled($v) && $v !== $primaryLocation)->implode(' · ') ?: 'Area fasilitas kampus';
     $reporterRoleLabel = match ($report->reporter?->role) {
         'student' => 'Mahasiswa',
@@ -38,7 +38,7 @@
 @endphp
 
 @section('content')
-@include('admin.partials.shell-start')
+@include('admin.partials.shell-start', ['localErrorSummary' => true])
 
 <div class="cm-root rep-root">
     {{-- Back Navigation --}}

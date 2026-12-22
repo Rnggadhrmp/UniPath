@@ -209,7 +209,9 @@ class CareStatus extends StatelessWidget {
 }
 
 class CareRow extends StatelessWidget {
+  final Widget? thumbnail;
   const CareRow({
+    this.thumbnail,
     super.key,
     required this.art,
     required this.title,
@@ -237,16 +239,17 @@ class CareRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: .11),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: CareArt(
-                art,
-                size: MediaQuery.sizeOf(context).width < 360 ? 48 : 64,
-              ),
-            ),
+            thumbnail ??
+                Container(
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: .11),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: CareArt(
+                    art,
+                    size: MediaQuery.sizeOf(context).width < 360 ? 48 : 64,
+                  ),
+                ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

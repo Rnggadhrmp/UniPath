@@ -33,7 +33,7 @@
 @endphp
 
 @section('content')
-@include('admin.partials.shell-start')
+@include('admin.partials.shell-start', ['localErrorSummary' => true])
 
 <div class="cm-root res-root">
     {{-- Back Navigation --}}
@@ -45,7 +45,7 @@
             <p class="cm-detail-eyebrow">Layanan · Detail Reservasi · Pengajuan #{{ $row->id }}</p>
             <h1>Pengajuan #{{ $row->id }}</h1>
             <p class="cm-detail-desc">
-                {{ $row->room?->name ?? 'Ruang tidak tersedia' }}
+                {{ \App\Services\ExhibitionDirectory::historicalName($row) ?? 'Ruang tidak tersedia' }}
                 @if ($row->room?->code) ({{ $row->room->code }}) @endif
                 · {{ $building?->name ?? 'Gedung tidak tersedia' }}
                 @if ($floor?->label) · {{ $floor->label }} @endif
@@ -115,7 +115,7 @@
                 <dl class="ev-detail-meta">
                     <div>
                         <dt>Ruangan</dt>
-                        <dd>{{ $row->room?->name ?? 'Ruang tidak tersedia' }} @if ($row->room?->code) · {{ $row->room->code }} @endif</dd>
+                        <dd>{{ \App\Services\ExhibitionDirectory::historicalName($row) ?? 'Ruang tidak tersedia' }} @if ($row->room?->code) · {{ $row->room->code }} @endif</dd>
                     </div>
                     <div>
                         <dt>Gedung &amp; Lantai</dt>

@@ -3,11 +3,13 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_providers.dart';
+import '../../auth/application/auth_controller.dart';
 import '../data/event_repository.dart';
 import '../domain/event_models.dart';
 
 final eventRepositoryProvider = Provider<EventRepository>(
   (ref) => EventRepository(
+    demo: ref.watch(demoSessionProvider),
     api: ref.watch(jsonApiProvider),
     binaryApi: ref.watch(binaryApiProvider),
   ),

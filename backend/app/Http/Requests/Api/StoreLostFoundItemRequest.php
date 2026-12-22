@@ -19,7 +19,7 @@ final class StoreLostFoundItemRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['type' => ['required', Rule::in(array_keys(LostFoundItem::TYPES))]] + LostFoundItemText::rules() + [
+        return ['type' => ['required', Rule::in(array_keys(LostFoundItem::TYPES))]] + LostFoundItemText::rules() + \App\Services\LostFoundMedia::rules() + [
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=1,min_height=1,max_width=4096,max_height=4096'],
         ];
     }

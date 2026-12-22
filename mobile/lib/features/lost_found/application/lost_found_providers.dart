@@ -9,6 +9,7 @@ import '../domain/lost_found_models.dart';
 final lostFoundRepositoryProvider = Provider<LostFoundRepository>((ref) {
   ref.watch(authControllerProvider.select((state) => state.user?.id));
   return LostFoundRepository(
+    demo: ref.watch(demoSessionProvider),
     api: ref.watch(jsonApiProvider),
     multipartApi: ref.watch(apiClientProvider),
     binaryApi: ref.watch(binaryApiProvider),

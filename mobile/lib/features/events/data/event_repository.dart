@@ -5,14 +5,21 @@ import '../../../core/network/json_api.dart';
 import '../domain/event_models.dart';
 
 class EventRepository {
-  const EventRepository({required this.api, required this.binaryApi});
+  const EventRepository({
+    required this.api,
+    required this.binaryApi,
+    this.demo = false,
+  });
+  final bool demo;
+  String _scope(String path) =>
+      demo ? '$path${path.contains('?') ? '&' : '?'}demo=public' : path;
   final JsonApi api;
   final BinaryApi binaryApi;
 
   Future<List<String>> getCategories() async {
     final response = await api.request(
       method: 'GET',
-      path: '/events/categories',
+      path: _scope('/events/categories'),
     );
     return _list(response['data']).whereType<String>().toList(growable: false);
   }
@@ -32,7 +39,7 @@ class EventRepository {
     if (keyword != null) query['q'] = keyword;
     final response = await api.request(
       method: 'GET',
-      path: '/events?${Uri(queryParameters: query).query}',
+      path: _scope('/events?${Uri(queryParameters: query).query}'),
     );
     final meta = _object(response['meta']);
     return CampusEventPage(
@@ -66,7 +73,7 @@ class EventRepository {
   Future<CampusEvent> getEvent(String id) async {
     final response = await api.request(
       method: 'GET',
-      path: '/events/${Uri.encodeComponent(id)}',
+      path: _scope('/events/${Uri.encodeComponent(id)}'),
     );
     return CampusEvent.fromJson(_object(response['data']));
   }
@@ -83,7 +90,7 @@ class EventRepository {
       throw const FormatException('Tautan poster kegiatan tidak valid.');
     }
     final response = await binaryApi.getBytes(
-      path: uri.path.substring('/api/v1'.length),
+      path: _scope(uri.path.substring('/api/v1'.length)),
     );
     if (!const {
           'image/jpeg',

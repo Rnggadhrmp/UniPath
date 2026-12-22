@@ -1,3 +1,5 @@
+import '../navigation/presentation/building_navigation_screen.dart';
+
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -9,6 +11,7 @@ import '../../core/theme/app_tokens.dart';
 import '../../core/widgets/campus_service_page.dart';
 import 'reservation_repository.dart';
 import 'smart_spaces_widgets.dart';
+import '../../core/widgets/service_feedback.dart';
 import 'space_form_widgets.dart';
 
 String _two(int n) => n.toString().padLeft(2, '0');
@@ -390,6 +393,11 @@ class _DetailState extends ConsumerState<ReservationDetailScreen> {
                     text: _interval(r),
                   ),
                   const SizedBox(height: 16),
+                  ExhibitionRoomLink(
+                    id: r.roomId,
+                    name: r.roomName,
+                    building: r.building,
+                  ),
                   Card(
                     margin: EdgeInsets.zero,
                     elevation: 1,
@@ -611,7 +619,11 @@ class _FormState extends ConsumerState<ReservationForm> {
       if (!mounted) return;
       ref.invalidate(reservationsPage);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Pengajuan #${r.id} tersimpan · ${r.status}')),
+        serviceFeedback(
+          context,
+          'Pengajuan #${r.id} tersimpan · ${r.status}',
+          FeedbackTone.success,
+        ),
       );
       Navigator.pop(context, true);
     } catch (e) {

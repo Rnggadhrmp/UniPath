@@ -225,6 +225,10 @@ class NavigationController extends Controller
             throw new NavigationGraphUnavailable(array_key_first($issues));
         }
 
+        if ($building->code === Building::EXHIBITION_NAVIGATION_CODE) {
+            $nodes->loadMissing('room.policy');
+        }
+
         return [
             'building_id' => (string) $building->getKey(),
             'graph_version' => (int) $building->graph_version,
@@ -256,7 +260,7 @@ class NavigationController extends Controller
                     'code' => $node->room->code,
                     'label' => $node->room->name,
                     'floor_id' => (string) $node->floor_id,
-                ])->values(),
+                ] + \App\Services\ExhibitionDirectory::details($building, $node->room))->values(),
         ];
     }
 

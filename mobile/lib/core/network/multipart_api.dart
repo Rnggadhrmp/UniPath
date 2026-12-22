@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+typedef UploadPart = ({Uint8List bytes, String name, String mime});
+
 class MultipartUpload {
   const MultipartUpload({
     required this.path,
@@ -9,6 +11,7 @@ class MultipartUpload {
     this.fileName,
     this.contentType,
     this.fileFieldName = 'photo',
+    this.photos = const [],
   });
 
   final String path;
@@ -18,6 +21,7 @@ class MultipartUpload {
   final String? fileName;
   final String? contentType;
   final String fileFieldName;
+  final List<UploadPart> photos;
 }
 
 abstract interface class MultipartApi {

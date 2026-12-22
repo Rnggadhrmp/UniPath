@@ -51,8 +51,19 @@ class AuthController extends Controller
             ], 401);
         }
 
+        return $this->issue($user);
+    }
+
+    public function demo(): JsonResponse
+    {
+        return $this->issue(\App\Services\ExhibitionDemo::student());
+    }
+
+    private function issue(User $user): JsonResponse
+    {
         $user->load(['studentProfile.studyProgram', 'studentProfile.campusClass', 'lecturerProfile.studyProgram']);
         $expiresAt = now()->addMinutes(max(1, (int) config('unipath.mobile_token_ttl_minutes', 43200)));
+        $prefix = $user->getConnection()->getTablePrefix();
         $token = $user->createToken('mobile', ['*'], $expiresAt)->plainTextToken;
 
         return response()->json([
@@ -60,7 +71,7 @@ class AuthController extends Controller
             'message' => 'Login berhasil.',
             'data' => [
                 'token_type' => 'Bearer',
-                'access_token' => $token,
+                'access_token' => $prefix === \App\Services\ExhibitionDemo::generation() ? "demo.$prefix.$token" : $token,
                 'user' => $this->userSummary($user),
             ],
         ]);
@@ -93,6 +104,7 @@ class AuthController extends Controller
     private function userSummary(User $user): array
     {
         return [
+            ...($user->getConnection()->getTablePrefix() === \App\Services\ExhibitionDemo::generation() ? ['exhibition_demo' => true] : []),
             'id' => (string) $user->getKey(),
             'role' => $user->role,
             'login_id' => $user->login_id,

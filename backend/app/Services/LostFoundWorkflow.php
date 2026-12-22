@@ -36,9 +36,9 @@ final class LostFoundWorkflow
      * a verified token for the route's report type. Locking the account serializes same-owner
      * submissions on InnoDB, and the unique item UUID independently prevents a second insertion.
      */
-    public function submitItem(User $reporter, array $data, ?string $photoPath, ?string $photoMime, ?string $portalSubmissionId = null): LostFoundItem
+    public function submitItem(User $reporter, array $data, ?string $photoPath, ?string $photoMime, ?string $portalSubmissionId = null, array $media = []): LostFoundItem
     {
-        return DB::transaction(function () use ($reporter, $data, $photoPath, $photoMime, $portalSubmissionId): LostFoundItem {
+        return DB::transaction(function () use ($reporter, $data, $photoPath, $photoMime, $portalSubmissionId, $media): LostFoundItem {
             $current = User::query()->lockForUpdate()->findOrFail($reporter->id);
             if ($portalSubmissionId !== null) {
                 throw_unless($current->role === 'student' && $current->is_active, AuthorizationException::class);
@@ -67,6 +67,10 @@ final class LostFoundWorkflow
                 'photo_path' => $photoPath,
                 'photo_mime_type' => $photoMime,
             ]);
+            if ($media) {
+                $item->item_media = $media;
+                $item->save();
+            }
             $item->histories()->create([
                 'actor_user_id' => $current->id,
                 'from_status' => null,
@@ -122,9 +126,54 @@ final class LostFoundWorkflow
         });
     }
 
-    public function moderateItem(LostFoundItem $item, User $admin, string $target, ?string $reason): LostFoundItem
+    public function managePhotos(LostFoundItem $item, User $admin, array $approved, ?string $main, string $revision): void
     {
-        return DB::transaction(function () use ($item, $admin, $target, $reason): LostFoundItem {
+        DB::transaction(function () use ($item, $admin, $approved, $main, $revision) {
+            $locked = LostFoundItem::lockForUpdate()->findOrFail($item->id);
+            $actor = User::lockForUpdate()->findOrFail($admin->id);
+            $this->assertAdmin($actor);
+            if ($locked->status !== 'published' || $locked->claims()->where('status', 'approved')->exists()) {
+                throw ValidationException::withMessages(['approved_images' => 'Laporan tidak lagi tersedia untuk publik.']);
+            }
+            $this->applyPhotos($locked, $actor, $approved, $main, $revision);
+            $locked->save();
+        });
+    }
+
+    private function applyPhotos(LostFoundItem $item, User $actor, array $approved, ?string $main, ?string $revision): void
+    {
+        $ids = array_column($item->gallery(false), 'id');
+        if (($ids || $revision) && ! hash_equals($item->photoRevision(), (string) $revision)) {
+            throw ValidationException::withMessages(['approved_images' => 'Foto sudah berubah. Muat ulang dan periksa kembali.']);
+        }
+        if (array_diff($approved, $ids) || ($main && ! in_array($main, $approved, true))) {
+            throw ValidationException::withMessages(['approved_images' => 'Pilih foto utama dari foto yang dicentang.']);
+        }
+        if (! $ids) {
+            return;
+        }
+        $media = $item->item_media;
+        $before = array_column($item->gallery(), 'id');
+        $now = now('UTC')->toIso8601String();
+        foreach ($media['images'] as $i => $image) {
+            if (in_array($image['id'], $approved, true)) {
+                $media['images'][$i] += ['approved_at' => $now, 'approved_by' => $actor->id];
+            } else {
+                unset($media['images'][$i]['approved_by'], $media['images'][$i]['approved_at']);
+            }
+        }
+        $media['main'] = $main ?? (array_values(array_intersect($ids, $approved))[0] ?? null);
+        $item->item_media = $media;
+        $after = array_column($item->gallery(), 'id');
+        if ($before !== $after || $item->status === 'submitted') {
+            $media['photo_history'][] = ['actor' => $actor->id, 'at' => $now, 'before' => $before, 'after' => $after];
+            $item->item_media = $media;
+        }
+    }
+
+    public function moderateItem(LostFoundItem $item, User $admin, string $target, ?string $reason, array $approved = [], ?string $main = null, ?string $revision = null): LostFoundItem
+    {
+        return DB::transaction(function () use ($item, $admin, $target, $reason, $approved, $main, $revision): LostFoundItem {
             $locked = LostFoundItem::query()->lockForUpdate()->findOrFail($item->id);
             $actor = User::query()->lockForUpdate()->findOrFail($admin->id);
             $this->assertAdmin($actor);
@@ -137,6 +186,9 @@ final class LostFoundWorkflow
             }
 
             $from = $locked->status;
+            if ($target === 'published') {
+                $this->applyPhotos($locked, $actor, $approved, $main, $revision);
+            }
             $locked->status = $target;
             if (in_array($target, ['published', 'rejected'], true)) {
                 $locked->reviewed_by_user_id = $actor->id;

@@ -6,19 +6,33 @@
     <article class="shell events-page student-service report-page lf-edition">
         <x-portal.back-link :href="route('portal.lost-found.mine')">Kembali ke laporan saya</x-portal.back-link>
         <header class="events-heading lf-heading lf-personal">
-            @include('portal.lost-found.illustration', ['category' => $item->category])
+            @unless ($photos = $item->visibleGallery())
+                @include('portal.lost-found.illustration', ['category' => $item->category])
+            @endunless
             @include('portal.lost-found.public-labels')
             <h1>{{ $item->title }}</h1>
             <span class="event-status" data-lf-status="{{ $item->status }}">{{ \App\Models\LostFoundItem::STATUSES[$item->status] ?? 'Status tidak tersedia' }}</span>
         </header>
         @if (session('submittedLostFoundItem') === $item->public_id)
-            <p class="agenda-message student-message student-success" role="status">
+            <p class="up-feedback" data-tone="success" role="status">
                 {{ $item->item_type === 'found' ? 'Laporan barang temuan telah diterima.' : 'Laporan barang hilang telah diterima.' }}
                 Status laporan dapat dilihat di halaman ini.
             </p>
         @endif
+        @if ($photos)
+            <div class="lf-owner-media">@include('portal.lost-found.gallery', ['photos' => $photos])</div>
+        @endif
+        @if ($message = $item->ownerPhotoStatus())
+            <p class="up-feedback" data-tone="info"><strong>Foto barang</strong> {{ $message }}</p>
+        @endif
         <div class="event-detail-grid lf-card">
             <dl class="event-facts">
+                @foreach (\App\Services\LostFoundMedia::LABELS as $key => $label)
+                    @if (filled($item->item_media['fields'][$key] ?? null))
+                        <dt>{{ $label }}</dt>
+                        <dd>{{ $item->item_media['fields'][$key] }}</dd>
+                    @endif
+                @endforeach
                 <dt>Tanggal kejadian</dt>
                 <dd>
                     @if ($item->incident_date)

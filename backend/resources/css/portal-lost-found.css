@@ -303,3 +303,100 @@
         & li:last-child a.lf-record { padding-bottom: 0 }
     }
 }
+
+.lf-edition .lf-drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:24px 12px;cursor:pointer;border:1px dashed currentColor;background:var(--accent-soft);color:var(--ink);border-radius:18px}
+.lf-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.lf-drop:focus-within,.lf-photos [aria-current=true]{outline:3px solid var(--accent);outline-offset:3px}
+[data-lf-upload]{container-type:inline-size}
+.lf-photo-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+[data-lf-count]{font-size:.875rem;font-weight:700;color:var(--accent)}
+.lf-edition .lf-drop{margin-top:12px}
+.lf-edition .lf-drop[hidden]{display:none}
+.lf-picks:not(:empty){
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:12px;
+    margin:16px 0;
+}
+.lf-pick{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(44px,1fr));
+    gap:8px;
+    padding:8px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:16px;
+}
+.lf-pick img{grid-column:1/-1;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.lf-picks button{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    min-width:44px;
+    min-height:44px;
+    padding:4px;
+    border:1px solid transparent;
+    border-radius:10px;
+    font:inherit;
+    font-size:.8125rem;
+    font-weight:700;
+    line-height:1.4;
+    color:var(--accent);
+    background:var(--accent-soft);
+    cursor:pointer;
+}
+.lf-picks svg{width:18px;height:18px;flex:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.lf-picks [data-remove]{background:var(--error-soft);color:var(--error)}
+.lf-picks .lf-slot{flex-direction:column;padding:12px 4px;min-height:96px;border:1px dashed currentColor;border-radius:16px;background:var(--surface)}
+.lf-picks button:is(:hover,:active){border-color:currentColor}
+.lf-picks button:active{box-shadow:inset 0 0 0 1px currentColor}
+.lf-picks button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@container (max-width: 560px){
+    .lf-pick span{display:none}
+}
+@container (max-width: 380px){
+    .lf-picks:not(:empty){grid-template-columns:1fr;gap:8px}
+    .lf-pick{grid-template-columns:minmax(44px,1fr) 44px 44px;align-items:center}
+    .lf-pick img{grid-column:auto;max-width:72px}
+    .lf-picks .lf-slot{min-height:56px;flex-direction:row}
+}
+.lf-photos>div{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+.lf-photos [data-slide] img,.lf-edition .lf-item-photo{display:block;object-fit:cover;border-radius:14px}
+.lf-photos button{min-height:44px;min-width:44px;padding:6px;border-radius:12px;background:var(--surface);color:var(--ink);cursor:pointer;border:1px solid var(--line)}
+.lf-photos{min-width:0;width:100%}
+.lf-full img{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--surface);border-radius:20px}
+.lf-photos dialog{margin:auto;max-width:100vw;max-height:100dvh;width:100vw;height:100dvh;background:#141021;text-align:center;padding:8px;border:none}
+.lf-photos dialog img{display:block;object-fit:contain;width:100%;height:calc(100% - 100px)}
+.lf-photos dialog button{font-size:24px;margin-inline:6px}
+.lf-photos [data-slide]{border-radius:14px}
+[data-lf-upload] progress{width:100%;accent-color:var(--accent)}
+[data-lf-error]:not(:empty){padding:12px;border-left:4px solid currentColor;color:var(--ink)}
+
+/* Detail barang publik */
+.lf-visual {min-width:0;margin-bottom:20px}
+.lf-visual [hidden] {display:none!important}
+.lf-visual .lf-full {display:block}
+.lf-visual .lf-full img {object-fit:contain}
+.lf-visual .lf-photos [data-slide] img {width:68px;height:68px}
+.lf-record {container-type:inline-size;display:grid;gap:20px;overflow-wrap:anywhere}
+.lf-edition .lf-record h1 {font-size:clamp(1.75rem,2.5vw,2.5rem);line-height:1.2;letter-spacing:-.04em;margin:10px 0 0}
+.lf-edition .lf-record h2 {font-size:1.0625rem;font-weight:750;letter-spacing:-.02em;line-height:1.4;margin:0 0 10px}
+.lf-spec {padding:18px 20px;background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.lf-spec dl,.lf-spec dd,.lf-copy p {margin:0}
+.lf-spec dl>div {display:grid;grid-template-columns: minmax(145px,38%) minmax(0,1fr);gap:16px;align-items:baseline;padding:10px 0;font-size:.9375rem;line-height:1.55}
+.lf-spec dl>div+div {border-top:1px solid var(--line)}
+.lf-spec dl>div:last-child {padding-bottom:0}
+.lf-spec dt {display:flex;gap:9px;align-items:center;color:var(--muted);font-weight:500}
+.lf-spec svg {width:17px;height:17px;flex:none;color:var(--accent)}
+.lf-spec dd {font-weight:650;color:var(--ink)}
+.lf-copy p {white-space:pre-line;line-height:1.7}
+.lf-record .campus-report-actions {padding:18px 0 0;border:0;border-top:1px solid var(--line)}
+@container (max-width:400px){
+    .lf-spec {padding:16px}
+    .lf-spec dl>div {grid-template-columns:1fr;gap:4px}
+    .lf-spec dd {padding-left:26px}
+}
+
+.lf-owner-media {max-width:480px;margin:16px auto}
+.lf-record-title .lf-item-photo {width:64px;height:64px;flex:none}

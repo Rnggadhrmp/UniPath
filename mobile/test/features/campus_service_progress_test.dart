@@ -1,3 +1,5 @@
+import 'package:unipath/core/network/multipart_api.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -115,6 +117,13 @@ void main() {
         final send = find.text(
           claim ? 'Kirim klaim untuk ditinjau' : 'Kirim untuk ditinjau',
         );
+        if (send.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(
+            send,
+            220,
+            scrollable: find.byType(Scrollable).first,
+          );
+        }
         await tester.ensureVisible(send);
         await tester.pumpAndSettle();
         final point = tester.getCenter(send);
@@ -169,6 +178,8 @@ class _PendingLostFound extends Fake implements LostFoundRepository {
     required String description,
     required String location,
     required String incidentDate,
+    List<UploadPart> photos = const [],
+    Map<String, String> traits = const {},
     Uint8List? photo,
     String? fileName,
     String? contentType,

@@ -11,6 +11,7 @@ class CampusEvent {
     required this.location,
     required this.posterUrl,
     required this.informationUrl,
+    this.registration,
     this.description,
     this.building,
   });
@@ -26,6 +27,7 @@ class CampusEvent {
   final String location;
   final String? posterUrl;
   final String? informationUrl;
+  final Map<String, dynamic>? registration;
   final String? description;
   final EventBuilding? building;
 
@@ -41,6 +43,7 @@ class CampusEvent {
     location: _requiredString(json, 'location'),
     posterUrl: _optionalString(json['poster_url']),
     informationUrl: _optionalString(json['information_url']),
+    registration: json['registration'] as Map<String, dynamic>?,
     description: _optionalString(json['description']),
     building: json['building'] is Map<String, dynamic>
         ? EventBuilding.fromJson(json['building'] as Map<String, dynamic>)

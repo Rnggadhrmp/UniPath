@@ -121,6 +121,24 @@ class ApiClient implements JsonApi, BinaryApi, MultipartApi {
         ..add(upload.bytes!)
         ..add(utf8.encode('\r\n'));
     }
+    for (final part in upload.photos) {
+      final name = part.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+      if (!const [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+      ].contains(part.mime)) {
+        throw const ApiException(failure: ApiFailure.unexpected);
+      }
+      body
+        ..add(
+          utf8.encode(
+            '--$boundary\r\nContent-Disposition: form-data; name="photos[]"; filename="$name"\r\nContent-Type: ${part.mime}\r\n\r\n',
+          ),
+        )
+        ..add(part.bytes)
+        ..add(utf8.encode('\r\n'));
+    }
     body.add(utf8.encode('--$boundary--\r\n'));
     try {
       final request = await _httpClient

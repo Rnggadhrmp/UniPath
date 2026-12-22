@@ -6,11 +6,13 @@ use App\Http\Middleware\EnsureStudentPortalSession;
 use App\Http\Requests\LostFoundItemText;
 use App\Models\LostFoundItem;
 use App\Services\LostFoundWorkflow;
+use App\Services\LostFoundMedia;
 use App\Support\StudentSubmissionToken;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Session\TokenMismatchException;
@@ -31,7 +33,7 @@ final class StudentLostFoundSubmissionController extends Controller
     }
 
     /** The session supplies the owner and the static route default supplies the report type. */
-    public function store(Request $request, LostFoundWorkflow $workflow, string $reportType): Response|RedirectResponse
+    public function store(Request $request, LostFoundWorkflow $workflow, string $reportType): Response|RedirectResponse|JsonResponse
     {
         $body = $request->request->all();
         $csrf = $body['_token'] ?? null;
@@ -42,8 +44,11 @@ final class StudentLostFoundSubmissionController extends Controller
 
         $student = $request->user('student');
         $studentId = (string) $student->id;
-        $rules = LostFoundItemText::rules();
+        $rules = LostFoundItemText::rules() + LostFoundMedia::rules();
         $fields = array_intersect_key($body, $rules);
+        if ($request->hasFile('photos') || isset($request->allFiles()['photos'])) {
+            $fields['photos'] = $request->file('photos');
+        }
         $token = $body['_submission'] ?? null;
         $purpose = $this->purpose($reportType);
         $submissionId = StudentSubmissionToken::submissionId($token, $purpose, $studentId);
@@ -62,8 +67,8 @@ final class StudentLostFoundSubmissionController extends Controller
         $validator->after(function (FormValidator $validator) use ($request, $body, $rules, $fields, $submissionId): void {
             LostFoundItemText::checkIncidentDate($validator, $fields['incident_date'] ?? null);
 
-            if ($request->allFiles() !== [] || array_key_exists('photo', $body)) {
-                $validator->errors()->add('form', 'Formulir ini hanya menerima laporan teks. Hapus lampiran dan coba kembali.');
+            if (array_diff_key($request->allFiles(), ['photos' => true]) !== [] || array_key_exists('photo', $body)) {
+                $validator->errors()->add('form', 'Hapus lampiran yang tidak dikenali dan coba kembali.');
             } elseif (array_diff_key($body, $rules, ['_token' => true, '_submission' => true]) !== []) {
                 $validator->errors()->add('form', 'Ada isian yang tidak dikenali. Gunakan kolom yang tersedia pada formulir ini.');
             }
@@ -78,7 +83,9 @@ final class StudentLostFoundSubmissionController extends Controller
         }
 
         try {
-            $item = $workflow->submitItem($student, $validator->validated() + ['type' => $reportType], null, null, portalSubmissionId: $submissionId);
+            $item = app(LostFoundMedia::class)->submit($workflow, $student, $validator->validated() + ['type' => $reportType], $submissionId);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return $this->form($reportType, $formToken, $fields, $e->validator->errors(), 422);
         } catch (AuthorizationException|ModelNotFoundException) {
             EnsureStudentPortalSession::revoke($request);
 
@@ -89,6 +96,12 @@ final class StudentLostFoundSubmissionController extends Controller
 
             return $this->form($reportType, $token, $fields, status: 503,
                 error: 'Penyimpanan laporan belum dapat dikonfirmasi. Coba kirim kembali dari formulir ini.');
+        }
+
+        if ($request->expectsJson()) {
+            $request->session()->flash('submittedLostFoundItem', $item->public_id);
+
+            return response()->json(['redirect' => route('portal.lost-found.mine.show', $item->public_id)]);
         }
 
         return redirect()->route('portal.lost-found.mine.show', $item->public_id, 303)

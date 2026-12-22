@@ -181,7 +181,14 @@ void main() {
     await open(t);
     await tap(t, 'Mulai Navigasi AR');
     await ready(t);
+    final frame = find.byWidgetPredicate(
+      (widget) =>
+          widget is Image &&
+          widget.image == const ExactAssetImage('assets/photo_mm/0.webp'),
+    );
+    final pixels = t.widget<Image>(frame);
     await t.pump(const Duration(milliseconds: 2500));
+    expect(t.widget<Image>(frame), same(pixels));
     await tap(t, 'Jeda');
     final frozen = guidance(t);
     expect(frozen.progress, closeTo(2500 / 3100, .01));
@@ -309,6 +316,18 @@ void main() {
         size: dark ? const Size(421, 937) : const Size(390, 844),
       );
       await open(t);
+      var impacts = 0;
+      final messenger = t.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate' &&
+            call.arguments == 'HapticFeedbackType.lightImpact') {
+          impacts++;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
       final suffix = dark ? 'dark' : 'light';
       await shot(t, 'entry-$suffix');
       await tap(t, 'Mulai Navigasi AR');
@@ -330,9 +349,13 @@ void main() {
         await t.pump(Duration(milliseconds: durations[i] - 1000 + 17));
         await t.pump();
       }
-      expect(find.text('Simulasi selesai'), findsOneWidget);
+      await t.pumpAndSettle();
+      expect(find.text('Anda telah sampai!'), findsOneWidget);
+      expect(find.text('Lab. Multimedia FTK61'), findsOneWidget);
+      expect(find.text('Selesai'), findsOneWidget);
+      expect(impacts, 1);
       await shot(t, 'finish-$suffix');
-      await tap(t, 'Putar ulang');
+      await tap(t, 'Ulangi Navigasi');
       expect(find.text('01 / 08'), findsOneWidget);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
@@ -340,6 +363,7 @@ void main() {
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       expect(find.byType(PhotoNavigation), findsNothing);
+      expect(impacts, 1);
     });
   }
   testWidgets('Pause, inspect, step, resume, rate, inactive and exit', (
@@ -386,6 +410,35 @@ void main() {
     expect(t.takeException(), isNull);
     expect(guidance(t).reduced, isTrue);
     await shot(t, 'small');
+  });
+  testWidgets('Paused final scene waits for completion with reduced motion', (
+    t,
+  ) async {
+    await show(t, size: const Size(320, 568), large: true);
+    await open(t);
+    await tap(t, 'Mulai Navigasi AR');
+    await ready(t);
+    await tap(t, 'Jeda');
+    for (var i = 0; i < 7; i++) {
+      final next = find.byTooltip('Lokasi berikutnya');
+      await t.ensureVisible(next);
+      await t.tap(next);
+      await ready(t);
+    }
+    await t.pump(const Duration(seconds: 5));
+    expect(find.text('08 / 08'), findsOneWidget);
+    expect(find.text('Anda telah sampai!'), findsNothing);
+    await t.ensureVisible(find.text('Lanjutkan'));
+    await tap(t, 'Lanjutkan');
+    await t.pump(const Duration(seconds: 4));
+    await t.pumpAndSettle();
+    expect(find.text('Anda telah sampai!'), findsOneWidget);
+    await t.ensureVisible(find.text('Selesai'));
+    await t.pumpAndSettle();
+    await tap(t, 'Selesai');
+    await t.pumpAndSettle();
+    expect(find.text('Mulai Navigasi AR'), findsOneWidget);
+    expect(find.text('Anda telah sampai!'), findsNothing);
   });
   testWidgets('Missing photo allows leaving and retrying', (t) async {
     await show(t);

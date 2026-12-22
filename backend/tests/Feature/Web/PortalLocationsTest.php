@@ -120,6 +120,10 @@ class PortalLocationsTest extends TestCase
         $this->node($active, $isolated, 'room');
         DB::table('navigation_edges')->insert(['source_node_id' => $entry, 'target_node_id' => $destination]);
 
+        $this->get('/lokasi/TEST-LANTAI/ruang/'.$room)->assertOk()->assertSee('<em>Ruang publik</em>');
+        $this->get('/lokasi/TEST-LANTAI/ruang/'.$isolated)->assertNotFound()->assertDontSee('Ruang tidak terjangkau');
+        $this->get('/lokasi/TEST-LANTAI/ruang/invalid')->assertNotFound();
+
         $this->get('/lokasi/TEST-LANTAI')->assertOk()
             ->assertSeeInOrder(['<title>', e($name).' · Lokasi kampus', '</title>'], false)
             ->assertSee('<b>Penanda deskripsi</b>')->assertSee('<em>Lantai aktif</em>')->assertSee('<em>Ruang publik</em>')
@@ -128,7 +132,7 @@ class PortalLocationsTest extends TestCase
             ->assertDontSee('Lantai tersembunyi')->assertDontSee('Lantai terhapus')
             ->assertDontSee('Ruang tidak terjangkau')->assertDontSee('Ruang belum terhubung')->assertDontSee('Ruang nonaktif')
             ->assertDontSee('denah-privat.png')->assertDontSee('foto-privat.png')->assertDontSee('kode-node-internal')
-            ->assertDontSee('/api/v1/')->assertSee('gunakan aplikasi UniPath Android');
+            ->assertDontSee('/api/v1/')->assertSee('melalui aplikasi UniPath Android');
 
         DB::table('navigation_edges')->update(['is_active' => false]);
         $this->get('/lokasi/TEST-LANTAI')->assertOk()->assertSee('<em>Lantai aktif</em>')

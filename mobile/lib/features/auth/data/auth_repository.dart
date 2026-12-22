@@ -48,6 +48,15 @@ class RemoteAuthRepository implements AuthRepository {
       path: 'auth/login',
       body: {'login_id': loginId, 'password': password},
     );
+    return _accept(response);
+  }
+
+  Future<AuthUser> loginDemo() async {
+    final response = await api.request(method: 'POST', path: 'auth/demo');
+    return _accept(response);
+  }
+
+  Future<AuthUser> _accept(Map<String, dynamic> response) async {
     final data = _requiredMap(response['data'], 'data');
     final token = data['access_token'];
     if (token is! String || token.isEmpty) {

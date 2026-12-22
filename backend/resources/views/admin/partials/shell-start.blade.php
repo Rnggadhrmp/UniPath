@@ -62,7 +62,7 @@
         @if (session('status'))
             <p role="status" class="admin-flash-success mb-5">{{ session('status') }}</p>
         @endif
-        @if ($errors->any())
+        @if ($errors->any() && empty($localErrorSummary))
             <div role="alert" class="admin-message mb-5">
                 <p class="font-semibold">Periksa kembali isian yang ditandai.</p>
                 <ul class="mt-1 list-disc space-y-1 pl-5">

@@ -41,10 +41,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedIndex = 0;
   final _visited = <int>{0};
 
-  void _selectTab(int index) => setState(() {
-    _visited.add(index);
-    _selectedIndex = index;
-  });
+  void _selectTab(int index) {
+    if (index == _selectedIndex) return;
+    setState(() {
+      _visited.add(index);
+      _selectedIndex = index;
+    });
+  }
+
   bool? _homeVisible;
   bool _routeCovered = false;
   late final AppLifecycleListener _lifecycle;
@@ -69,7 +73,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final authState = ref.watch(authControllerProvider);
+    final authError = ref.watch(authControllerProvider.select((s) => s.error));
     final user = widget.user;
     final isGuest = user == null;
     final homeVisible =
@@ -117,121 +121,127 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if (!_visited.contains(tab))
                 const SizedBox.shrink()
               else
-                switch (tab) {
-                  1 => const NavigationDiscoveryScreen(embedded: true),
-                  2 => AssistantScreen(
-                    key: ValueKey(user?.id),
-                    onBack: () => _selectTab(0),
-                    onLogin: () => ref
-                        .read(authControllerProvider.notifier)
-                        .continueToLogin(),
-                  ),
-                  3 => const CampusEventsScreen(),
-                  4 => CampusRouteSurface(
-                    child: AccountOverview(user, key: ObjectKey(user)),
-                  ),
-                  // Pushed routes choose their own theme while legacy screens still use the shell fallback.
-                  _ => AnnotatedRegion<SystemUiOverlayStyle>(
-                    value:
-                        (darkDashboard
-                                ? SystemUiOverlayStyle.light
-                                : SystemUiOverlayStyle.dark)
-                            .copyWith(
-                              systemNavigationBarColor:
-                                  dashboardTheme.scaffoldBackgroundColor,
-                            ),
-                    child: Theme(
-                      data: dashboardTheme,
-                      child: _HomeDashboard(
-                        user: user,
-                        authError: authState.error,
-                        notificationBell: isGuest
-                            ? null
-                            : _NotificationBell(
-                                onPressed: () => Navigator.of(context)
-                                    .push<void>(
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            const NotificationCenter(),
+                TickerMode(
+                  enabled: tab == _selectedIndex,
+                  child: switch (tab) {
+                    1 => const NavigationDiscoveryScreen(embedded: true),
+                    2 => AssistantScreen(
+                      key: ValueKey(user?.id),
+                      onBack: () => _selectTab(0),
+                      onLogin: () => ref
+                          .read(authControllerProvider.notifier)
+                          .continueToLogin(),
+                    ),
+                    3 => const CampusEventsScreen(),
+                    4 => CampusRouteSurface(
+                      child: AccountOverview(user, key: ObjectKey(user)),
+                    ),
+                    // Pushed routes choose their own theme while legacy screens still use the shell fallback.
+                    _ => AnnotatedRegion<SystemUiOverlayStyle>(
+                      value:
+                          (darkDashboard
+                                  ? SystemUiOverlayStyle.light
+                                  : SystemUiOverlayStyle.dark)
+                              .copyWith(
+                                systemNavigationBarColor:
+                                    dashboardTheme.scaffoldBackgroundColor,
+                              ),
+                      child: Theme(
+                        data: dashboardTheme,
+                        child: _HomeDashboard(
+                          user: user,
+                          authError: authError,
+                          notificationBell: isGuest
+                              ? null
+                              : _NotificationBell(
+                                  onPressed: () => Navigator.of(context)
+                                      .push<void>(
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const NotificationCenter(),
+                                        ),
                                       ),
-                                    ),
-                              ),
-                        onSearchTap: () => Navigator.of(context).push<void>(
-                          MaterialPageRoute(
-                            builder: (_) => const CampusSearchScreen(),
-                          ),
-                        ),
-                        onNavigationTap: () => Navigator.of(context).push<void>(
-                          MaterialPageRoute(
-                            builder: (_) => const NavigationDiscoveryScreen(
-                              selectForQr: true,
-                            ),
-                          ),
-                        ),
-                        onReportingTap: () {
-                          if (isGuest) {
-                            ref
-                                .read(authControllerProvider.notifier)
-                                .continueToLogin();
-                            return;
-                          }
-                          Navigator.of(context).push(
+                                ),
+                          onSearchTap: () => Navigator.of(context).push<void>(
                             MaterialPageRoute(
-                              builder: (_) => const MyReportsScreen(),
+                              builder: (_) => const CampusSearchScreen(),
                             ),
-                          );
-                        },
-                        onEventsTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const CampusEventsScreen(),
                           ),
-                        ),
-                        onReservationTap: () {
-                          if (isGuest) {
-                            ref
-                                .read(authControllerProvider.notifier)
-                                .continueToLogin();
-                            return;
-                          }
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const ReservationsScreen(),
-                            ),
-                          );
-                        },
-                        onClassFinderTap: () {
-                          if (isGuest) {
-                            ref
-                                .read(authControllerProvider.notifier)
-                                .continueToLogin();
-                            return;
-                          }
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => ClassroomFinderScreen(
-                                onLogin: () => ref
-                                    .read(authControllerProvider.notifier)
-                                    .continueToLogin(),
+                          onNavigationTap: () =>
+                              Navigator.of(context).push<void>(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const NavigationDiscoveryScreen(
+                                        selectForQr: true,
+                                      ),
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                        onLostFoundTap: () => Navigator.of(context).push<void>(
-                          MaterialPageRoute(
-                            builder: (_) => LostFoundScreen(
-                              requireLogin: () => ref
+                          onReportingTap: () {
+                            if (isGuest) {
+                              ref
                                   .read(authControllerProvider.notifier)
-                                  .continueToLogin(),
+                                  .continueToLogin();
+                              return;
+                            }
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const MyReportsScreen(),
+                              ),
+                            );
+                          },
+                          onEventsTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const CampusEventsScreen(),
                             ),
                           ),
+                          onReservationTap: () {
+                            if (isGuest) {
+                              ref
+                                  .read(authControllerProvider.notifier)
+                                  .continueToLogin();
+                              return;
+                            }
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const ReservationsScreen(),
+                              ),
+                            );
+                          },
+                          onClassFinderTap: () {
+                            if (isGuest) {
+                              ref
+                                  .read(authControllerProvider.notifier)
+                                  .continueToLogin();
+                              return;
+                            }
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ClassroomFinderScreen(
+                                  onLogin: () => ref
+                                      .read(authControllerProvider.notifier)
+                                      .continueToLogin(),
+                                ),
+                              ),
+                            );
+                          },
+                          onLostFoundTap: () =>
+                              Navigator.of(context).push<void>(
+                                MaterialPageRoute(
+                                  builder: (_) => LostFoundScreen(
+                                    requireLogin: () => ref
+                                        .read(authControllerProvider.notifier)
+                                        .continueToLogin(),
+                                  ),
+                                ),
+                              ),
+                          onLoginTap: () => ref
+                              .read(authControllerProvider.notifier)
+                              .continueToLogin(),
                         ),
-                        onLoginTap: () => ref
-                            .read(authControllerProvider.notifier)
-                            .continueToLogin(),
                       ),
                     ),
-                  ),
-                },
+                  },
+                ),
           ],
         ),
         bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0

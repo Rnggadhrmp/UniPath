@@ -203,6 +203,9 @@
                                         <a class="admin-action {{ $needsAttention ? 'admin-action-primary' : '' }}" href="{{ route('admin.lost-found.show', $item) }}">
                                             {{ $needsAttention ? 'Tinjau laporan' : 'Lihat detail' }}
                                         </a>
+                                        @if ($item->status === 'published' && $item->gallery(false))
+                                            <a class="admin-action" href="{{ route('admin.lost-found.show', $item) }}#kelola-foto">Kelola Foto</a>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

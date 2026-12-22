@@ -35,7 +35,51 @@ final class MobileAssistantTest extends TestCase
             ->assertJsonPath('data.source', 'local')
             ->assertJsonPath('data.items.0.title', 'Agenda publik uji')
             ->assertJsonCount(1, 'data.items');
+        $this->travelTo(now()->parse('2026-12-17 18:00:00 UTC'));
+        $this->postJson('/api/v1/assistant/ask', ['question' => 'Apa saja agenda kampus hari ini?'])
+            ->assertOk()->assertJsonPath('data.source', 'local')
+            ->assertJsonPath('data.items.0.title', 'Agenda publik uji')
+            ->assertJsonCount(1, 'data.items');
         Http::assertNothingSent();
+    }
+
+    public function test_student_service_instructions_are_answered_locally(): void
+    {
+        $this->withToken(User::factory()->create()->createToken('mobile')->plainTextToken);
+        foreach ([
+            'Bagaimana cara reservasi ruangan?' => 'Cari Ruang',
+            'Di mana saya bisa melaporkan barang hilang?' => 'Lost & Found',
+        ] as $question => $expected) {
+            $response = $this->postJson('/api/v1/assistant/ask', compact('question'))
+                ->assertOk()->assertJsonPath('data.source', 'local')->assertJsonPath('data.pending', null);
+            $this->assertStringContainsString($expected, $response->json('data.message'));
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_remembered_permission_is_scoped_to_account_and_revocable(): void
+    {
+        config(['campus_assistant.enabled' => true, 'campus_assistant.provider' => 'gemini',
+            'campus_assistant.model' => 'gemini-test', 'campus_assistant.gemini_key' => 'synthetic-test-key']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response('', 503)]);
+        $user = User::factory()->create(['name' => 'Akuncontoh Sintetis']);
+        $this->withToken($user->createToken('mobile')->plainTextToken);
+        $ask = ['question' => 'Di mana gedung itu?'];
+        $url = '/api/v1/assistant/';
+        $first = $this->postJson($url.'ask', $ask);
+        $this->postJson($url.'confirm', ['pending' => $first->json('data.pending.token'),
+            'consent' => true, 'remember' => true])->assertServiceUnavailable();
+        $this->app['auth']->forgetGuards();
+        $this->withToken(User::factory()->create()->createToken('mobile')->plainTextToken)
+            ->postJson($url.'ask', $ask)->assertJsonPath('data.kind', 'consent_required');
+        $this->app['auth']->forgetGuards();
+        $this->withToken($user->createToken('mobile')->plainTextToken)
+            ->postJson($url.'ask', ['question' => 'Agenda untuk akuncontoh-sintetis?'])
+            ->assertOk()->assertJsonPath('data.kind', 'message')->assertJsonPath('data.pending', null);
+        $this->postJson($url.'ask', $ask)->assertServiceUnavailable();
+        $this->postJson($url.'revoke')->assertOk();
+        $this->postJson($url.'ask', $ask)->assertJsonPath('data.kind', 'consent_required');
+        Http::assertSentCount(2);
     }
 
     public function test_consent_is_per_token_single_use_and_provider_failure_does_not_retry(): void

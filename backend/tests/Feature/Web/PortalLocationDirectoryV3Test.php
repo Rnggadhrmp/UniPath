@@ -33,8 +33,8 @@ class PortalLocationDirectoryV3Test extends TestCase
         $this->assertStringContainsString('loc-directory-pane', $html);
         $this->assertStringContainsString('loc-support-pane', $html);
         $this->assertStringContainsString('ILUSTRATIF · BUKAN PETA FAKTUAL', $html);
-        $this->assertStringContainsString('Thumbnail: ilustrasi arsitektural (bukan foto faktual FT UNP)', $html);
-        $this->assertStringContainsString('gunakan aplikasi UniPath Android', $html);
+        $this->assertStringContainsString('Ilustrasi arsitektur gedung', $html);
+        $this->assertStringContainsString('melalui aplikasi UniPath Android', $html);
         $this->assertStringContainsString('data-loc-variant="elektro"', $html);
         $this->assertStringNotContainsString('aria-label="Hapus pencarian"', $html);
     }

@@ -21,7 +21,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(prepend: [ScopePortalSession::class]);
+        $scope = \App\Http\Middleware\ScopeExhibition::class;
+        $middleware->web(prepend: [ScopePortalSession::class], append: [$scope]);
+        $middleware->api(prepend: [$scope]);
+        $middleware->appendToPriorityList(\Illuminate\Session\Middleware\StartSession::class, $scope);
         $middleware->redirectGuestsTo(fn (Request $request): string => route(
             $request->routeIs('portal.account', 'portal.logout') ? 'portal.login' : 'admin.login',
         ));

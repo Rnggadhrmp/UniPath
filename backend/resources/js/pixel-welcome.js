@@ -34,7 +34,7 @@ function mount(host, shadow) {
   let disposed = false, leaving = false, exitFrame = 0;
   const steps = [
     ["Jelajahi Kampus", "Cari gedung dan ruang di direktori kampus berdasarkan nama atau kode.", "Direktori", "Lokasi"],
-    ["Temukan Arah", "Pilih titik awal dan tujuan di Android. Dijkstra menghitung rute di dalam gedung.", "Denah", "Rute indoor"],
+    ["Temukan Arah", "Ikuti rute Dijkstra di denah atau coba simulasi AR berbasis foto menuju FTK61.", "Denah", "Rute indoor"],
     ["Tetap Terhubung", "Lihat agenda kampus dan pilih tanggal di kalender untuk menemukan kegiatan.", "Agenda", "Kalender"],
     ["Akses Layanan", "Cari ruang, ajukan reservasi, laporkan kerusakan fasilitas atau barang hilang dan temuan.", "Ruang", "Pelaporan"],
     ["Asisten Kampus AI", "Tanyakan lokasi, agenda, atau ruang kosong dengan bahasa sehari-hari.", "Asisten", "Pencarian"]

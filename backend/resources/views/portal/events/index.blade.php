@@ -58,6 +58,9 @@
                     <a class="ag-period-tab" href="{{ route('portal.events.index') }}" @if (! $past) aria-current="true" @endif>Akan datang dan berlangsung</a>
                     <a class="ag-period-tab" href="{{ route('portal.events.index', ['periode' => 'lampau']) }}" @if ($past) aria-current="true" @endif>Acara lampau</a>
                 </nav>
+                @if($events !== null && \App\Models\EventRegistrationSetting::enabled())
+                <nav class="ew-links" aria-label="Agenda mahasiswa"><a href="{{ route('agenda.form') }}">Ajukan Agenda</a><a href="{{ route('agenda.submissions') }}">Riwayat pengajuan</a><a href="{{ route('agenda.registrations') }}">Event Saya</a></nav>
+                @endif
                 <p class="ag-order-note">
                     {{ $past ? 'Urut selesai terbaru · maks. 8 acara per halaman' : 'Urut mulai terdekat · maks. 8 acara per halaman' }}
                 </p>

@@ -39,7 +39,7 @@ class ClassroomFinder
         $schedules = fn ($q) => $q->where('is_active', true)->whereHas('academicPeriod', $period);
         $replacementRooms = ScheduleException::query()
             ->join('class_schedules', 'class_schedules.id', '=', 'schedule_exceptions.class_schedule_id')
-            ->selectRaw('COALESCE(replacement_room_id, class_schedules.room_id)')
+            ->selectRaw('COALESCE(replacement_room_id, '.\Illuminate\Support\Facades\DB::connection()->getQueryGrammar()->wrap('class_schedules.room_id').')')
             ->where('action', 'replace')->where('replacement_date', $date)
             ->where('class_schedules.is_active', true)
             ->where('replacement_start_time', '<', $input['end_time'])->where('replacement_end_time', '>', $input['start_time']);

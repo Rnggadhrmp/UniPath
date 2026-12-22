@@ -20,6 +20,9 @@ class LostFoundItem {
     this.status,
     this.statusLabel,
     this.photoUrl,
+    this.images = const [],
+    this.photoStatus,
+    this.traits = const {},
     this.rejectionReason,
     this.resolutionNote,
     this.hasApprovedClaim,
@@ -27,6 +30,9 @@ class LostFoundItem {
   });
 
   final String id, type, typeLabel, category, categoryLabel, title, location;
+  final String? photoStatus;
+  final List<String> images;
+  final Map<String, String> traits;
   final String? description, status, statusLabel, photoUrl;
   final String? rejectionReason, resolutionNote;
   final DateTime? incidentDate, createdAt;
@@ -46,7 +52,16 @@ class LostFoundItem {
     description: _optional(json['description']),
     status: _optional(json['status']),
     statusLabel: _optional(json['status_label']),
+    photoStatus: _optional(json['photo_status']),
     photoUrl: _optional(json['photo_url']),
+    images: (json['images'] as List? ?? [])
+        .whereType<String>()
+        .where((v) => RegExp(r'^[0-9A-Fa-f-]{36}$').hasMatch(v))
+        .take(3)
+        .toList(),
+    traits: json['characteristics'] is Map
+        ? Map<String, String>.from(json['characteristics'] as Map)
+        : const {},
     rejectionReason: _optional(json['rejection_reason']),
     resolutionNote: _optional(json['resolution_note']),
     hasApprovedClaim: json['has_approved_claim'] as bool?,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import 'photo_guidance.dart';
@@ -105,6 +106,12 @@ class PhotoDemoEntry extends StatelessWidget {
                   left: c.maxWidth * .39,
                   child: Image.asset(
                     'assets/photo_mm/7.webp',
+                    cacheWidth:
+                        (c.maxWidth *
+                                .61 *
+                                MediaQuery.devicePixelRatioOf(context))
+                            .ceil()
+                            .clamp(1, 960),
                     fit: BoxFit.cover,
                     alignment: const Alignment(0, -.55),
                     excludeFromSemantics: true,
@@ -420,7 +427,12 @@ class _DestinationState extends State<_Destination> {
 }
 
 class PhotoNavigation extends StatefulWidget {
-  const PhotoNavigation({this.preview = false, super.key});
+  const PhotoNavigation({
+    this.preview = false,
+    this.startRoute = false,
+    super.key,
+  });
+  final bool startRoute;
   final bool preview;
   @override
   State<PhotoNavigation> createState() => _PhotoNavigationState();
@@ -462,6 +474,10 @@ class _PhotoNavigationState extends State<PhotoNavigation>
   @override
   void initState() {
     super.initState();
+    if (widget.startRoute) {
+      index = 0;
+      stage = _Stage.playing;
+    }
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _prepare();
@@ -493,7 +509,7 @@ class _PhotoNavigationState extends State<PhotoNavigation>
         precacheImage(photos[n], context, onError: (_, _) => error = true);
     await Future.wait([load(index), if (next < photos.length) load(next)]);
     if (!mounted || epoch != id) return;
-    // Only the current and next photos need decoded pixels during playback.
+    // Drop the previous scene before allowing one more look-ahead decode.
     for (var i = 0; i < photos.length; i++) {
       if (i != index && i != next) {
         photos[i].evict();
@@ -503,7 +519,18 @@ class _PhotoNavigationState extends State<PhotoNavigation>
       ready = !error;
       failed = error;
     });
+    if (active && ready && index + 2 < photos.length) {
+      camera.addListener(_lookAhead);
+    }
     if (playing && ready) _run();
+  }
+
+  // Decode during camera movement, away from the two-layer crossfade.
+  // _prepare still checks the result on entry, including after a manual seek.
+  void _lookAhead() {
+    if (camera.value < .3 || !playing || !ready) return;
+    camera.removeListener(_lookAhead);
+    precacheImage(photos[index + 2], context, onError: (_, _) {});
   }
 
   void _run() {
@@ -512,6 +539,7 @@ class _PhotoNavigationState extends State<PhotoNavigation>
   }
 
   void _seek(int n, _Stage to) {
+    camera.removeListener(_lookAhead);
     camera.stop();
     setState(() {
       stage = to;
@@ -527,10 +555,10 @@ class _PhotoNavigationState extends State<PhotoNavigation>
 
   void _advance(AnimationStatus s) {
     if (s != AnimationStatus.completed || !playing) return;
-    if (index == 7) {
-      setState(() {
-        stage = _Stage.finished;
-      });
+    if (index == _shots.length - 1) {
+      // Leave playing before notifying. Rebuilds and inspection cannot replay it.
+      setState(() => stage = _Stage.finished);
+      HapticFeedback.lightImpact();
       return;
     }
     _seek(index + 1, _Stage.playing);
@@ -559,48 +587,60 @@ class _PhotoNavigationState extends State<PhotoNavigation>
     }
   }
 
-  Widget _photo(int i, double p, bool reduced) {
-    final (_, _, x, y) = _shots[i];
-    final v = reduced ? 0.0 : smoothStep(p);
-    final alignment = Alignment((x - .5) * 1.3, y - .5);
-    return FractionalTranslation(
-      translation: Offset((.5 - x) * v * .03, 0),
-      child: Transform.scale(
-        scale: 1 + v * (i == 7 ? .075 : .115),
-        alignment: Alignment(x * 2 - 1, y * 2 - 1),
-        child: CustomPaint(
-          foregroundPainter: inspect || detail || failed
-              ? null
-              : PhotoGuidance(i, p, alignment, reduced),
-          child: RepaintBoundary(
-            child: Image(
-              image: photos[i],
-              fit: inspect ? BoxFit.contain : BoxFit.cover,
-              alignment: inspect ? Alignment.center : alignment,
-              excludeFromSemantics: true,
-              errorBuilder: (_, _, _) =>
-                  const ColoredBox(color: Color(0xff211b32)),
+  Widget _viewport(bool reduced) {
+    // The image and its paint boundary stay mounted as the camera moves.
+    Widget layer(int i, {bool incoming = false}) {
+      final (_, _, x, y) = _shots[i];
+      final alignment = Alignment((x - .5) * 1.3, y - .5);
+      final pixels = RepaintBoundary(
+        child: Image(
+          image: photos[i],
+          fit: inspect ? BoxFit.contain : BoxFit.cover,
+          alignment: inspect ? Alignment.center : alignment,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xff211b32)),
+        ),
+      );
+      Widget frame(double p) {
+        final v = reduced ? 0.0 : smoothStep(p);
+
+        return FractionalTranslation(
+          translation: Offset((.5 - x) * v * .03, 0),
+          child: Transform.scale(
+            scale: 1 + v * (i == 7 ? .075 : .115),
+            alignment: Alignment(x * 2 - 1, y * 2 - 1),
+            child: CustomPaint(
+              foregroundPainter: inspect || detail || failed
+                  ? null
+                  : PhotoGuidance(i, p, alignment, reduced),
+              child: pixels,
             ),
           ),
-        ),
-      ),
-    );
-  }
+        );
+      }
 
-  Widget _viewport(bool reduced) {
-    final progress = detail || inspect ? 0.0 : camera.value;
-    final fade = smoothStep(((progress - .73) / .27).clamp(0.0, 1.0));
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        _photo(
-          index,
-          detail || inspect || index == 0 ? progress : .16 + .84 * progress,
-          reduced,
-        ),
-        if (index < 7 && !inspect && ready)
-          Opacity(opacity: fade, child: _photo(index + 1, fade * .16, reduced)),
-      ],
+      if (detail || inspect) return frame(0);
+      final hidden = incoming ? Opacity(opacity: 0, child: frame(0)) : null;
+      return AnimatedBuilder(
+        animation: camera,
+        builder: (_, _) {
+          final progress = camera.value;
+          if (!incoming) return frame(i == 0 ? progress : .16 + .84 * progress);
+          if (progress <= .73) return hidden!;
+          final fade = smoothStep(((progress - .73) / .27).clamp(0.0, 1.0));
+          return Opacity(opacity: fade, child: frame(fade * .16));
+        },
+      );
+    }
+
+    return RepaintBoundary(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          layer(index),
+          if (index < 7 && !inspect && ready) layer(index + 1, incoming: true),
+        ],
+      ),
     );
   }
 
@@ -634,6 +674,92 @@ class _PhotoNavigationState extends State<PhotoNavigation>
     onPressed: tap,
     icon: Icon(icon),
   );
+  Widget _arrival(bool dark, bool reduced) {
+    final success = AppColors.successFor(
+      dark ? Brightness.dark : Brightness.light,
+    );
+    final accent = dark ? const Color(0xffc9bbff) : AppColors.brandDeep;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: reduced ? 1.0 : 0.0, end: 1.0),
+      duration: reduced ? Duration.zero : const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
+      builder: (_, progress, child) => Transform.translate(
+        offset: Offset(0, 32 * (1 - progress)),
+        child: child,
+      ),
+      child: Material(
+        color: dark ? const Color(0xff272238) : const Color(0xfffffdf9),
+        borderRadius: BorderRadius.circular(24),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: reduced ? 1.0 : 0.0, end: 1.0),
+                  duration: reduced
+                      ? Duration.zero
+                      : const Duration(milliseconds: 420),
+                  curve: Curves.easeOutBack,
+                  builder: (_, scale, child) =>
+                      Transform.scale(scale: scale, child: child),
+                  child: CircleAvatar(
+                    radius: 26,
+                    backgroundColor: success.withValues(alpha: .13),
+                    child: Icon(Icons.check_rounded, color: success, size: 34),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Semantics(
+                liveRegion: true,
+                header: true,
+                child: const Text(
+                  'Anda telah sampai!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 22),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _room,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Simulasi AR selesai. Posisi fisik Anda tidak dilacak.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, height: 1.45),
+              ),
+              const SizedBox(height: 16),
+              _button('Selesai', _back),
+              const SizedBox(height: 4),
+              TextButton.icon(
+                onPressed: _toggle,
+                style: TextButton.styleFrom(
+                  foregroundColor: accent,
+                  minimumSize: const Size(48, 48),
+                ),
+                icon: const Icon(Icons.replay_rounded, size: 20),
+                label: const Text(
+                  'Ulangi Navigasi',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _panel(bool dark, bool large) {
     final accent = dark ? const Color(0xffc9bbff) : AppColors.brandDeep;
     final controls = [
@@ -679,8 +805,6 @@ class _PhotoNavigationState extends State<PhotoNavigation>
     final main = _button(
       detail
           ? _start
-          : finished
-          ? 'Putar ulang'
           : playing
           ? 'Jeda'
           : 'Lanjutkan',
@@ -696,11 +820,7 @@ class _PhotoNavigationState extends State<PhotoNavigation>
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              finished
-                  ? 'Simulasi selesai'
-                  : stage == _Stage.paused
-                  ? 'Dijeda · Simulasi AR'
-                  : 'Simulasi AR',
+              stage == _Stage.paused ? 'Dijeda · Simulasi AR' : 'Simulasi AR',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
@@ -746,8 +866,6 @@ class _PhotoNavigationState extends State<PhotoNavigation>
                   child: Text(
                     detail
                         ? 'Demo lokal · Ikuti delapan foto asli menuju laboratorium. Tanpa pelacakan posisi.'
-                        : finished
-                        ? 'Foto pintu Laboratorium Multimedia dan Augmented Reality. Simulasi tidak menunjukkan posisi Anda.'
                         : 'Lab. Multimedia FTK61 · Rute foto tanpa pelacakan posisi. Ketuk foto saat dijeda untuk melihat gambar utuh.',
                     style: const TextStyle(fontSize: 13, height: 1.45),
                   ),
@@ -808,10 +926,7 @@ class _PhotoNavigationState extends State<PhotoNavigation>
                                   setState(() => inspect = !inspect);
                                 }
                               },
-                        child: AnimatedBuilder(
-                          animation: camera,
-                          builder: (_, _) => _viewport(reduced),
-                        ),
+                        child: _viewport(reduced),
                       ),
                     ),
                     if (!inspect)
@@ -851,7 +966,7 @@ class _PhotoNavigationState extends State<PhotoNavigation>
                                     icon: const Icon(Icons.arrow_back),
                                   ),
                                   const SizedBox(width: 10),
-                                  if (!inspect)
+                                  if (!inspect && !finished)
                                     const Expanded(
                                       child: Text(
                                         _room,
@@ -864,38 +979,37 @@ class _PhotoNavigationState extends State<PhotoNavigation>
                                     ),
                                 ],
                               ),
-                              if (!detail && !inspect) ...[
-                                if (!finished)
-                                  Container(
-                                    margin: const EdgeInsets.only(top: 10),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xdf211936),
-                                      borderRadius: BorderRadius.circular(13),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            guidanceScenes[index].instruction,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ),
-                                        Text(
-                                          '0${index + 1} / 08',
+                              if (active && !inspect) ...[
+                                Container(
+                                  margin: const EdgeInsets.only(top: 10),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xdf211936),
+                                    borderRadius: BorderRadius.circular(13),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          guidanceScenes[index].instruction,
                                           style: const TextStyle(
                                             color: Colors.white,
+                                            fontWeight: FontWeight.w800,
                                           ),
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                      Text(
+                                        '0${index + 1} / 08',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
                                   ),
+                                ),
                                 Padding(
                                   padding: const EdgeInsets.only(
                                     top: 8,
@@ -925,11 +1039,10 @@ class _PhotoNavigationState extends State<PhotoNavigation>
                                             maxHeight: size.maxHeight * .70,
                                           ),
                                           child: SingleChildScrollView(
-                                            reverse: true,
-                                            child: Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [_panel(dark, large)],
-                                            ),
+                                            reverse: !finished,
+                                            child: finished
+                                                ? _arrival(dark, reduced)
+                                                : _panel(dark, large),
                                           ),
                                         ),
                                 ),

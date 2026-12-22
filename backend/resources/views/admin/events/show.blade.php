@@ -24,7 +24,12 @@
                 <circle cx="138" cy="32" r="3.5" stroke="currentColor" stroke-width="1.5" fill="none"/>
                 <circle cx="164" cy="48" r="4" stroke="currentColor" stroke-width="1.5" fill="none"/>
             </svg>
+            @php($managed = \App\Models\EventRegistrationSetting::enabled() && \App\Models\EventRegistrationSetting::find($event->id))
+            @if($managed)
+            <a class="admin-action" href="{{ route('admin.agenda.participants',$event->public_id) }}">Kelola kegiatan</a>
+            @else
             <a class="admin-action admin-action-primary" href="{{ route('admin.events.edit', $event) }}">Edit kegiatan</a>
+            @endif
         </div>
     </header>
 
@@ -89,6 +94,9 @@
         </section>
 
         <aside class="ev-side-stack" aria-label="Pengaturan publikasi dan keamanan">
+            @if($managed)
+            <section class="dash-card"><h2>Status publikasi</h2><p>{{ $event->status==='published'?'Terbit setelah verifikasi':'Kegiatan dibatalkan' }}</p></section>
+            @else
             <section class="dash-card" aria-labelledby="publication-card-title">
                 <div class="dash-card-head">
                     <h2 id="publication-card-title">Status publikasi</h2>
@@ -119,6 +127,7 @@
                     Hapus kegiatan
                 </a>
             </section>
+        @endif
         </aside>
     </div>
 </div>

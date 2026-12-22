@@ -22,7 +22,7 @@
         </header>
 
         @if ($categories->isEmpty())
-            <p class="agenda-message student-message" role="status">{{ $error ?? 'Belum ada kategori laporan yang aktif. Coba kembali nanti.' }}</p>
+            <p class="up-feedback" data-tone="warning" role="status">{{ $error ?? 'Belum ada kategori laporan yang aktif. Coba kembali nanti.' }}</p>
         @else
             <div class="facility-layout">
                 <form class="care-panel portal-report-form" method="post" action="{{ route('portal.reports.store') }}" data-portal-report-form>

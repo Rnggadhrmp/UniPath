@@ -28,7 +28,7 @@
                     @endif
                 </header>
                 @if (session('recovered'))
-                    <p role="status">Kata sandi diperbarui. Silakan masuk dengan kata sandi baru.</p>
+                    <p class="up-feedback" data-tone="success" role="status">Kata sandi diperbarui. Silakan masuk dengan kata sandi baru.</p>
                 @endif
                 @if ($errors->any())
                     <div class="portal-form-error" role="alert" tabindex="-1" aria-labelledby="masuk-kendala" data-portal-form-error>
@@ -85,6 +85,14 @@
                     <p role="status" data-login-status></p>
                 </div>
             </form>
+            @if (\App\Services\ExhibitionDemo::generation())
+                <form method="post" action="{{ route('portal.login.demo') }}" class="login-actions demo-entry">
+                    @csrf
+                    <button type="submit">Coba Akun Demo
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>
+                    </button>
+                </form>
+            @endif
             <x-portal.back-link :href="route('portal.home')">Kembali ke beranda</x-portal.back-link>
         </div>
     </section>

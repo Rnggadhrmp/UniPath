@@ -1,3 +1,5 @@
+import '../../navigation/presentation/building_navigation_screen.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -671,6 +673,11 @@ class _RoomResultTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text('${room.building} \u00b7 ${room.floor}'),
+                  ExhibitionRoomLink(
+                    id: room.id,
+                    name: room.name,
+                    building: room.building,
+                  ),
                   if (capacity != null)
                     Text(
                       'Kapasitas $capacity orang',

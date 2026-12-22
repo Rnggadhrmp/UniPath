@@ -75,7 +75,7 @@ class EventController extends Controller
     {
         $event = Event::query()->published()->with('building')->where('public_id', $publicId)->firstOrFail();
 
-        return response()->json(['success' => true, 'data' => $this->eventData($event, includeDescription: true)]);
+        return response()->json(['success' => true, 'data' => $this->eventData($event, includeDescription: true) + $event->registrationDetails()]);
     }
 
     public function poster(string $publicId, PublicEventPoster $posters): StreamedResponse

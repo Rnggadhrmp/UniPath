@@ -62,7 +62,7 @@ final class LostFoundController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
             'page' => ['nullable', 'integer', 'min:1'],
         ], ['status.in' => 'Filter status tidak tersedia.', 'per_page.max' => 'Jumlah per halaman paling banyak 50.']);
-        $items = LostFoundItem::query()->where('reporter_user_id', $request->user()->id)
+        $items = LostFoundItem::query()->withPhotoVisibility()->where('reporter_user_id', $request->user()->id)
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->orderByDesc('created_at')->paginate($filters['per_page'] ?? 20);
 
@@ -74,20 +74,7 @@ final class LostFoundController extends Controller
 
     public function storeItem(StoreLostFoundItemRequest $request, LostFoundWorkflow $workflow): JsonResponse
     {
-        $file = $request->file('photo');
-        $path = $file?->store('lost-found/items', 'local');
-        if ($file && ! $path) {
-            throw ValidationException::withMessages(['photo' => 'Foto barang gagal disimpan. Silakan coba kembali.']);
-        }
-
-        try {
-            $item = $workflow->submitItem($request->user(), $request->validated(), $path, $file?->getMimeType());
-        } catch (Throwable $exception) {
-            if ($path) {
-                Storage::disk('local')->delete($path);
-            }
-            throw $exception;
-        }
+        $item = app(\App\Services\LostFoundMedia::class)->submit($workflow, $request->user(), $request->validated());
 
         return response()->json([
             'success' => true,
@@ -102,6 +89,10 @@ final class LostFoundController extends Controller
         $item->load(['histories' => fn ($query) => $query->orderBy('changed_at')]);
 
         return response()->json(['success' => true, 'data' => $this->ownedItem($item) + [
+            ...($item->item_media ? [
+                'photo_status' => $item->ownerPhotoStatus(),
+                'characteristics' => $item->item_media['fields'] ?? (object) [],
+            ] : []),
             'description' => $item->description,
             'rejection_reason' => $item->status === 'rejected' ? $item->rejection_reason : null,
             'resolution_note' => $item->status === 'resolved' ? $item->resolution_note : null,
@@ -190,6 +181,10 @@ final class LostFoundController extends Controller
     private function publicSummary(LostFoundItem $item): array
     {
         return [
+            ...($item->item_media ? [
+                'characteristics' => $item->item_media['fields'] ?? (object) [],
+                'images' => array_column($item->gallery(), 'id'),
+            ] : []),
             'id' => $item->public_id,
             'type' => $item->item_type,
             'type_label' => LostFoundItem::TYPES[$item->item_type] ?? $item->item_type,
@@ -206,6 +201,7 @@ final class LostFoundController extends Controller
     private function ownedItem(LostFoundItem $item): array
     {
         return [
+            ...($item->item_media ? ['images' => array_column($item->visibleGallery(), 'id')] : []),
             'id' => $item->public_id,
             'type' => $item->item_type,
             'type_label' => LostFoundItem::TYPES[$item->item_type] ?? $item->item_type,

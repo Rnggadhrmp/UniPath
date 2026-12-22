@@ -9,12 +9,14 @@ import '../domain/lost_found_models.dart';
 
 class LostFoundRepository {
   const LostFoundRepository({
+    this.demo = false,
     required this.api,
     required this.multipartApi,
     required this.binaryApi,
     required this.tokenStorage,
   });
 
+  final bool demo;
   final JsonApi api;
   final MultipartApi multipartApi;
   final BinaryApi binaryApi;
@@ -45,6 +47,7 @@ class LostFoundRepository {
     String? query,
   }) async {
     final params = <String, String>{'page': '$page', 'per_page': '20'};
+    if (demo) params['demo'] = 'public';
     if (type != null) params['type'] = type;
     if (category != null) params['category'] = category;
     if (query != null && query.trim().isNotEmpty) params['q'] = query.trim();
@@ -58,7 +61,8 @@ class LostFoundRepository {
   Future<LostFoundItem> publicItem(String id) async {
     final response = await api.request(
       method: 'GET',
-      path: '/lost-found/items/${Uri.encodeComponent(id)}',
+      path:
+          '/lost-found/items/${Uri.encodeComponent(id)}${demo ? '?demo=public' : ''}',
     );
     return LostFoundItem.fromJson(_object(response['data']));
   }
@@ -94,6 +98,8 @@ class LostFoundRepository {
     required String description,
     required String location,
     required String incidentDate,
+    List<UploadPart> photos = const [],
+    Map<String, String> traits = const {},
     Uint8List? photo,
     String? fileName,
     String? contentType,
@@ -103,6 +109,9 @@ class LostFoundRepository {
         path: '/lost-found/my/items',
         bearerToken: await _token(),
         fields: {
+          for (final key in ['brand', 'color', 'features'])
+            if (traits[key]?.trim().isNotEmpty == true)
+              key: traits[key]!.trim(),
           'type': type,
           'category': category,
           'title': title.trim(),
@@ -110,6 +119,7 @@ class LostFoundRepository {
           'location_description': location.trim(),
           'incident_date': incidentDate,
         },
+        photos: photos,
         bytes: photo,
         fileName: fileName,
         contentType: contentType,

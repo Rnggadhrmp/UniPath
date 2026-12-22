@@ -49,7 +49,12 @@
                     <h3>Barang hilang</h3>
                     <p>Telusuri laporan kehilangan dan temuan.</p>
                     <a href="{{ route('portal.lost-found.index') }}">Cari barang @include('portal.events.partials.icon', ['name' => 'arrow-right'])</a>
-                    <img src="{{ asset('branding/lost-found/tas.svg') }}" alt="">
+                    @if (isset($preview))
+                        <img class="lf-item-photo" loading="lazy" src="{{ route('api.v1.lost-found.gallery', [$preview->public_id, $preview->gallery()[0]['id'], 'thumb' => 1]) }}" alt="">
+                        <template><img src="{{ asset('branding/lost-found/tas.svg') }}" alt=""></template>
+                    @else
+                        <img src="{{ asset('branding/lost-found/tas.svg') }}" alt="">
+                    @endif
                 </div>
             </div>
 

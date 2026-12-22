@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/theme/v4.dart';
 import '../../../core/theme/display_preferences.dart';
 import '../../../core/widgets/unipath_brand.dart';
+import '../../../core/widgets/service_feedback.dart';
 import '../application/auth_controller.dart';
 
 class IntroStorage {
@@ -229,7 +230,7 @@ class _OnboardingState extends State<OnboardingV4> {
     (
       'NAVIGASI KAMPUS',
       'Jelajahi kampus tanpa kebingungan.',
-      'Cari gedung dan ruang, lalu ikuti rute di denah dari titik awal yang kamu pilih.',
+      'Cari ruangan, ikuti rute di denah, atau coba simulasi AR berbasis foto menuju Lab Multimedia FTK61.',
     ),
     (
       'ASISTEN KAMPUS',
@@ -260,8 +261,10 @@ class _OnboardingState extends State<OnboardingV4> {
       if (mounted) {
         setState(() => busy = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Pengenalan belum tersimpan. Coba lagi.'),
+          serviceFeedback(
+            context,
+            'Pengenalan belum tersimpan. Coba lagi.',
+            FeedbackTone.error,
           ),
         );
       }

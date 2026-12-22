@@ -60,9 +60,9 @@
             <section class="classroom-output" aria-labelledby="hasil-ruang">
                 <h2 id="hasil-ruang">Hasil pencarian</h2>
                 @if ($status === 503)
-                    <p class="agenda-message student-message" role="alert">Data ruang belum bisa dimuat. Silakan coba lagi nanti.</p>
+                    <p class="up-feedback" data-tone="error" role="alert">Data ruang belum bisa dimuat. Silakan coba lagi nanti.</p>
                 @elseif ($validationErrors)
-                    <p class="agenda-message student-message">Hasil akan tampil setelah isian filter valid.</p>
+                    <p class="up-feedback" data-tone="error">Hasil akan tampil setelah isian filter valid.</p>
                 @elseif ($result === null)
                     <p class="rv-prompt">Pilih tanggal dan rentang waktu untuk mencari ruang.</p>
                 @else
@@ -78,7 +78,7 @@
                         </div>
                     </div>
                     @if ($result['data']->isEmpty())
-                        <p class="agenda-message student-message">{{ $result['message'] }}</p>
+                        <p class="up-feedback" data-tone="error">{{ $result['message'] }}</p>
                     @else
                         <ul class="rv-panel classroom-results">
                             @foreach ($result['data'] as $room)
@@ -88,6 +88,9 @@
                                         <p>{{ $room['code'] }} · {{ $room['building'] }} · {{ $room['floor'] }}</p>
                                         <p class="rv-available">{{ $room['status'] }}</p>
                                     </div>
+                                    @if($room['building'] === \App\Services\ExhibitionDirectory::NAME)
+                                        <a class="rv-link" href="{{ route('portal.locations.room', [\App\Models\Building::EXHIBITION_NAVIGATION_CODE, $room['id']]) }}">Lihat detail ruangan</a>
+                                    @endif
                                     @if ($reservationOptions->has($room['id']))
                                         <div>
                                             <a class="rv-link" aria-label="Ajukan reservasi {{ $room['name'] }}"

@@ -13,6 +13,9 @@ import '../application/event_providers.dart';
 import '../domain/event_models.dart';
 import '../domain/event_calendar_dates.dart';
 import 'event_calendar_grid.dart';
+import '../../auth/application/auth_controller.dart';
+import '../../../core/widgets/service_feedback.dart';
+import 'event_registration.dart';
 
 class CampusEventsScreen extends ConsumerStatefulWidget {
   const CampusEventsScreen({super.key});
@@ -56,6 +59,21 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (ref.watch(authControllerProvider).user?.isStudent ==
+                          true)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => const MyEvents(),
+                              ),
+                            ),
+                            icon: const Icon(Icons.event_available_outlined),
+                            label: const Text('Event Saya'),
+                          ),
+                        ),
                       _ViewSelector(
                         calendar: _showCalendar,
                         onChanged: (v) => setState(() => _showCalendar = v),
@@ -424,12 +442,33 @@ class CampusEventDetailScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.x2),
             Text(event.description ?? 'Deskripsi belum tersedia.'),
+            if (event.registration case final rules?) ...[
+              if (rules['mode'] == 'internal') EventSignup(event: event),
+              if (rules['mode'] == 'external' &&
+                  rules['external_url'] is String &&
+                  _validWebUrl(rules['external_url']) &&
+                  (rules['external_url'] as String).startsWith('https://')) ...[
+                const Text(
+                  'Pendaftaran dan konfirmasi dikelola penyelenggara di luar UniPath.',
+                ),
+                FilledButton.icon(
+                  onPressed: () =>
+                      _openExternal(context, rules['external_url']),
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Buka pendaftaran resmi'),
+                ),
+              ],
+            ],
             if (_validWebUrl(event.informationUrl)) ...[
               const SizedBox(height: AppSpacing.x4),
               FilledButton.icon(
                 onPressed: () => _openExternal(context, event.informationUrl!),
                 icon: const Icon(Icons.open_in_new_rounded),
-                label: const Text('Buka informasi / pendaftaran'),
+                label: Text(
+                  event.registration == null
+                      ? 'Buka informasi / pendaftaran'
+                      : 'Buka informasi',
+                ),
               ),
             ],
           ],
@@ -716,7 +755,9 @@ class _PosterPanel extends ConsumerWidget {
                     image: ResizeImage(
                       MemoryImage(bytes),
                       width: 1024,
-                      height: 1280,
+                      height: (height * MediaQuery.devicePixelRatioOf(context))
+                          .ceil()
+                          .clamp(1, 1280),
                       policy: ResizeImagePolicy.fit,
                     ),
                     height: height,
@@ -854,8 +895,10 @@ Future<void> _openExternal(BuildContext context, String value) async {
   } on PlatformException {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tautan tidak dapat dibuka di perangkat ini.'),
+        serviceFeedback(
+          context,
+          'Tautan tidak dapat dibuka di perangkat ini.',
+          FeedbackTone.error,
         ),
       );
     }

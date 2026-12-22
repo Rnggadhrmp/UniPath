@@ -50,9 +50,6 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20m-7-7 7 7"/></svg>
         </button>
     </div>
-    <details>
-        <summary>Informasi ketersediaan</summary>
-        <p>Navigasi interaktif dalam gedung hanya tersedia di aplikasi Android. Simulasi foto FTK61 tersedia dalam mode pameran. Belum tersedia tautan unduh resmi di portal ini.</p>
-    </details>
+    @include('portal.partials.android-trigger')
 </section>
-@vite('resources/js/android-showcase.js')
+@include('portal.partials.android-demo')

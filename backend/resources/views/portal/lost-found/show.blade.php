@@ -8,39 +8,51 @@
     <article class="shell events-page campus-public lf-edition">
         <x-portal.back-link :href="route('portal.lost-found.index')">Kembali ke daftar barang</x-portal.back-link>
         <div class="lf-split">
-            <div class="lf-folio">
-                @include('portal.lost-found.illustration', ['category' => $item->category])
-                <small>Ilustrasi kategori · {{ \App\Models\LostFoundItem::CATEGORIES[$item->category] ?? 'Lainnya' }}</small>
-            </div>
-            <div>
-                <header class="events-heading lf-heading">
-                    @include('portal.lost-found.public-labels')
+            @include('portal.lost-found.gallery', ['photos' => $item->gallery()])
+            <div class="lf-record">
+                <header>
+                    <span class="campus-item-type @if ($item->item_type === 'found') campus-item-found @endif">
+                        {{ \App\Models\LostFoundItem::TYPES[$item->item_type] ?? 'Laporan barang' }}
+                    </span>
                     <h1>{{ $item->title }}</h1>
-                    <span class="event-status">Dipublikasikan</span>
                 </header>
-
-                <div class="location-layout lf-detail-layout">
-                    <section class="campus-facts campus-item-detail lf-card" aria-labelledby="rincian-barang">
-                        <h2 id="rincian-barang">Rincian laporan</h2>
+                @php
+                    $facts = [
+                        'Informasi barang' => [
+                            ['Kategori', \App\Models\LostFoundItem::CATEGORIES[$item->category] ?? 'Lainnya', 'M3 3h7l11 11-7 7L3 10z M7 7h.1'],
+                            ['Merek', $item->item_media['fields']['brand'] ?? null, 'M5 21V3h14v18l-7-5z'],
+                            ['Warna', $item->item_media['fields']['color'] ?? null, 'M12 2C8 8 5 11 5 15a7 7 0 0 0 14 0c0-4-3-7-7-13z M9 15q0 3 3 3'],
+                            ['Ciri-ciri khusus', $item->item_media['fields']['features'] ?? null, 'M4 6h16M4 12h10M4 18h13'],
+                        ],
+                        'Rincian kejadian' => [
+                            ['Tanggal kejadian', $item->incident_date?->locale('id')->translatedFormat('j F Y') ?? 'Belum dicantumkan', 'M3 5h18v16H3zM7 3v5m10-5v5M3 10h18'],
+                            ['Lokasi kejadian', $item->location_description ?: 'Belum dicantumkan', 'M12 22S4 15 4 10a8 8 0 1 1 16 0c0 5-8 12-8 12z M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0'],
+                            ['Status laporan', 'Dipublikasikan', 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6'],
+                        ],
+                    ];
+                @endphp
+                @foreach ($facts as $heading => $rows)
+                    <section class="lf-spec">
+                        <h2>{{ $heading }}</h2>
                         <dl>
-                            <dt>Tanggal kejadian</dt>
-                            <dd>
-                                @if ($item->incident_date)
-                                    @include('portal.lost-found.date')
-                                @else
-                                    Belum dicantumkan
-                                @endif
-                            </dd>
-                            <dt>Lokasi kejadian</dt>
-                            <dd>{{ filled($item->location_description) ? $item->location_description : 'Belum dicantumkan' }}</dd>
+                            @foreach ($rows as [$label, $value, $icon])
+                                @continue(blank($value))
+                                <div>
+                                    <dt>
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $icon }}"/></svg>
+                                        {{ $label }}
+                                    </dt>
+                                    <dd>{{ $value }}</dd>
+                                </div>
+                            @endforeach
                         </dl>
-                        <div class="campus-reading">
-                            <h3>Deskripsi</h3>
-                            <p class="event-description">{{ filled($item->description) ? $item->description : 'Belum dicantumkan' }}</p>
-                        </div>
                     </section>
-                    @include('portal.lost-found.android')
-                </div>
+                @endforeach
+                <section class="lf-copy">
+                    <h2>Deskripsi</h2>
+                    <p>{{ filled($item->description) ? $item->description : 'Belum dicantumkan' }}</p>
+                </section>
+                @include('portal.lost-found.android')
             </div>
         </div>
     </article>

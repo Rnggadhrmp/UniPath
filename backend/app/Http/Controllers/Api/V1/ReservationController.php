@@ -19,7 +19,7 @@ class ReservationController extends Controller
     private function summary(Reservation $record): array
     {
         return [
-            'id'=>(string)$record->id, 'room'=>$record->room?->only(['id','name','code']),
+            'id'=>(string)$record->id, 'room'=>$record->room ? ['name' => \App\Services\ExhibitionDirectory::historicalName($record)] + $record->room->only(['id','code']) : null,
             'building'=>$record->room?->floor?->building?->name,
             'can_cancel'=>in_array('cancelled', ReservationWorkflow::next($record->status), true),
             'purpose'=>$record->purpose, 'participant_count'=>$record->participant_count,

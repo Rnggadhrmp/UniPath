@@ -176,5 +176,5 @@ function enhanceSelect(select) {
 }
 
 if ('showPopover' in HTMLElement.prototype && 'popoverTargetElement' in HTMLButtonElement.prototype) {
-    document.querySelectorAll('#konten :is(.room-v4, .care-v4, .lf-edition) select').forEach(enhanceSelect);
+    document.querySelectorAll('#konten :is(.room-v4, .care-v4, .lf-edition, .ew) select').forEach(enhanceSelect);
 }

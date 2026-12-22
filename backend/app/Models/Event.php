@@ -31,6 +31,16 @@ class Event extends Model
         return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime'];
     }
 
+    public function registrationDetails(): array
+    {
+        if (! EventRegistrationSetting::enabled()) {
+            return [];
+        }
+        $rules = EventRegistrationSetting::find($this->id);
+
+        return $rules ? ['registration' => $rules->summary()] : [];
+    }
+
     public function building(): BelongsTo
     {
         return $this->belongsTo(Building::class);

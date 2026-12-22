@@ -5,7 +5,7 @@ if (shortcut) {
     const obstacles = document.querySelectorAll(
         '.loc-v4 form, .loc-v4 a, .loc-v4 h1, .loc-v4 h2, .loc-v4 p, .loc-android li, ' +
         '.dash-v4 a, .dash-v4 h1, .dash-v4 h2, .dash-v4 p, .dash-v4 dl, .dv-items h3, .dv-items img, ' +
-        '.loc-command-meta, .loc-pane-count, .loc-android-col-title, .site-footer a, .site-footer p'
+        '.loc-command-meta, .loc-pane-count, .loc-android h3, .loc-android .as-demo-trigger, .loc-ar figcaption, .site-footer a, .site-footer p'
     );
     let scheduled = false;
 

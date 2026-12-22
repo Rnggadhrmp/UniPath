@@ -8,6 +8,7 @@ import '../../../core/network/api_providers.dart';
 import '../../../core/theme/v4.dart';
 import '../../../core/widgets/unipath_brand.dart';
 import '../application/auth_controller.dart';
+import '../../../core/widgets/service_feedback.dart';
 import 'auth_messages.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -50,10 +51,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } on Exception {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Halaman pemulihan tidak dapat dibuka. Hubungi petugas kampus.',
-            ),
+          serviceFeedback(
+            context,
+            'Halaman pemulihan tidak dapat dibuka. Hubungi petugas kampus.',
+            FeedbackTone.error,
           ),
         );
       }
@@ -217,6 +218,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     : const Text('Masuk'),
               ),
               const SizedBox(height: 12),
+              if (ref.watch(apiConfigProvider).isExhibition &&
+                  ref.watch(demoAvailableProvider).asData?.value == true) ...[
+                FilledButton.tonalIcon(
+                  onPressed: busy
+                      ? null
+                      : () {
+                          FocusScope.of(context).unfocus();
+                          ref
+                              .read(authControllerProvider.notifier)
+                              .signInDemo();
+                        },
+                  icon: const Icon(Icons.play_circle_outline_rounded),
+                  label: const Text('Coba Akun Demo'),
+                ),
+                const SizedBox(height: 12),
+              ],
               OutlinedButton(
                 onPressed: busy
                     ? null

@@ -8,6 +8,8 @@
 @php
     $hasActiveFilter = (bool) array_filter($filters, fn ($value) => $value !== null && $value !== '');
     $pageCollection = $events->getCollection();
+    $workflow = \App\Models\EventRegistrationSetting::enabled();
+    $managed = $workflow ? \App\Models\EventRegistrationSetting::whereIn('event_id', $pageCollection->pluck('id'))->pluck('event_id') : collect();
     $pagePublished = $pageCollection->where('status', 'published')->count();
     $pageDraft = $pageCollection->where('status', 'draft')->count();
 @endphp
@@ -27,6 +29,9 @@
                 <circle cx="164" cy="48" r="4" stroke="currentColor" stroke-width="1.5" fill="none"/>
                 <circle cx="94" cy="16" r="2.5" fill="currentColor" opacity="0.7"/>
             </svg>
+            @if($workflow)
+            <a class="admin-action" href="{{ route('admin.agenda.submissions') }}">Verifikasi agenda ({{ \App\Models\EventSubmission::whereStatus('pending')->count() }})</a>
+            @endif
             <a href="{{ route('admin.events.create') }}" class="admin-action admin-action-primary">Tambah kegiatan</a>
         </div>
     </header>
@@ -128,7 +133,11 @@
 
                         <div class="ev-row-actions">
                             @include('admin.events.status')
+                            @if($managed->contains($event->id))
+                            <a class="admin-action" href="{{ route('admin.agenda.participants',$event->public_id) }}">Kelola</a>
+                            @else
                             <a class="admin-action" href="{{ route('admin.events.edit', $event) }}" aria-label="Edit {{ $event->title }}">Edit</a>
+                            @endif
                             <a class="ev-detail-link" href="{{ route('admin.events.show', $event) }}">Detail <span aria-hidden="true">→</span></a>
                         </div>
                     </li>

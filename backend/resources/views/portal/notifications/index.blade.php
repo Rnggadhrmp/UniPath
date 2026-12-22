@@ -36,12 +36,12 @@
         </header>
 
         @if (! isset($error) && session('notificationReadFeedback'))
-            <p class="in-feedback" role="status">{{ session('notificationReadFeedback') }}</p>
+            <p class="up-feedback" data-tone="success" role="status">{{ session('notificationReadFeedback') }}</p>
         @endif
 
         @isset($error)
             <div class="in-panel in-empty">
-                <p role="alert">{{ $error }}</p>
+                <p class="up-feedback" data-tone="error" role="alert">{{ $error }}</p>
                 <x-portal.back-link :href="route('portal.notifications.index')">Kembali ke daftar awal</x-portal.back-link>
             </div>
         @else

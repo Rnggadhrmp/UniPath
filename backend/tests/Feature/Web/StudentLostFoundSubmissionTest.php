@@ -363,6 +363,147 @@ final class StudentLostFoundSubmissionTest extends TestCase
         Storage::disk('local')->assertExists($item->photo_path);
     }
 
+    private function gallerySchema(): object
+    {
+        Storage::fake('local');
+        $migration = require database_path('migrations/2026_12_18_000001_add_item_media_to_lost_found_items.php');
+        $migration->up();
+        Schema::table('lost_found_items', fn (Blueprint $t) => $t->timestamp('reviewed_at')->nullable());
+        Schema::table('lost_found_item_histories', fn (Blueprint $t) => $t->text('note')->nullable());
+        (require database_path('migrations/2026_12_04_000001_create_in_app_notifications.php'))->up();
+
+        return $migration;
+    }
+
+    public function test_gallery_publishing_is_explicit_and_removal_revokes_access(): void
+    {
+        $migration = $this->gallerySchema();
+        $this->signIn($this->user());
+        $token = $this->formToken();
+        $payload = $this->payload($token) + ['brand' => 'Kanvas', 'color' => 'Biru', 'features' => 'Saku depan'];
+        $photos = fn () => array_map(fn ($i) => UploadedFile::fake()->image("foto$i.jpg", 800, 600), range(1, 3));
+        foreach ([1, 2] as $_) {
+            $this->post($this->submitPath('lost'), $payload + ['photos' => $photos()])->assertStatus(303);
+            $this->assertCount(6, Storage::disk('local')->allFiles());
+        }
+        $item = LostFoundItem::sole();
+        $ids = array_column($item->gallery(false), 'id');
+        $this->assertCount(3, $ids);
+        $url = fn ($i) => route('api.v1.lost-found.gallery', [$item->public_id, $ids[$i]]);
+        $this->get($url(0))->assertNotFound();
+        $this->get(route('admin.lost-found.review-image', [$item, $ids[0]]))->assertRedirect();
+        $admin = $this->user('admin');
+        $this->actingAs($admin, 'admin')->withSession([StudentSessionController::SESSION_KEY => false]);
+        $this->get(route('admin.lost-found.review-image', [$item, $ids[0]]))->assertOk();
+        app(\App\Services\LostFoundWorkflow::class)->moderateItem($item, $admin, 'published', null, [$ids[1], $ids[2]], null, $item->photoRevision());
+        $this->get($url(0))->assertNotFound();
+        $this->get($url(1))->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->get($url(1).'?thumb=1')->assertOk();
+        $this->get(route('portal.lost-found.show', $item->public_id))->assertOk()->assertSee('Kanvas')
+            ->assertSee($ids[1])->assertDontSee($ids[0])->assertDontSee($item->gallery(false)[0]['key']);
+        $this->getJson(route('api.v1.lost-found.items.show', $item->public_id))->assertJsonPath('data.images', [$ids[1], $ids[2]]);
+        $this->delete(route('admin.lost-found.remove-image', [$item, $ids[1]]), ['reason' => 'Identitas terlihat'])->assertRedirect();
+        $this->get($url(1))->assertNotFound();
+        $this->assertSame($admin->id, $item->refresh()->item_media['images'][1]['removed_by']);
+        $this->assertCount(4, Storage::disk('local')->allFiles());
+        DB::table('lost_found_claims')->insert(['lost_found_item_id' => $item->id, 'status' => 'approved', 'public_id' => (string) Str::uuid()]);
+        $this->get($url(2))->assertNotFound();
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('lost_found_items', 'item_media'));
+        $this->assertDatabaseCount('lost_found_items', 1);
+    }
+
+    public function test_review_confirmation_selective_publication_and_revision_conflict(): void
+    {
+        $this->gallerySchema();
+        $this->signIn($this->user());
+        $this->post($this->submitPath('lost'), $this->payload($this->formToken()) + [
+            'photos' => [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.png')],
+        ])->assertStatus(303);
+        $item = LostFoundItem::sole();
+        $ids = array_column($item->gallery(false), 'id');
+        $publish = route('admin.lost-found.moderate', $item);
+        $manage = route('admin.lost-found.photos', $item);
+        $this->patch($manage, [])->assertRedirect(route('admin.login'));
+        $this->actingAs($this->user('admin'), 'admin')->withSession([StudentSessionController::SESSION_KEY => false]);
+        $choice = ['status' => 'published', 'photo_revision' => $item->photoRevision()];
+        $this->post($publish, $choice)->assertSessionHasErrors(['reviewed', 'private_only']);
+        $this->assertSame('submitted', $item->refresh()->status);
+        $this->post($publish, $choice + ['reviewed' => '1', 'approved_images' => [$ids[1]]])->assertRedirect();
+        $this->assertSame([$ids[1]], array_column($item->refresh()->gallery(), 'id'));
+        $this->assertSame('published', $item->status);
+        $count = $item->histories()->count();
+        $edit = ['reviewed' => '1', 'photo_revision' => $item->photoRevision(), 'approved_images' => $ids, 'main_image' => $ids[0]];
+        $this->patch($manage, $edit)->assertRedirect();
+        $this->assertSame($ids, array_column($item->refresh()->gallery(), 'id'));
+        $this->patch($manage, $edit)->assertSessionHasErrors('approved_images');
+        $this->patch($manage, ['reviewed' => '1', 'private_only' => '1', 'photo_revision' => $item->photoRevision()])->assertRedirect();
+        $this->assertSame([], $item->refresh()->gallery());
+        $this->assertCount(2, $item->gallery(false));
+        $this->assertCount(3, $item->item_media['photo_history']);
+        $this->assertSame($count, $item->histories()->count());
+        $this->assertSame('published', $item->status);
+    }
+
+    public function test_publication_without_uploads_still_requires_confirmation(): void
+    {
+        $this->gallerySchema();
+        $this->signIn($this->user());
+        $this->post($this->submitPath('lost'), $this->payload($this->formToken()))->assertStatus(303);
+        $item = LostFoundItem::sole();
+        $this->actingAs($this->user('admin'), 'admin')->withSession([StudentSessionController::SESSION_KEY => false]);
+        $url = route('admin.lost-found.moderate', $item);
+        $this->post($url, ['status' => 'published'])->assertSessionHasErrors('reviewed');
+        $this->post($url, ['status' => 'published', 'reviewed' => '1'])->assertRedirect();
+        $this->assertSame('published', $item->refresh()->status);
+        $this->assertSame([], $item->gallery());
+    }
+
+    public function test_photo_decision_is_visible_only_to_owner_even_if_report_is_published(): void
+    {
+        $this->gallerySchema();
+        $student = $this->user();
+        $this->signIn($student);
+        $this->post($this->submitPath('lost'), $this->payload($this->formToken()) + [
+            'photos' => [UploadedFile::fake()->image('tas.jpg')],
+        ])->assertStatus(303);
+        $item = LostFoundItem::sole();
+        $id = $item->gallery(false)[0]['id'];
+        $owner = route('portal.lost-found.mine.show', $item->public_id);
+        $this->get($owner)->assertOk()->assertSee('1 foto menunggu peninjauan Admin')->assertDontSee($id);
+        app(\App\Services\LostFoundWorkflow::class)->moderateItem($item, $this->user('admin'), 'published', null, [], null, $item->photoRevision());
+        $this->get($owner)->assertOk()->assertSee('Foto tetap privat');
+        $this->get(route('portal.lost-found.show', $item->public_id))->assertOk()
+            ->assertSee('Ilustrasi kategori')->assertDontSee('Foto tetap privat')->assertDontSee($id);
+        $this->get(route('api.v1.lost-found.gallery', [$item->public_id, $id]))->assertNotFound();
+        Sanctum::actingAs($student);
+        $this->getJson(route('api.v1.lost-found.my-items.show', $item->public_id))->assertOk()
+            ->assertJsonPath('data.photo_status', $item->fresh()->ownerPhotoStatus())->assertDontSee($id);
+    }
+
+    public function test_gallery_rejects_invalid_files_and_supports_api_retries(): void
+    {
+        $this->gallerySchema();
+        Sanctum::actingAs($this->user());
+        $url = route('api.v1.lost-found.my-items.store');
+        $payload = array_diff_key($this->payload('unused'), ['_token' => true, '_submission' => true]) + ['type' => 'found'];
+        $image = fn () => UploadedFile::fake()->image('tas.png', 600, 400);
+        foreach ([
+            [UploadedFile::fake()->createWithContent('rusak.jpg', '<script>invalid</script>')],
+            [$image()->size(5121)],
+            [UploadedFile::fake()->image('besar.png', 4097, 2)],
+            [$image(), $image(), $image(), $image()],
+        ] as $files) {
+            $this->post($url, $payload + ['photos' => $files], ['Accept' => 'application/json'])->assertStatus(422);
+        }
+        $this->assertCount(0, Storage::disk('local')->allFiles());
+        $this->travel(2)->minutes();
+        foreach ([1, 2, 3] as $count) {
+            $this->post($url, $payload + ['photos' => array_map($image, range(1, $count))], ['Accept' => 'application/json'])->assertCreated();
+            $this->assertCount($count, LostFoundItem::latest('id')->first()->gallery(false));
+        }
+    }
+
     private function user(string $role = 'student'): User
     {
         return User::create([

@@ -34,6 +34,7 @@ class _NavigationDiscoveryScreenState
     extends ConsumerState<NavigationDiscoveryScreen> {
   final _searchController = TextEditingController();
   Timer? _debounce;
+  bool _hasInput = false;
   String _query = '';
 
   @override
@@ -45,15 +46,20 @@ class _NavigationDiscoveryScreenState
 
   void _onSearchChanged(String value) {
     _debounce?.cancel();
-    setState(() {});
+    if (_hasInput != value.isNotEmpty) {
+      setState(() => _hasInput = value.isNotEmpty);
+    }
+    final query = value.trim();
+    if (query == _query) return;
     _debounce = Timer(const Duration(milliseconds: 300), () {
-      if (mounted) setState(() => _query = value.trim());
+      if (mounted) setState(() => _query = query);
     });
   }
 
   void _clearSearch() {
     _debounce?.cancel();
     _searchController.clear();
+    _hasInput = false;
     setState(() => _query = '');
   }
 

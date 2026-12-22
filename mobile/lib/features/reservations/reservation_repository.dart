@@ -24,6 +24,9 @@ const purposes = {
 class Reservation {
   Reservation(Payload json)
     : id = json['id'].toString(),
+      roomId = json['room']?['id']?.toString() ?? '',
+      roomName = json['room']?['name'] as String? ?? '',
+      building = json['building'] as String? ?? '',
       room = [
         json['room']?['code'],
         json['room']?['name'],
@@ -36,6 +39,7 @@ class Reservation {
       count = json['participant_count'] as int,
       canCancel = json['can_cancel'] == true,
       history = (json['history'] as List? ?? []).cast<Payload>();
+  final String roomId, roomName, building;
   final String id, room, status, purpose, start, end;
   final int count;
   final bool canCancel;

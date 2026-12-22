@@ -60,7 +60,12 @@
                                     <span><span class="lf-sr">Diajukan </span>@include('portal.reports.date', ['date' => $entry->created_at])</span>
                                 @else
                                     <span class="lf-record-title">
-                                        @include('portal.lost-found.illustration', ['category' => $entry->category])
+                                        @if ($cover = $entry->visibleGallery()[0] ?? null)
+                                            <img class="lf-item-photo" width="64" height="64" alt="" loading="lazy" src="{{ \App\Services\ExhibitionDemo::mediaUrl('api.v1.lost-found.gallery', [$entry->public_id, $cover['id'], 'thumb'=>1]) }}">
+                                            <template>@include('portal.lost-found.illustration', ['category' => $entry->category])</template>
+                                        @else
+                                            @include('portal.lost-found.illustration', ['category' => $entry->category])
+                                        @endif
                                         <span>
                                             <b>{{ $entry->title }}</b>
                                             <small>{{ \App\Models\LostFoundItem::TYPES[$entry->item_type] ?? 'Laporan barang' }} · {{ \App\Models\LostFoundItem::CATEGORIES[$entry->category] ?? 'Lainnya' }}</small>

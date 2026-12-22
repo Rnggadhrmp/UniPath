@@ -83,6 +83,10 @@ final class CampusAssistantController extends Controller
         }
         try {
             $now = CarbonImmutable::now('Asia/Jakarta');
+            $guidance = $publicQuestion->guidance($question);
+            if ($guidance !== null) {
+                return $this->page($request, 'lokasi', question: $question, intentMessage: $guidance, keepDraft: false);
+            }
             $room = $this->askAboutRooms($request, $assistant, $roomQuestion, $question, $now);
             if ($room !== null) {
                 return $room;
@@ -101,6 +105,13 @@ final class CampusAssistantController extends Controller
             if (! $this->intent->available()) {
                 return $this->page($request, $topic, status: 503, question: $question,
                     intentMessage: 'Pemrosesan eksternal sedang tidak tersedia. Kamu masih bisa memakai pilihan pencarian di bawah.');
+            }
+
+            if (! $this->safeForProvider($request, $question)) {
+                return $this->page($request, $topic, status: 422, intentMessage: 'Hapus data pribadi atau kode rahasia sebelum bertanya.');
+            }
+            if ($this->hasPermission($request)) {
+                return $this->external($request, $assistant, $publicQuestion, $question, false);
             }
 
             $token = (string) Str::uuid();
@@ -128,7 +139,7 @@ final class CampusAssistantController extends Controller
         $pending = $this->pending($request);
         $input = $request->except('_token');
         if ($pending === null || ($input['pending'] ?? null) !== $pending['token']
-            || array_diff_key($input, ['pending' => true, 'consent' => true, 'cancel' => true])) {
+            || array_diff_key($input, ['pending' => true, 'consent' => true, 'cancel' => true, 'remember' => true])) {
             return $this->page($request, 'lokasi', status: 422,
                 intentMessage: 'Pertanyaan yang menunggu persetujuan sudah berubah atau kedaluwarsa. Periksa pertanyaan saat ini atau tulis kembali.');
         }
@@ -146,7 +157,6 @@ final class CampusAssistantController extends Controller
         }
 
         $question = $pending['question'];
-        $topic = $publicQuestion->topic($question);
         $lock = Cache::lock('campus-intent:'.hash('sha256', $request->session()->getId()), 20);
         if (! $lock->get()) {
             return $this->page($request, 'lokasi', status: 429, intentMessage: 'Pertanyaan sebelumnya sedang diproses. Tunggu sebentar sebelum mencoba lagi.');
@@ -155,6 +165,97 @@ final class CampusAssistantController extends Controller
             if (! $this->clearPending($request)) {
                 return $this->page($request, 'lokasi', status: 422,
                     intentMessage: 'Persetujuan ini sudah digunakan, dibatalkan, atau kedaluwarsa. Tulis kembali pertanyaan jika diperlukan.');
+            }
+            return $this->external($request, $assistant, $publicQuestion, $question, true,
+                in_array($input['remember'] ?? null, ['1', true], true));
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function consentAccount(Request $request): ?\App\Models\User
+    {
+        return $request->attributes->get(MobileAssistantSession::class)
+            ? $request->user()
+            : ($this->canSearchRooms($request) ? $request->user('student') : null);
+    }
+
+    private function permissionKey(Request $request): string
+    {
+        $user = $this->consentAccount($request);
+        $scope = $user ? $user->role.':'.$user->getAuthIdentifier() : 'guest:'.$this->owner($request);
+
+        return 'assistant:gemini:v1:'.hash_hmac('sha256', $scope, config('app.key'));
+    }
+
+    private function hasPermission(Request $request): bool
+    {
+        return config('campus_assistant.provider') === 'gemini'
+            && Cache::get($this->permissionKey($request)) === true;
+    }
+
+    private function safeForProvider(Request $request, string $question): bool
+    {
+        $account = $this->consentAccount($request);
+        if ($account !== null) {
+            $normalize = static fn (string $value): string => mb_strtolower(preg_replace('/[^\pL\d]/u', '', $value));
+            $text = $normalize($question);
+            foreach (['name', 'login_id', 'email', 'phone'] as $field) {
+                $identity = $normalize((string) $account->getAttribute($field));
+                if ($identity !== '' && str_contains($text, $identity)) {
+                    return false;
+                }
+            }
+        }
+
+        $question = preg_replace('/\b20\d\d-\d\d-\d\d\b/', ' ', $question);
+
+        if (preg_match('/\b(?:saya|aku|atas nama|milik|hubungi|mahasiswa|dosen)\s+\p{Lu}[\pL-]+(?:\s+\p{Lu}[\pL-]+)?\b/u', $question)
+            || preg_match('/\b(?:kode (?:masuk|verifikasi|pemulihan)|alamat rumah|tanggal lahir|nomor induk|kata sandi|passphrase|secret|cookie|session|auth|login|nomor kartu|e-mail)\b/iu', $question)) {
+            return false;
+        }
+
+        return preg_match('/[^\pL\d ,.?!:()<>\-\/]|(?:\d[ .-]*){6,}|[a-z0-9_-]{22,}|\b(?:otp|pin|sandi|passcode|rahasia|token|kredensial|kunci|api[ -]?key|email|telepon|ponsel|whatsapp|wa|alamat|kontak|namaku|bernama|identitas|ktp|npm|rekening|username|nrp|akun|profil|nomor|hp|www)\b/iu', $question) === 0;
+    }
+
+    public function revoke(Request $request): Response|JsonResponse
+    {
+        $key = $this->permissionKey($request);
+        $guard = Cache::lock($key.':lock', 30);
+        if (! $guard->get()) {
+            return $this->page($request, 'lokasi', status: 429, intentMessage: 'Izin belum dicabut. Coba lagi setelah pemrosesan selesai.');
+        }
+        try {
+            $this->clearPending($request);
+            Cache::forget($key);
+            if (Cache::has($key)) {
+                return $this->page($request, 'lokasi', status: 503, intentMessage: 'Izin belum berhasil dicabut.');
+            }
+
+            return $this->page($request, 'lokasi', intentMessage: 'Izin Gemini dicabut. Pertanyaan berikutnya diproses lokal terlebih dahulu.');
+        } finally {
+            $guard->release();
+        }
+    }
+
+    private function external(Request $request, CampusAssistant $assistant, CampusPublicQuestion $publicQuestion,
+        string $question, bool $explicit, bool $remember = false): Response|JsonResponse
+    {
+        $topic = $publicQuestion->topic($question);
+        $key = $this->permissionKey($request);
+        $guard = Cache::lock($key.':lock', 30);
+        if (! $guard->get()) {
+            return $this->page($request, 'lokasi', status: 429, intentMessage: 'Tunggu hingga pemrosesan sebelumnya selesai.');
+        }
+        try {
+            if (! $this->safeForProvider($request, $question) || (! $explicit && ! $this->hasPermission($request))) {
+                return $this->page($request, 'lokasi', status: 422, intentMessage: 'Pengiriman dibatalkan. Periksa izin dan isi pertanyaan.');
+            }
+            if ($explicit && $remember && config('campus_assistant.provider') === 'gemini') {
+                $account = $request->attributes->get(MobileAssistantSession::class) || $this->canSearchRooms($request);
+                if (! Cache::put($key, true, $account ? null : now()->addMinutes(config('session.lifetime')))) {
+                    return $this->page($request, 'lokasi', status: 503, intentMessage: 'Izin belum dapat disimpan.');
+                }
             }
             if (! $this->intent->available()) {
                 return $this->page($request, 'lokasi', status: 503, question: $question, intentMessage: 'Pemrosesan eksternal sedang tidak tersedia.');
@@ -173,7 +274,7 @@ final class CampusAssistantController extends Controller
                     ? 'Kuota penyedia AI tercapai.'
                     : 'Tanya Asisten sedang tidak tersedia. Coba lagi nanti.');
         } finally {
-            $lock->release();
+            $guard->release();
         }
         if ($intent === null || ! isset(CampusAssistant::TOOLS[$intent['tool']])) {
             return $this->page($request, $topic ?? 'lokasi', status: 422, question: $question,
@@ -412,7 +513,7 @@ final class CampusAssistantController extends Controller
                 'kind' => $consent ? 'consent_required' : ($result !== null ? 'result' : 'message'),
                 'message' => $consent ? 'Pertanyaan ini perlu ditafsirkan oleh penyedia eksternal.' : $message,
                 'source' => $consent ? null : ($request->attributes->get('assistant.external_processed') ? 'provider_intent' : 'local'),
-                'items' => array_map(fn (array $item) => array_intersect_key($item, array_flip(['title', 'label', 'detail'])), $result['items'] ?? []),
+                'items' => array_map(fn (array $item) => array_intersect_key($item, array_flip(['title', 'label', 'detail', 'room_id', 'room_code', 'building_id'])), $result['items'] ?? []),
                 'notice' => $tool === 'ruang' && $result !== null ? 'Kandidat berdasarkan jadwal tercatat. Ketersediaan fisik dan persetujuan reservasi belum dipastikan.' : null,
                 'pending' => $consent ? ['token' => $pending['token'], 'provider' => $pending['provider']] : null,
             ]], headers: $headers);

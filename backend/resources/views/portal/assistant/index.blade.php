@@ -11,9 +11,20 @@
             @unless ($isWelcome)
                 <h1>Asisten Kampus</h1>
             @endunless
+            <details class="av-settings">
+                <summary aria-label="Pengaturan asisten" title="Pengaturan asisten">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
+                </summary>
+                <form method="post" action="{{ route('portal.assistant.revoke') }}">
+                    @csrf
+                    <strong>Pengaturan asisten</strong>
+                    <p>Cabut izin agar Gemini harus meminta persetujuan lagi.</p>
+                    <button class="assistant-new" type="submit">Cabut izin Gemini</button>
+                </form>
+            </details>
             <form method="post" action="{{ route('portal.assistant.reset') }}">
                 @csrf
-                <button class="assistant-new" type="submit">
+                <button class="assistant-new" type="submit" aria-label="Percakapan baru">
                     <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 10h14M10 3v14"/></svg>
                     Percakapan baru
                 </button>
@@ -64,7 +75,7 @@
             @endif
 
             @if ($question === null && $intentMessage)
-                <p class="assistant-errors" role="status">{{ $intentMessage }}</p>
+                <p class="up-feedback" data-tone="{{ $showRecovery ? 'warning' : 'info' }}" role="status">{{ $intentMessage }}</p>
             @endif
 
             @if ($showRecovery)
@@ -92,7 +103,7 @@
                 @unless ($pending)
                     <ul class="assistant-examples" data-assistant-examples hidden aria-label="Saran pertanyaan">
                         @foreach ([
-                            ['map-pin', 'Lokasi laboratorium', 'Di mana Laboratorium Komputer?'],
+                            ['map-pin', 'Lokasi laboratorium', 'Di mana Laboratorium Multimedia?'],
                             ['room', 'Ruang untuk diskusi', 'Carikan ruang untuk lima orang besok jam satu siang selama dua jam.'],
                             ['calendar', 'Agenda minggu ini', 'Ada kegiatan kampus minggu ini?'],
                         ] as [$icon, $label, $example])
@@ -126,6 +137,7 @@
                         <small class="av-hint">Enter untuk mengirim &nbsp; / &nbsp; Shift + Enter untuk baris baru</small>
                     @endunless
                 @else
+                    <dialog open class="av-permission" aria-labelledby="assistant-external-title">
                     <form class="assistant-external-consent" method="post" action="{{ route('portal.assistant.confirm') }}"
                         aria-labelledby="assistant-external-title" aria-describedby="assistant-privacy">
                         @csrf
@@ -134,14 +146,16 @@
                         <p class="assistant-pending-question">{{ $pending['question'] }}</p>
                         <div class="assistant-privacy">
                             <p id="assistant-privacy">
-                                Pencarian lokal belum mengenali pertanyaan ini. Dengan persetujuanmu, pertanyaan di atas akan dikirim ke {{ $providerName }} untuk mengenali maksud pencarian. Jangan masukkan nama lengkap, nomor identitas, atau informasi rahasia.
+                                UniPath belum memahami pertanyaan ini secara lokal. {{ $providerName }} dapat membantu mengenali maksudnya. Hindari data pribadi dan rahasia.
                                 @if ($providerName === 'Google Gemini')
+                                    <input type="hidden" name="remember" value="1">
+                                    Izin berlaku {{ auth('student')->check() ? 'di Web dan Android untuk akun ini' : 'selama sesi tamu ini' }}. Cabut di Pengaturan asisten.
                                     Pada layanan gratis, Google dapat memakai masukan untuk meningkatkan produknya dan masukan dapat ditinjau oleh manusia.
                                 @endif
                             </p>
                             <label class="assistant-consent">
                                 <input type="checkbox" name="consent" value="1" autocomplete="off" required>
-                                <span>Saya setuju pertanyaan ini diproses oleh {{ $providerName }}.</span>
+                                <span>Saya setuju {{ $providerName === 'Google Gemini' ? 'mengirim pertanyaan ini dan berikutnya ke Gemini hanya jika pencarian lokal tidak memahaminya' : 'pertanyaan ini diproses oleh '.$providerName }}.</span>
                             </label>
                         </div>
                         <div class="assistant-consent-actions">
@@ -149,6 +163,7 @@
                             <button class="event-action" type="submit" name="cancel" value="1" formnovalidate>Batalkan pengiriman</button>
                         </div>
                     </form>
+                    </dialog>
                 @endunless
             </div>
         </div>

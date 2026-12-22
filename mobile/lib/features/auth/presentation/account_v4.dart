@@ -21,6 +21,7 @@ import '../../reservations/reservation_screens.dart';
 import '../application/auth_controller.dart';
 import '../data/student_account.dart';
 import '../domain/auth_user.dart';
+import '../../../core/widgets/service_feedback.dart';
 import 'auth_messages.dart';
 
 String _failure(Object e) {
@@ -554,9 +555,13 @@ class AccountOverview extends ConsumerWidget {
                             .then<void>((_) {});
                       } catch (e) {
                         if (context.mounted) {
-                          ScaffoldMessenger.of(
-                            context,
-                          ).showSnackBar(SnackBar(content: Text(_failure(e))));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            serviceFeedback(
+                              context,
+                              _failure(e),
+                              FeedbackTone.error,
+                            ),
+                          );
                         }
                       }
                     },

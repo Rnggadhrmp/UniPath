@@ -41,7 +41,7 @@
                                     type="search"
                                     value="{{ $term }}"
                                     maxlength="120"
-                                    placeholder="Nama atau kode gedung"
+                                    placeholder="Nama atau kode gedung / ruang"
                                     @if ($hasInvalidSearch) aria-invalid="true" aria-describedby="pesan-pencarian" @endif>
                                 <button class="loc-search-submit" type="submit">Cari gedung</button>
                             </div>
@@ -79,7 +79,7 @@
                                 <span class="loc-pane-count">Halaman {{ $currentPage }} · {{ $visibleCount }} gedung</span>
                             @endif
                         </div>
-                        <p class="loc-pane-disclaimer">Thumbnail: ilustrasi arsitektural (bukan foto faktual FT UNP)</p>
+                        <p class="loc-pane-disclaimer">Ilustrasi arsitektur gedung</p>
                     </div>
 
                     <div class="loc-directory-body">
@@ -118,6 +118,19 @@
                                 @endif
                             </div>
                         @else
+                            @foreach($matches ?? [] as $match)
+                                @if ($match['building_name'] === \App\Services\ExhibitionDirectory::NAME)
+                                    @php
+                                        $thumb = \App\Services\ExhibitionDirectory::photo($match['code'], $match['name']);
+                                    @endphp
+                                    <a class="ft-result" href="{{ route('portal.locations.room', [\App\Models\Building::EXHIBITION_NAVIGATION_CODE, $match['id'], 'q' => $term]) }}">
+                                        @if($thumb)
+                                            <img width="110" height="74" loading="lazy" src="{{ asset('images/rooms/'.$thumb['thumb']) }}" alt="">
+                                        @endif
+                                        <span><strong>{{ $match['name'] }}</strong><br>{{ $match['floor_label'] }} · Simulasi<br>{{ $thumb['classification'] ?? '' }}</span>
+                                    </a>
+                                @endif
+                            @endforeach
                             <ul class="loc-building-grid">
                                 @foreach ($buildings as $building)
                                     @php
@@ -128,7 +141,7 @@
                                             @include('portal.locations.partials.building-thumb', ['code' => $building->code, 'showCodeBadge' => false])
 
                                             <div class="loc-card-info">
-                                                <span class="loc-card-code">{{ sprintf('%02d', $itemNumber) }} · KODE {{ $building->code }}</span>
+                                                <span class="loc-card-code">{{ sprintf('%02d', $itemNumber) }} · {{ $building->code === 'PUSAT-PAMERAN' ? 'FAKULTAS TEKNIK' : 'KODE '.$building->code }}</span>
                                                 <strong class="loc-card-name">{{ $building->name }}</strong>
                                             </div>
                                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -150,7 +163,8 @@
                 </section>
 
                 <div class="loc-support-pane">
-                    @include('portal.locations.android', ['context' => 'index'])
+                    @include('portal.locations.android')
+                    @include('portal.partials.android-demo')
                 </div>
             </div>
         </div>

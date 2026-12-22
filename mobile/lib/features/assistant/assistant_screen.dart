@@ -1,3 +1,5 @@
+import '../navigation/presentation/building_navigation_screen.dart';
+
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/theme/v4.dart';
@@ -204,6 +206,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                 ),
                               ),
                               if (available)
+                                IconButton(
+                                  tooltip: 'Pengaturan asisten',
+                                  icon: const Icon(Icons.tune_rounded),
+                                  onPressed: _busy ? null : _settings,
+                                ),
+                              if (available)
                                 SizedBox(
                                   width:
                                       MediaQuery.textScalerOf(context)
@@ -244,9 +252,15 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             child: Center(
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(
-                                  maxHeight: 504,
+                                  maxHeight: 456,
+                                  maxWidth: 440,
                                 ),
-                                child: _consent(theme, _pending!),
+                                child: Semantics(
+                                  container: true,
+                                  label:
+                                      'Dialog persetujuan pemrosesan eksternal',
+                                  child: _consent(theme, _pending!),
+                                ),
                               ),
                             ),
                           )
@@ -468,7 +482,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 (
                   Icons.location_on_outlined,
                   'Cari lokasi kampus',
-                  'Cari lokasi perpustakaan',
+                  'Di mana Laboratorium Multimedia?',
                 ),
                 (
                   Icons.calendar_today_outlined,
@@ -608,21 +622,36 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               child: Row(
                 children: [
                   if (MediaQuery.textScalerOf(context).scale(14) < 20) ...[
-                    SvgPicture.asset(
-                      switch (item['label']) {
-                        'Agenda' => 'assets/home_v4/calendar.svg',
-                        'Gedung' => 'assets/care_v4/building.svg',
-                        _ => 'assets/home_v4/desk.svg',
-                      },
-                      width: 60,
-                      excludeFromSemantics: true,
-                    ),
+                    if (item['room_id'] is String &&
+                        RoomPhoto.idFor(item['title'].toString()) ==
+                            item['room_id'])
+                      RoomPhoto(
+                        id: item['room_id'] as String,
+                        label: item['title'].toString(),
+                      )
+                    else
+                      SvgPicture.asset(
+                        switch (item['label']) {
+                          'Agenda' => 'assets/home_v4/calendar.svg',
+                          'Gedung' => 'assets/care_v4/building.svg',
+                          _ => 'assets/home_v4/desk.svg',
+                        },
+                        width: 60,
+                        excludeFromSemantics: true,
+                      ),
                     const SizedBox(width: 12),
                   ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (item['room_id'] is String &&
+                            RoomPhoto.idFor(item['title'].toString()) ==
+                                item['room_id'])
+                          Text(
+                            RoomPhoto.captionFor(item['room_id'] as String),
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
                         if (item['label'] case final String label)
                           Text(
                             label,
@@ -648,6 +677,20 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                               height: 1.45,
                               fontSize: 13,
                             ),
+                          ),
+                        if (item['room_id'] is String &&
+                            item['building_id'] is String)
+                          TextButton(
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => RoomPage(
+                                  buildingId: item['building_id'] as String,
+                                  roomId: item['room_id'] as String,
+                                ),
+                              ),
+                            ),
+                            child: const Text('Lihat detail ruangan'),
                           ),
                       ],
                     ),
@@ -763,6 +806,30 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       ),
     ),
   );
+  Future<void> _settings() async {
+    final revoke = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('Pengaturan asisten'),
+        content: const Text(
+          'Pencarian lokal selalu didahulukan. Cabut izin agar Gemini harus meminta persetujuan lagi di Web dan Android untuk akun ini.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Cabut izin Gemini'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && revoke == true) await _request('revoke');
+  }
+
   Widget _consent(ThemeData theme, Map<String, dynamic> pending) {
     final gemini = pending['provider'] == 'gemini';
     final provider = gemini ? 'Google Gemini' : 'Anthropic';
@@ -838,8 +905,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            const Text(
-                              'Dengan persetujuanmu, hanya pertanyaan di atas yang dikirim untuk mengenali maksud pencarian. Hindari informasi pribadi atau rahasia. Persetujuan berlaku sekali.',
+                            Text(
+                              gemini
+                                  ? 'Setujui untuk mengirim pertanyaan ini dan pertanyaan berikutnya hanya jika pencarian lokal belum memahaminya. Izin berlaku untuk akun ini di Web dan Android sampai dicabut di Pengaturan asisten. Jangan sertakan data pribadi atau rahasia.'
+                                  : 'Dengan persetujuanmu, hanya pertanyaan di atas yang dikirim untuk mengenali maksud pencarian. Hindari informasi pribadi atau rahasia. Persetujuan berlaku sekali.',
                             ),
                             if (gemini) const SizedBox(height: AppSpacing.x2),
                             if (gemini)
@@ -855,7 +924,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   FilledButton(
                     onPressed: () => _request(
                       'confirm',
-                      body: {'pending': pending['token'], 'consent': true},
+                      body: {
+                        'pending': pending['token'],
+                        'consent': true,
+                        if (gemini) 'remember': true,
+                      },
                     ),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 48),

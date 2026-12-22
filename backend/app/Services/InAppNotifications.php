@@ -40,6 +40,8 @@ final class InAppNotifications
     public static function message(string $type): string
     {
         return match ($type) {
+            'event_submission' => 'Lihat keputusan di riwayat pengajuan agenda.',
+            'event_reg' => 'Lihat status terbaru di Event Saya.',
             'report' => 'Buka laporan untuk melihat tindak lanjut.',
             'reservation' => 'Buka reservasi untuk melihat rincian pengajuan.',
             'lost_found_item' => 'Buka Pelaporan Barang Hilang dan Temuan untuk melihat pembaruan.',
@@ -52,6 +54,11 @@ final class InAppNotifications
     public static function title(string $type, string $status): ?string
     {
         return match ("$type:$status") {
+            'event_submission:approved' => 'Pengajuan agenda disetujui',
+            'event_submission:rejected' => 'Pengajuan agenda ditolak',
+            'event_reg:registered' => 'Pendaftaran kegiatan berhasil',
+            'event_reg:cancelled_by_student' => 'Pendaftaran kegiatan dibatalkan',
+            'event_reg:cancelled_by_event' => 'Kegiatan dibatalkan',
             'report:verified' => 'Laporan diverifikasi',
             'report:in_repair' => 'Laporan sedang ditangani',
             'report:completed' => 'Laporan selesai',

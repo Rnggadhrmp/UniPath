@@ -17,7 +17,8 @@ final class StudentLostFoundReportController
             $items = $request->user('student')->lostFoundItems()
                 ->latest('created_at')
                 ->orderByDesc('id')
-                ->simplePaginate(8, self::FIELDS);
+                ->withPhotoVisibility()
+                ->simplePaginate(8);
         } catch (QueryException $exception) {
             report($exception);
 
@@ -33,7 +34,9 @@ final class StudentLostFoundReportController
         if (Str::isUuid($publicId)) {
             try {
                 $item = $request->user('student')->lostFoundItems()->where('public_id', $publicId)
-                    ->first([...self::FIELDS, 'description', 'location_description', 'updated_at']);
+                    ->first([...self::FIELDS, 'description', 'location_description', 'updated_at',
+                        ...(\App\Services\LostFoundMedia::enabled() ? ['item_media'] : []),
+                    ]);
             } catch (QueryException $exception) {
                 report($exception);
 

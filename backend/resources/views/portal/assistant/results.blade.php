@@ -16,7 +16,12 @@
             <ul class="assistant-results">
                 @foreach ($result['items'] as $item)
                     <li class="assistant-panel" data-kind="{{ $item['label'] }}">
-                        <p class="assistant-mode">{{ $item['label'] }}</p>
+                        @if(!empty($item['photo']))
+                            <img width="112" height="70" style="object-fit:cover;border-radius:12px" loading="lazy"
+                                src="{{ asset('images/rooms/'.$item['photo']['thumb']) }}" alt="">
+
+                        @endif
+                        <p class="assistant-mode">{{ $item['label'] }}@if(!empty($item['photo'])) · {{ $item['photo']['classification'] }}@endif</p>
                         <h3>{{ $item['title'] }}</h3>
                         <p>{{ $item['detail'] }}</p>
                         @isset($item['url'])

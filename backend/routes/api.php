@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\EventWorkflowController;
+use App\Http\Middleware\RequireEventManagement;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\NavigationController;
 use App\Http\Controllers\Api\V1\FacilityReportController;
@@ -11,7 +13,11 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1/auth')->group(function (): void {
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth-login')->name('api.login.store');
+    Route::get('/demo', static fn () => response()->json([
+        'success' => true, 'data' => ['enabled' => \App\Services\ExhibitionDemo::generation() !== null],
+    ])->header('Cache-Control', 'no-store'))->middleware('throttle:30,1,demo-status-');
+    Route::post('/demo', [AuthController::class, 'demo'])->middleware('throttle:auth-login')->name('api.login.demo');
 
     Route::middleware(['auth:sanctum', 'account.active', 'role:student,lecturer'])->group(function (): void {
         Route::get('/me', [AuthController::class, 'me']);
@@ -20,6 +26,8 @@ Route::prefix('v1/auth')->group(function (): void {
 });
 
 Route::prefix('v1')->group(function (): void {
+    Route::get('/lost-found/items/{publicId}/images/{photo}', [\App\Http\Controllers\LostFoundPhotoController::class, 'show'])
+        ->whereUuid('publicId')->whereUuid('photo')->name('api.v1.lost-found.gallery');
     Route::get('/lost-found/categories', [LostFoundController::class, 'categories'])->name('api.v1.lost-found.categories');
     Route::get('/lost-found/items/{publicId}', [LostFoundController::class, 'show'])
         ->whereUuid('publicId')->name('api.v1.lost-found.items.show');
@@ -34,6 +42,7 @@ Route::prefix('v1')->group(function (): void {
         Route::prefix('assistant')->name('api.v1.assistant.')
             ->middleware(['throttle:campus-intent', MobileAssistantSession::class])->group(function (): void {
                 Route::post('/ask', [CampusAssistantController::class, 'ask'])->name('ask');
+                Route::post('/revoke', [CampusAssistantController::class, 'revoke'])->name('revoke');
                 Route::post('/confirm', [CampusAssistantController::class, 'confirm'])->name('confirm');
                 Route::delete('/conversation', [CampusAssistantController::class, 'reset'])->name('reset');
             });
@@ -78,6 +87,14 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/qr/{code}', [NavigationController::class, 'qr'])
         ->where('code', '[A-Za-z0-9_-]{1,128}')
         ->middleware('throttle:qr-resolution');
+});
+
+Route::middleware(RequireEventManagement::class)->controller(EventWorkflowController::class)->prefix('v1')->middleware(['auth:sanctum', 'account.active', 'role:student'])->name('api.v1.agenda.')->group(function () {
+    Route::get('/events/{uuid}/my-registration', 'mine')->name('mine');
+    Route::get('/me/event-registrations', 'registrations')->name('registrations');
+    Route::get('/me/event-registrations/{uuid}', 'registration')->name('registration');
+    Route::post('/events/{uuid}/registrations', 'change')->middleware('throttle:10,1,agenda-register-')->name('register');
+    Route::post('/me/event-registrations/{uuid}/cancel', 'change')->middleware('throttle:10,1,agenda-cancel-')->name('cancel');
 });
 
 Route::prefix('v1/profile')->middleware(['auth:sanctum', 'account.active', 'role:student'])

@@ -1,4 +1,6 @@
 @import './portal-notifications.css';
+@import './event-workflow.css';
+@import './feedback.css';
 @import './portal-assistant.css';
 @import './portal-home-v4.css';
 @import './portal-dashboard.css';
@@ -876,14 +878,7 @@ h2 { font-size: clamp(1.55rem, 2.4vw, 2.4rem); line-height: 1.16; letter-spacing
 .student-service .intro { max-width: 58ch; }
 .student-service .event-pagination { gap: .25rem .875rem; }
 .student-service .event-pagination a { padding-inline: .5rem; }
-.student-message {
-    margin-block: .75rem;
-    padding: .875rem 1rem;
-    border: 1px solid var(--line);
-    border-inline-start: .2rem solid var(--accent);
-    background: var(--surface);
-}
-.student-success { border-color: #22563e; background: #e4f2e9; color: #22563e; }
+
 .student-service .event-row { column-gap: 1rem; }
 .student-service .event-row h2 { margin-block: .125rem; }
 .student-service .event-detail-grid { gap: clamp(1rem, 4vw, 3rem); }
@@ -1263,7 +1258,7 @@ body:has(.login-page) .portal-session-link[aria-current="page"] { display:none }
 .login-form label { display:block; margin-bottom:10px; font-weight:700; line-height:1.36 }
 .login-form > * { min-width:0 }
 .login-field,.login-actions { position:relative }
-.login-form svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linejoin:round; stroke-linecap:round }
+.login-form svg,.demo-entry svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linejoin:round; stroke-linecap:round }
 .login-field > svg { position:absolute; top:50%; left:16px; transform:translateY(-50%); color:var(--muted); pointer-events:none }
 .login-field input {
     width:100%; min-width:0; min-height:58px; padding:12px 14px 12px 51px;
@@ -1291,6 +1286,9 @@ body:has(.login-page) .portal-session-link[aria-current="page"] { display:none }
     box-shadow:0 6px 18px #5440cb24; font:inherit; font-weight:700; font-size:18px; cursor:pointer;
 }
 .login-actions svg { position:absolute; right:19px; top:50%; transform:translateY(-50%) }
+.login-panel .demo-entry { width:100%; margin:10px 0 0; }
+.login-panel .demo-entry button { position:relative; background:light-dark(#edeaff,#382e58); color:light-dark(#432ca2,#e5ddff); border:1px solid light-dark(#b4a9ec,#72619e); box-shadow:none }
+.login-panel .demo-entry button:hover { box-shadow:0 3px 12px #6754de26 }
 .login-actions button:disabled { color:transparent; opacity:.83; cursor:wait }
 .login-actions p:not(:empty) { position:absolute; inset:0; display:grid; place-items:center; text-align:center; font-weight:700; color:light-dark(white,#211837); pointer-events:none }
 .login-form :focus-visible { outline:3px solid var(--accent); outline-offset:3px }
@@ -1422,7 +1420,7 @@ main:has(> .agenda-edition) {
     border-bottom: 1px solid var(--line);
     padding-bottom: clamp(1rem, 3vw, 2rem);
 }
-.agenda-edition .eyebrow, .agenda-edition a { color: var(--accent); }
+.agenda-edition .eyebrow, .agenda-edition a:where(:not(.ew-btn)) { color: var(--accent); }
 .agenda-edition .intro, .agenda-edition .agenda-schedule { color: var(--muted); }
 .agenda-edition .event-status-live { background: var(--agenda-live-bg); color: var(--agenda-live-ink); }
 .agenda-edition :focus-visible { outline: 3px solid var(--agenda-focus); outline-offset: 3px; }

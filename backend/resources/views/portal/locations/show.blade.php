@@ -8,6 +8,7 @@
     <x-portal.campus-motion />
     @php
         $floorCollection = collect($floors ?? [])->values();
+        $directory = $floorCollection->flatMap(fn ($floor) => $floor['rooms'] ?? [])->pluck('directory')->filter();
         $floorCount = $floorCollection->count();
         $roomCount = $floorCollection->sum(fn ($floor): int => collect($floor['rooms'] ?? [])->count());
         $query = request()->query();
@@ -28,7 +29,7 @@
                 <div class="loc-detail-masthead-main">
                     <div class="loc-detail-breadcrumb">
                         <x-portal.back-link :href="route('portal.locations.index', $returnQuery)">Kembali ke daftar gedung</x-portal.back-link>
-                        <span class="loc-crumb-code">Kode gedung {{ $building['code'] }}</span>
+                        <span class="loc-crumb-code">{{ $directory->isNotEmpty() ? 'Kode simulasi' : 'Kode gedung' }} {{ $building['code'] }}</span>
                     </div>
 
                     <div class="loc-detail-title-row">
@@ -93,9 +94,22 @@
                             <h2 id="daftar-lantai">Lantai dan ruang</h2>
                             <span class="loc-pane-count">{{ $floorCount }} lantai · {{ $roomCount }} ruang terpublikasi · Urut abjad</span>
                         </div>
-                        <p class="loc-pane-disclaimer">Atribut publik: Nama ruang &amp; kode ruang</p>
+                        <p class="loc-pane-disclaimer">@if($directory->isNotEmpty()) Denah simulasi · Bukan petunjuk arah fisik @else Atribut publik: Nama ruang &amp; kode ruang @endif</p>
                     </div>
 
+                    @if($directory->isNotEmpty())
+                        <div class="ft-filters" hidden>
+                            <label>Cari ruang<input type="search" value="{{ isset($returnQuery['q']) && !str_contains(mb_strtolower($building['name'].' '.$building['code']), mb_strtolower($returnQuery['q'])) ? $returnQuery['q'] : '' }}" placeholder="Nama atau kode ruang" maxlength="120"></label>
+                            <label>Kategori<select>
+                                <option value="">Semua kategori</option>
+                                <option value="featured">Tujuan utama</option>
+                                @foreach($directory->pluck('category')->unique() as $category)
+                                    <option>{{ $category }}</option>
+                                @endforeach
+                            </select></label>
+                            <output aria-live="polite"></output>
+                        </div>
+                    @endif
                     <div class="loc-detail-directory-body">
                         @if ($floorCount === 0)
                             <div class="loc-state-panel loc-state-empty" role="status">
@@ -122,6 +136,9 @@
                                         @else
                                             <ul class="loc-room-grid">
                                                 @foreach ($floorRooms as $room)
+                                                    @isset($room['directory'])
+                                                        @include('portal.locations.room', ['info' => $room['directory']])
+                                                    @else
                                                     <li class="loc-room-row">
                                                         <div class="loc-room-name-wrap">
                                                             <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
@@ -131,6 +148,7 @@
                                                         </div>
                                                         <span class="loc-room-code">{{ $room['code'] }}</span>
                                                     </li>
+                                                    @endisset
                                                 @endforeach
                                             </ul>
                                         @endif
@@ -142,7 +160,8 @@
                 </section>
 
                 <div class="loc-detail-android-area">
-                    @include('portal.locations.android', ['context' => 'detail'])
+                    @include('portal.locations.android')
+                    @include('portal.partials.android-demo')
                 </div>
             </div>
         </div>

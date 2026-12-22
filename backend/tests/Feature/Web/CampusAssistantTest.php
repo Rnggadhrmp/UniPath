@@ -260,7 +260,7 @@ final class CampusAssistantTest extends TestCase
         Http::fakeSequence()
             ->push($this->geminiCall('lokasi', ['q' => 'Laboratorium']))
             ->push($this->geminiCall('agenda', ['q' => 'Seminar', 'date_from' => '2026-12-07', 'date_to' => '2026-12-13']));
-        $this->ask('Lab komputer di mana ya?')->assertOk()->assertSee('Laboratorium Komputer')->assertDontSee('Laboratorium Komputer Privat');
+        $this->ask('Tolong bantu temukan lab komputer terdekat.')->assertOk()->assertSee('Laboratorium Komputer')->assertDontSee('Laboratorium Komputer Privat');
         $this->ask('Mohon carikan seminar pada minggu ini.')->assertOk()->assertSee('Seminar Komputasi');
         Http::assertSent(fn ($r) => $r->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'
             && $r->hasHeader('x-goog-api-key', 'fixture-gemini-key') && ! $r->hasHeader('Cookie')
@@ -536,6 +536,41 @@ final class CampusAssistantTest extends TestCase
     {
         config(['campus_assistant.enabled' => true, 'campus_assistant.provider' => 'anthropic', 'campus_assistant.anthropic_key' => 'fake-test-key']);
         Http::preventStrayRequests();
+    }
+
+    public function test_local_laboratory_alias(): void
+    {
+        $this->enableGemini();
+        $this->building('QA-MM', 'Laboratorium Multimedia dan Augmented Reality (FTK61)');
+        $this->post('/asisten/tanya', ['question' => 'Di mana Laboratorium Multimedia FTK61?'])
+            ->assertOk()->assertSee('Laboratorium Multimedia dan Augmented Reality');
+        $this->building('QA-LAB', 'Laboratorium Komputer');
+        $this->building('QA-DRAFT', 'Laboratorium Komputer Privat', 'draft');
+        Http::fake();
+        foreach (['Di mana Laboratorium Komputer?', 'Lab komputer di mana ya?'] as $question) {
+            $this->post('/asisten/tanya', compact('question'))->assertOk()
+                ->assertSee('Laboratorium Komputer')->assertDontSee('Komputer Privat');
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_guest_permission(): void
+    {
+        $this->enableGemini();
+        $this->building('QA-LAB', 'Laboratorium Komputer');
+        Http::fakeSequence()->push($this->geminiCall('lokasi', ['q' => 'Laboratorium']))
+            ->push($this->geminiCall('lokasi', ['q' => 'Laboratorium']));
+        $ask = ['question' => 'Bantu temukan lokasi lab terdekat'];
+        $first = $this->post('/asisten/tanya', $ask)->assertUnprocessable();
+        Http::assertNothingSent();
+        $this->keepPortalCookie($first);
+        $this->post('/asisten/setujui', ['pending' => $first->viewData('pending')['token'],
+            'consent' => '1', 'remember' => '1'])->assertOk();
+        $this->post('/asisten/tanya', ['question' => 'Cari gedung dengan OTP 1234'])->assertUnprocessable();
+        $this->post('/asisten/tanya', $ask)->assertOk()->assertSee('Laboratorium Komputer');
+        $this->post('/asisten/cabut-izin')->assertOk();
+        $this->post('/asisten/tanya', $ask)->assertUnprocessable()->assertViewHas('pending');
+        Http::assertSentCount(2);
     }
 
     private function ask(string $question)

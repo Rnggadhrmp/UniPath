@@ -73,10 +73,18 @@ final class LostFoundController extends Controller
         return $this->privateImage($claim->evidence_photo_path, $claim->evidence_photo_mime_type);
     }
 
+    public function photos(ModerateLostFoundItemRequest $request, LostFoundItem $item, LostFoundWorkflow $workflow)
+    {
+        $data = $request->validated();
+        $workflow->managePhotos($item, $request->user('admin'), $data['approved_images'] ?? [], $data['main_image'] ?? null, $data['photo_revision']);
+
+        return to_route('admin.lost-found.show', $item)->with('status', 'Pilihan foto publik disimpan.');
+    }
+
     public function moderate(ModerateLostFoundItemRequest $request, LostFoundItem $item, LostFoundWorkflow $workflow)
     {
         $data = $request->validated();
-        $workflow->moderateItem($item, $request->user('admin'), $data['status'], $data['reason'] ?? null);
+        $workflow->moderateItem($item, $request->user('admin'), $data['status'], $data['reason'] ?? null, $data['approved_images'] ?? [], $data['main_image'] ?? null, $data['photo_revision'] ?? null);
         return to_route('admin.lost-found.show', $item)->with('status', 'Status laporan barang diperbarui.');
     }
 

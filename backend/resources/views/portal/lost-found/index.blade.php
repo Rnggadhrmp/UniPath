@@ -89,7 +89,12 @@
                             <li>
                                 <a class="lf-row" href="{{ route('portal.lost-found.show', $item->public_id) }}">
                                     <span class="lf-identity">
-                                        @include('portal.lost-found.illustration', ['category' => $item->category])
+                                        @if ($first = $item->gallery()[0] ?? null)
+                                            <img class="lf-item-photo" width="84" height="84" loading="lazy" src="{{ \App\Services\ExhibitionDemo::mediaUrl('api.v1.lost-found.gallery', [$item->public_id, $first['id'], 'thumb'=>1]) }}" alt="">
+                                            <template>@include('portal.lost-found.illustration', ['category' => $item->category])</template>
+                                        @else
+                                            @include('portal.lost-found.illustration', ['category' => $item->category])
+                                        @endif
                                         <span><b>{{ $item->title }}</b><small>{{ \App\Models\LostFoundItem::CATEGORIES[$item->category] ?? 'Lainnya' }}</small></span>
                                     </span>
                                     <strong data-kind="{{ $item->item_type }}">{{ \App\Models\LostFoundItem::TYPES[$item->item_type] ?? 'Laporan barang' }}</strong>
@@ -101,7 +106,7 @@
                                             Tanggal belum dicantumkan
                                         @endif
                                     </span>
-                                    <span class="lf-more">Detail →</span>
+                                    <span class="lf-more">Lihat detail →</span>
                                 </a>
                             </li>
                         @endforeach

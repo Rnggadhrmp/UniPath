@@ -646,7 +646,7 @@ Tidak semua grup harus menjadi endpoint berbeda untuk setiap operasi CRUD; desai
 ```
 
 - Jangan mengirim stack trace, password hash, token, email/telepon pelapor, jalur penyimpanan privat maupun data dosen/kelas pengguna lain yang tidak perlu.
-- Jika terjadi timeout setelah POST reservasi, Flutter **tidak boleh** langsung menganggap operasi gagal lalu membuat booking kedua. Tampilkan status tidak pasti dan lakukan lookup ulang; idempotency key adalah kandidat penguatan yang perlu keputusan API, bukan fitur baseline final.
+- Jika terjadi timeout setelah POST reservasi, Flutter menampilkan status tidak pasti dan mengarahkan pengguna untuk memeriksa riwayat. API menerima ID pengajuan opsional untuk mengembalikan hasil permintaan yang sama tanpa menulis keputusan kedua. Indeks unik per pemilik mendukung perlindungan ini di dalam transaksi reservasi.
 
 ### 10.3 Sinkronisasi data
 

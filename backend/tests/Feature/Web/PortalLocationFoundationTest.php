@@ -190,8 +190,12 @@ class PortalLocationFoundationTest extends TestCase
         foreach (['index', 'detail'] as $context) {
             $html = View::make('portal.locations.android', ['context' => $context])->render();
 
-            $this->assertStringContainsString('Petunjuk arah di dalam gedung', $html);
-            $this->assertStringContainsString('gunakan aplikasi UniPath Android', $html);
+            $this->assertStringContainsString('Jelajahi kampus dengan navigasi interaktif', $html);
+            $this->assertStringContainsString('melalui aplikasi UniPath Android', $html);
+            $this->assertStringContainsString('Multimedia FTK61', $html);
+            $this->assertStringContainsString('stairs-light.webp', $html);
+            $this->assertStringContainsString('stairs-dark.webp', $html);
+            $this->assertStringContainsString('Coba UniPath Android', $html);
             $this->assertStringNotContainsString('<a ', $html);
             $this->assertStringNotContainsString('.apk', strtolower($html));
             $this->assertStringNotContainsString('unipath://', strtolower($html));

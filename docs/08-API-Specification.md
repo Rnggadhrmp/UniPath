@@ -149,8 +149,8 @@ Mahasiswa baru tetap `student`; petugas sarpras dirangkap `admin`; tidak ada end
 1. `POST /auth/login` menerima `login_id` dan `password`, bukan registrasi; backend memilih akun student/lecturer aktif; role admin ditolak pada jalur mobile.
 2. Password diverifikasi dengan hash Laravel; respons gagal tidak mengungkap apakah NIM/NIP ada.
 3. Token disimpan menggunakan `flutter_secure_storage`, tidak dicetak pada log, crash report, screenshot debug, maupun query string.
-4. `POST /auth/logout` mencabut token saat ini. Token yang dicabut atau akun dinonaktifkan tidak boleh melanjutkan request privat.
-5. Rate limit berlaku untuk login dan endpoint sensitif; batas angka final ditetapkan lewat konfigurasi sebelum deploy.
+4. `POST /auth/logout` mencabut token saat ini. Token yang kedaluwarsa, sudah dicabut, atau terhubung ke akun nonaktif maupun terhapus ditolak. Setiap permintaan memakai peran akun saat itu. Token mobile baru berlaku 43.200 menit dari penerbitan secara bawaan (`UNIPATH_MOBILE_TOKEN_TTL_MINUTES`). Token lama tanpa tanggal kedaluwarsa tetap berlaku sesuai status akun dan pencabutan. Operator dapat menetapkan batas umur token lama dari tanggal penerbitan melalui `UNIPATH_MOBILE_LEGACY_TOKEN_TTL_MINUTES` setelah merencanakan transisi akun.
+5. Login API memakai dua batas independen per menit. Batas bawaan 5 untuk identitas yang dinormalisasi dan 20 untuk IP (`UNIPATH_AUTH_LOGIN_ATTEMPTS_PER_MINUTE` dan `UNIPATH_AUTH_LOGIN_IP_ATTEMPTS_PER_MINUTE`). Pelampauan salah satu batas menghasilkan HTTP 429 dengan `Retry-After`. Konfigurasikan proxy tepercaya hanya untuk alamat proxy yang dikelola dan gunakan cache limiter bersama jika ada beberapa instans aplikasi.
 6. Setiap request ber-token melakukan `auth:sanctum` **dan** pemeriksaan role, ownership, status objek, serta kontrol akses field.
 7. Layanan admin pada route web harus memakai middleware auth/session/CSRF + authorization. Jangan memberi role admin akses semata-mata karena UI Flutter mengirim string `admin`.
 
@@ -272,6 +272,20 @@ Route di atas **kelompok konseptual** website, bukan daftar lengkap kombinasi GE
 | `FacilityCondition` | `location`, `category`, `condition`, `status_summary`, `is_restricted` | Tanpa `reporter_user_id`, foto bukti, nama, email, nomor kontak |
 
 **Kebijakan penamaan DTO:** field model DB `node_type` dikirim menjadi `type` pada `NodePublic`; `x_normalized`→`x`, `y_normalized`→`y`. Perbedaan ini didokumentasikan agar Flutter **tidak** mengasumsikan JSON identik dengan kolom MySQL. Semua ID di JSON string.
+
+## Asisten Kampus Android
+
+Endpoint Standard memakai bearer token Sanctum dari login mobile. Akun mahasiswa aktif dapat mencari lokasi, agenda dan kandidat ruang. Akun dosen aktif dapat mencari lokasi dan agenda. Batas ruang di Asisten mengikuti kebijakan Asisten Web; endpoint ketersediaan kelas tersendiri tetap mempunyai aturan aksesnya sendiri.
+
+| Endpoint | Kontrak |
+| --- | --- |
+| `POST /api/v1/assistant/ask` | Kirim `{"question":"Cari agenda 2026-12-18"}`. Pertanyaan yang dikenali lokal langsung diproses di Laravel. Maksimal 500 karakter. |
+| `POST /api/v1/assistant/confirm` | Setelah respons `consent_required`, kirim `{"pending":"<token>","consent":true}` melalui tindakan eksplisit. Untuk menolak kirim `cancel:"1"` dengan token yang sama. Server mengambil pertanyaan dari konteks yang tertunda. |
+| `DELETE /api/v1/assistant/conversation` | Hapus konteks dan batalkan izin yang tertunda untuk token ini. |
+
+JSON `data` pada respons 200 berisi `kind` (`result`, `message`, atau `consent_required`), `message`, `source` (`local`, `provider_intent` atau null), `items` berisi judul, label dan detail, `notice`, serta `pending` bila diperlukan. Validasi pertanyaan atau klarifikasi yang dapat ditampilkan dalam chat memakai `message`. Sesi API tidak sah menerima 401, penolakan akses ruang 403, pembatasan 429 dan provider tidak tersedia 503.
+
+Server menyimpan konteks sementara terenkripsi di cache selama sepuluh menit, terpisah menurut token dan dari sesi Web. Persetujuan eksternal bersifat sekali pakai dan kedaluwarsa dalam sepuluh menit. Klien tidak otomatis mengulang konfirmasi yang gagal. Permintaan ulang memerlukan pertanyaan dan persetujuan baru. Server memakai limiter dan kuota Asisten yang sama, memvalidasi maksud dan mengambil fakta dari data UniPath. Provider mendapat teks pertanyaan yang telah lolos pemeriksaan dan rujukan waktu, tanpa bearer token, riwayat percakapan atau hasil database. Kunci provider hanya berada di Laravel.
 
 ## 6. Auth & profil dasar
 
@@ -501,6 +515,8 @@ Parameter `starts_at`,`ends_at` wajib (URL-encoded ISO 8601 UTC); `participant_c
 ### 9.1 POST `/api/v1/reservations` — Pengajuan
 
 API digunakan oleh mahasiswa dan dosen aktif melalui Sanctum. Pemilik berasal dari autentikasi. Kirim `room_id`, `date` (Y-m-d), `start_time` dan `end_time` (H:i WIB), `purpose` (`study_group`, `meeting`, atau `academic`, sesuai kebijakan ruang), serta `participant_count`. Respons 201 berisi `data.status: pending`, waktu ISO 8601 dengan offset WIB, dan `can_cancel: true`.
+
+Klien Android dapat menambahkan `request_id` opsional berupa 32 digit heksadesimal huruf kecil. Pertahankan ID dan rincian yang sama saat mengulang permintaan yang sama. Server mengembalikan HTTP 200 dengan ID reservasi dan status terkini tanpa menulis keputusan kedua. ID yang sama dengan rincian berbeda menghasilkan 422. ID dibatasi per pemilik. Klien lama tanpa ID tetap diterima dan pengajuan identik yang masih aktif mengembalikan reservasi sebelumnya. Untuk pengajuan baru yang sah setelah pembatalan, gunakan ID baru.
 
 Student Web memakai sesi mahasiswa dan CSRF melalui `GET/POST /cari-ruang/{room}/reservasi`. Hasil pencarian menunjukkan kandidat menurut data tercatat. Pengajuan pending belum memblokir slot atau memastikan ruangan kosong secara fisik. Kedua jalur memakai workflow yang sama.
 

@@ -25,7 +25,7 @@ final class StudentFacilityReportController
             ? $request->user('student')->facilityReports()
                 ->with('category:id,name')
                 ->where('public_id', $publicId)
-                ->first(['public_id', 'report_category_id', 'title', 'status', 'description', 'location_detail', 'created_at', 'updated_at'])
+                ->first(['room_id', 'public_id', 'report_category_id', 'title', 'status', 'description', 'location_detail', 'created_at', 'updated_at'])
             : null;
 
         if ($report === null) {

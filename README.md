@@ -15,16 +15,24 @@ Panduan kampus Fakultas Teknik Universitas Negeri Padang untuk Web dan Android. 
 
 **Menuju Laboratorium Multimedia FTK61.** Cari tujuan di Campus Explorer atau tanyakan lokasinya kepada Asisten Kampus. Buka detail ruangan untuk memulai simulasi berbasis foto.
 
-| Jelajahi kampus | Tanya Asisten | Ikuti petunjuk | Tiba di FTK61 |
-|:---:|:---:|:---:|:---:|
-| <img src="backend/public/branding/android-showcase/explorer-light.webp" width="185" alt="Campus Explorer"> | <img src="backend/public/branding/android-showcase/assistant-dark.webp" width="185" alt="Asisten Kampus AI"> | <img src="backend/public/branding/android-showcase/stairs-light.webp" width="185" alt="Petunjuk arah di tangga"> | <img src="backend/public/branding/android-showcase/arrival-dark.webp" width="185" alt="Akhir simulasi di pintu laboratorium"> |
+<p align="center">
+  <img src="backend/public/branding/android-showcase/explorer-light.webp" width="148" alt="Campus Explorer">
+  <img src="backend/public/branding/android-showcase/assistant-dark.webp" width="148" alt="Asisten Kampus AI">
+  <img src="backend/public/branding/android-showcase/stairs-light.webp" width="148" alt="Petunjuk arah di tangga">
+  <img src="backend/public/branding/android-showcase/arrival-dark.webp" width="148" alt="Akhir simulasi di pintu laboratorium">
+</p>
 
 <details>
 <summary><strong>Lihat layanan mahasiswa di Android</strong></summary>
 
-| Cari ruang | Reservasi | Agenda kampus | Lost & Found |
-|:---:|:---:|:---:|:---:|
-| <img src="backend/public/branding/android-showcase/finder-light.webp" width="185" alt="Pencarian ruang kelas"> | <img src="backend/public/branding/android-showcase/reservation-dark.webp" width="185" alt="Reservasi ruangan"> | <img src="backend/public/branding/android-showcase/agenda-light.webp" width="185" alt="Kegiatan kampus"> | <img src="backend/public/branding/android-showcase/lost-dark.webp" width="185" alt="Barang hilang dan temuan"> |
+Cari ruang, ajukan reservasi, lihat agenda kampus, atau telusuri barang hilang dan temuan.
+
+<p align="center">
+  <img src="backend/public/branding/android-showcase/finder-light.webp" width="148" alt="Pencarian ruang kelas">
+  <img src="backend/public/branding/android-showcase/reservation-dark.webp" width="148" alt="Reservasi ruangan">
+  <img src="backend/public/branding/android-showcase/agenda-light.webp" width="148" alt="Kegiatan kampus">
+  <img src="backend/public/branding/android-showcase/lost-dark.webp" width="148" alt="Barang hilang dan temuan">
+</p>
 
 </details>
 

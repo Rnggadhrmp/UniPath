@@ -1,52 +1,124 @@
-# UniPath
+# UniPath — Your Campus Journey
 
-UniPath — Your Campus Journey adalah prototipe Smart Campus Assistant untuk Fakultas Teknik Universitas Negeri Padang. Satu backend Laravel melayani Student Web, Admin Web dan API untuk Flutter Android Standard. Flavor Pilot menjadi alat pengembangan dan cadangan navigasi offline satu lantai.
+Panduan kampus Fakultas Teknik Universitas Negeri Padang untuk Web dan Android. Temukan ruangan, ikuti petunjuk arah, dan pantau pengajuan layanan kampus dari satu akun.
 
-**Pameran 18 Desember 2026:** GO dengan startup manual MySQL pameran. Buka [serah terima final](docs/final/HANDOVER.md), [prosedur startup](docs/final/OPERASI-DAN-PEMULIHAN.md), atau [runbook presentasi](docs/final/RUNBOOK-PAMERAN.md).
+[Pratinjau Android](#pratinjau-android-v4) · [Instalasi Web](#menjalankan-web-di-laptop-baru) · [Jalankan Android](#menjalankan-android) · [Panduan pameran](docs/final/PANDUAN-DEMO-UNIPATH.md) · [Arsitektur](docs/final/ARSITEKTUR-DAN-FITUR.md)
 
-## Fitur yang tersedia
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview/home-dark.png">
+  <img src="docs/preview/home-light.png" width="100%" alt="Beranda UniPath Web dengan pencarian lokasi dan ilustrasi kampus FT UNP">
+</picture>
 
-- Navigasi gedung dan denah 2D berbasis Graph V2, pencarian kampus, lokasi QR, dan pengelolaan gedung/lantai/ruang.
-- Kegiatan kampus: API kegiatan terpublikasi, daftar, detail, kalender, dan poster.
-- Pelaporan kampus: pengiriman dan riwayat laporan milik pengguna; admin meninjau status.
-- Pencarian ketersediaan ruang berdasarkan jadwal, reservasi, dan penutupan yang tercatat.
-- Pengajuan reservasi ruang, keputusan admin, dan riwayat keputusan.
-- Lost & Found dengan publikasi Admin dan pengajuan klaim pada Android.
-- Notifikasi dalam aplikasi yang dibuat oleh transisi yang memenuhi aturan.
-- Asisten Kampus Web dengan pencarian lokal dan pemrosesan Gemini bersyarat.
-- Profil dan aktivitas mahasiswa/dosen.
-- Admin Web untuk infrastruktur, jadwal, kegiatan, laporan, reservasi, dan kesiapan navigasi.
+[Beranda terang](docs/preview/home-light.png) · [Beranda gelap](docs/preview/home-dark.png)
 
-Pameran menggunakan data sintetis dan denah konseptual. Informasi ketersediaan mengikuti jadwal yang tercatat. Lihat [inventaris lintas platform](docs/final/ARSITEKTUR-DAN-FITUR.md) untuk batas setiap fitur.
+## Pratinjau Android V4
 
-## Susunan repository
+**Menuju Laboratorium Multimedia FTK61.** Cari tujuan di Campus Explorer atau tanyakan lokasinya kepada Asisten Kampus. Buka detail ruangan untuk memulai simulasi berbasis foto.
 
-```text
-backend/      Laravel API, Student Web, Admin Web, migrations, dan aset frontend
-mobile/       Flutter Android app dan tes
-docs/         dokumentasi kebutuhan dan panduan tim
-design/       aset desain, termasuk berkas denah yang perlu dinilai sumbernya
-prompts/      prompt kerja yang tersimpan di repository
-AGENTS.md     aturan kerja agen dan batas bisnis
+| Jelajahi kampus | Tanya Asisten | Ikuti petunjuk | Tiba di FTK61 |
+|:---:|:---:|:---:|:---:|
+| <img src="backend/public/branding/android-showcase/explorer-light.webp" width="185" alt="Campus Explorer"> | <img src="backend/public/branding/android-showcase/assistant-dark.webp" width="185" alt="Asisten Kampus AI"> | <img src="backend/public/branding/android-showcase/stairs-light.webp" width="185" alt="Petunjuk arah di tangga"> | <img src="backend/public/branding/android-showcase/arrival-dark.webp" width="185" alt="Akhir simulasi di pintu laboratorium"> |
+
+<details>
+<summary><strong>Lihat layanan mahasiswa di Android</strong></summary>
+
+| Cari ruang | Reservasi | Agenda kampus | Lost & Found |
+|:---:|:---:|:---:|:---:|
+| <img src="backend/public/branding/android-showcase/finder-light.webp" width="185" alt="Pencarian ruang kelas"> | <img src="backend/public/branding/android-showcase/reservation-dark.webp" width="185" alt="Reservasi ruangan"> | <img src="backend/public/branding/android-showcase/agenda-light.webp" width="185" alt="Kegiatan kampus"> | <img src="backend/public/branding/android-showcase/lost-dark.webp" width="185" alt="Barang hilang dan temuan"> |
+
+</details>
+
+## Layanan kampus
+
+| Layanan | Yang bisa dilakukan |
+|---|---|
+| Campus Explorer | Cari gedung dan ruangan, buka foto, lalu periksa lantai, kapasitas, dan fasilitas. |
+| Navigasi Android | Pilih titik awal secara manual atau pindai QR. Ikuti rute Dijkstra pada denah 2D atau coba simulasi AR berbasis foto menuju Laboratorium Multimedia FTK61. |
+| Cari Ruang dan Reservasi | Tentukan tanggal, waktu WIB, kapasitas, dan gedung. Ajukan reservasi dan pantau keputusan melalui riwayat. |
+| Agenda Kampus | Jelajahi acara, daftar jika tersedia, dan lihat kalender Android. Mahasiswa dapat mengajukan kegiatan melalui Web untuk ditinjau admin. |
+| Lost & Found | Laporkan barang hilang atau temuan dengan hingga tiga foto, telusuri laporan terbit, dan ajukan klaim. Admin memilih foto yang boleh tampil ke publik. |
+| Pelaporan fasilitas | Laporkan masalah di lokasi tertentu dan ikuti perkembangan penanganannya. |
+| Asisten Kampus AI | Tanyakan lokasi atau agenda di Web dan Android. Asisten mencari jawaban secara lokal terlebih dahulu. Google Gemini hanya digunakan bila diperlukan dan izin pengguna masih berlaku. |
+| Akun dan notifikasi | Kelola profil, buka riwayat pribadi, dan lihat perubahan status. Pemulihan akun mahasiswa menggunakan kode sekali pakai dari petugas. |
+
+**Batas penggunaan.** Ketersediaan ruang mengikuti jadwal yang tercatat. Simulasi AR menggunakan delapan foto dan tidak melacak posisi fisik. Denah dan rute demonstrasi bersifat konseptual.
+
+## Menjalankan Web di laptop baru
+
+Gunakan PHP 8.3 yang kompatibel dengan Laravel 13, Composer, MySQL 8.4, Node.js dan npm. Contoh berikut menggunakan PowerShell dari direktori utama proyek.
+
+```powershell
+Set-Location backend
+composer install
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+npm ci
+npm run build
 ```
 
-## Teknologi
+Jika Composer tidak menemukan `composer.json`, pastikan direktori aktif berisi **`artisan` dan `composer.json`**. Buat kunci dengan `php artisan key:generate` hanya untuk instalasi baru yang belum memiliki `APP_KEY`.
 
-Versi paket dikunci di `backend/composer.lock`, `backend/package-lock.json`, dan `mobile/pubspec.lock`. Manifest meminta PHP `^8.3`, Laravel `^13.0`, Node/npm untuk Vite, serta Dart SDK `^3.13.2`. Lingkungan pengembangan yang dipakai untuk validasi terakhir: PHP 8.3.33, Composer 2.10.2, Node 22.23.2, npm 10.9.8, Flutter 3.47.2 / Dart 3.13.2, Gradle 9.3.1, AGP 9.1.0. Versi ini adalah catatan lingkungan yang diuji, bukan jaminan bahwa semua komputer sudah memasangnya.
+### Pilih satu cara menyiapkan database
 
-## Mulai di lingkungan lokal
+**Instalasi kosong.** Buat database MySQL lokal baru, misalnya `unipath_db`. Di `backend/.env`, ubah koneksi bawaan SQLite menjadi `DB_CONNECTION=mysql`. Sesuaikan `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD`. Jalankan `php artisan config:clear`, lalu `php artisan migrate` pada database kosong. Migrasi membuat struktur tabel. Akun dan data pameran perlu disiapkan terpisah.
 
-Untuk mesin pameran, ikuti [prosedur startup yang sudah diverifikasi](docs/final/OPERASI-DAN-PEMULIHAN.md). Untuk checkout pengembangan baru, gunakan database lokal baru yang kosong dan ikuti panduan berikut:
+**Paket pameran.** Salinan GitHub tidak menyertakan isi MySQL, akun, atau penyimpanan privat. Jika menerima paket transfer resmi, ekstrak di luar direktori publik dan ikuti `BACA-DULU.txt`. Impor `pameran.sql` hanya jika database tujuan belum ada. Salin aset pendukung, arahkan konfigurasi ke `unipath_exhibition`, lalu ikuti petunjuk pembuatan akun lokal. Jangan menjalankan reset atau seeder pada hasil impor.
 
-- [Setup backend Laravel](docs/SETUP_BACKEND.md)
-- [Setup aplikasi Android Flutter](docs/SETUP_MOBILE.md)
-- [Serah terima tim, batasan data, dan QA](docs/TEAM_HANDOFF.md)
+Tombol **Coba Akun Demo** memerlukan lingkungan pameran yang diaktifkan secara khusus. Impor SQL saja tidak mengaktifkannya. Mesin pameran memakai MySQL terisolasi pada port `33511`. Pertahankan port MySQL proyek lain.
 
-Jangan menjalankan migrasi pada database berisi data kampus hanya untuk menyiapkan workstation. Skrip Composer `setup` menjalankan `migrate --force`; gunakan langkah manual dalam panduan backend. Jangan jalankan seeder tanpa review khusus: seeder UniPath menghasilkan fixture sintetis dan bukan data survei kampus.
+### Periksa koneksi dan jalankan server
 
-## Validasi terakhir yang tercatat
+```powershell
+php artisan config:clear
+php artisan migrate:status
+php artisan serve
+```
 
-Checkpoint aplikasi final mencatat 189 tes Flutter lulus dan 57 tes Laravel terfokus dengan 768 asersi. Bukti fisik dan gladi membuktikan jalur demo tertentu, termasuk riwayat #26 dan Pilot offline. Suite Laravel menyeluruh, kompatibilitas migrasi SQLite dan penerimaan Gemini live final memiliki batas yang dicatat di [QA final](docs/final/QA-DAN-KETERBATASAN.md).
+Buka [Beranda](http://127.0.0.1:8000/), [Masuk Mahasiswa](http://127.0.0.1:8000/masuk), atau [Masuk Admin](http://127.0.0.1:8000/admin/login). Jika server memakai port lain, ikuti alamat yang tercetak di terminal.
+
+## Menjalankan Android
+
+Gunakan Flutter dengan Dart SDK yang memenuhi `^3.13.2`. Buka terminal kedua dari direktori utama proyek. Untuk emulator Android dengan server Laravel di port 8000, jalankan perintah berikut.
+
+```powershell
+Set-Location mobile
+flutter pub get
+flutter devices
+flutter run --flavor standard -t lib/main.dart --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
+```
+
+**HP pameran dengan Standard terpasang.** Aktifkan Apache, MySQL pameran, dan gateway USB sesuai [panduan demo](docs/final/PANDUAN-DEMO-UNIPATH.md). Hubungkan HP, izinkan debugging USB, lalu jalankan perintah berikut jika ADB tersedia di PATH.
+
+```powershell
+adb devices -l
+adb -d reverse tcp:18083 tcp:18083
+adb -d shell am start -n id.ac.unp.unipath/.MainActivity
+```
+
+Port `18083` melayani API Android. Port `18084` digunakan untuk pratinjau Web di Chrome HP. Mode pameran USB hanya tersedia pada build debug.
+
+**Pilot** merupakan aplikasi terpisah untuk navigasi offline satu lantai. Untuk membuka kembali graf tersimpan, pilih berkas PNG denah asli dengan sidik SHA-256 yang cocok. PNG tersebut disediakan terpisah. Pertahankan data aplikasi Pilot saat memperbarui Standard.
+
+## Pengujian
+
+Gunakan lingkungan pengujian terisolasi. Jalankan dari direktori utama proyek.
+
+```powershell
+Set-Location backend
+php artisan test
+Set-Location ../mobile
+flutter analyze
+flutter test
+```
+
+Regresi terakhir yang tercatat sebelum pembaruan README mencakup **410 tes Laravel dengan 6.960 asersi** dan **294 tes Flutter**. Angka tersebut berasal dari pengujian lokal sebelumnya. Kesiapan demonstrasi lokal tidak menjamin kesiapan distribusi produksi.
+
+## Dokumentasi pengembang
+
+- [Backend Laravel dan Admin Web](docs/SETUP_BACKEND.md)
+- [Flutter Standard dan Pilot](docs/SETUP_MOBILE.md)
+- [Kontrak API](docs/08-API-Specification.md)
+- [Operasi dan pemulihan](docs/final/OPERASI-DAN-PEMULIHAN.md)
+- [Serah terima proyek](docs/final/HANDOVER.md)
 
 ## Kolaborasi dan keamanan
 
